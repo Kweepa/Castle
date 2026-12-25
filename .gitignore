@@ -1,0 +1,19 @@
+# Build outputs: castle.ssd, the tests' builds, and WAVs of the music
+build/
+
+# The editor saves the last version of each file beside it
+*.bak
+
+# Python
+__pycache__/
+*.pyc
+
+# Local paths to ACME, BeebEm and so on, called by run-beeb.bat if it's there
+setup-env.bat
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store

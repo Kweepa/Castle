@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Castle editor</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:,">
+</head>
+<body class="closed">
+<header>
+  <h1>Castle</h1>
+  <div class="set" role="group" aria-label="View">
+    <button id="view-graphics">Graphics</button><button id="view-rooms">Rooms <span id="r-fault-count" class="badge"></span></button><button id="view-gameplay">Gameplay</button>
+  </div>
+  <div class="budget" id="budget-sprite"></div>
+  <div class="budget" id="budget-tile"></div>
+  <div class="budget" id="budget-rooms"></div>
+  <span class="grow"></span>
+  <span id="status" role="status"></span>
+  <button id="undo" title="Ctrl+Z">Undo</button>
+  <button id="redo" title="Ctrl+Y">Redo</button>
+  <button id="import" class="g-only">Import PNG…</button>
+  <button id="save" class="primary" title="Ctrl+S">Save</button>
+</header>
+
+<main class="g-only">
+  <nav id="list" aria-label="Sprites"></nav>
+
+  <section id="work">
+    <div class="bar" role="toolbar" aria-label="Drawing">
+      <div class="set" id="colours"></div>
+      <div class="set" id="tools">
+        <button data-tool="pencil" title="P">Pencil</button>
+        <button data-tool="line" title="L">Line</button>
+        <button data-tool="fill" title="F">Fill</button>
+        <button data-tool="select" title="S. Drag out a rectangle, then drag inside it to move it">Select</button>
+      </div>
+      <div class="set">
+        <button id="cut" title="Ctrl+X. The selection, or the whole sprite">Cut</button>
+        <button id="copy" title="Ctrl+C. The selection, or the whole sprite">Copy</button>
+        <button id="paste" title="Ctrl+V. On this sprite or any other; then drag it into place">Paste</button>
+      </div>
+      <div class="set">
+        <button id="fliph" title="H">Flip ↔</button>
+        <button id="flipv" title="V">Flip ↕</button>
+      </div>
+      <label title="Another sprite to look at beside this one">Ghost <select id="ghost"></select></label>
+    </div>
+    <div id="stage"><canvas id="canvas"></canvas></div>
+    <div id="readout">&nbsp;</div>
+  </section>
+
+  <aside>
+    <h2>Preview</h2>
+    <label class="row">Floor <select id="floor"></select></label>
+    <div id="looks"></div>
+    <details id="palbox"><summary>Edit this floor's colours</summary><div id="palette"></div></details>
+
+    <h2>Sprite</h2>
+    <label class="row">Name <input id="p-name" spellcheck="false" autocomplete="off"></label>
+    <label class="row">Group <input id="p-group" list="groups" autocomplete="off"><datalist id="groups"></datalist></label>
+    <label class="row">Counts as <select id="p-kind"><option value="sprite">Sprite</option><option value="tile">Tile</option></select></label>
+    <div class="row"><span>Size</span><span>
+      <input id="p-w" type="number" min="4" max="64" step="4" aria-label="Width"> ×
+      <input id="p-h" type="number" min="1" max="64" aria-label="Height"></span></div>
+    <label class="check"><input id="p-game" type="checkbox"> Include in the game</label>
+    <label class="check"><input id="p-solid" type="checkbox"> Blocks the way</label>
+    <p id="p-bytes" class="muted"></p>
+    <div class="btns">
+      <button id="new">New</button><button id="dup">Duplicate</button><button id="del">Delete</button>
+      <button id="restore">Restore from PNG</button>
+    </div>
+  </aside>
+</main>
+
+<main class="r-only" id="rooms">
+  <nav aria-label="Castle map and tools">
+    <h2>Map</h2>
+    <div id="r-floors" class="set"></div>
+    <div id="r-map"></div>
+    <div id="r-tools"></div>
+  </nav>
+  <section>
+    <div class="bar">
+      <label class="check"><input id="r-dark" type="checkbox"> Lights off</label>
+      <label class="check"><input id="r-solid" type="checkbox"> Show what blocks</label>
+      <label class="check"><input id="r-grid" type="checkbox"> Grid</label>
+      <div class="set">
+        <button id="r-cut" title="Ctrl+X">Cut</button>
+        <button id="r-copy" title="Ctrl+C">Copy</button>
+        <button id="r-paste" title="Ctrl+V. In this room or any other">Paste</button>
+      </div>
+      <span id="r-readout" class="muted"></span>
+    </div>
+    <div id="r-stage">
+      <button id="r-north" class="go">▲</button><button id="r-west" class="go">◀</button>
+      <button id="r-east" class="go">▶</button><button id="r-south" class="go">▼</button>
+      <canvas id="r-canvas"></canvas>
+      <div id="r-empty"><p>There's no room on this square.</p><button id="r-add" class="primary">Add a room here</button></div></div>
+  </section>
+  <aside>
+    <h2 id="r-palname">Colours</h2>
+    <div id="r-palette"></div>
+    <div id="r-room">
+      <h2>Room</h2>
+      <label class="row">Name <input id="r-name" autocomplete="off" maxlength="16"></label>
+      <label class="check"><input id="r-walls" type="checkbox"> Outer walls</label>
+      <p id="r-bytes" class="muted"></p>
+      <div class="btns"><button id="r-delete">Delete room</button></div>
+      <h2>Selected</h2>
+      <div id="r-props"></div>
+    </div>
+    <h2>Problems</h2>
+    <ul id="r-faults"></ul>
+  </aside>
+</main>
+
+<main class="n-only" id="gameplay">
+  <section>
+    <h2>Prisoners</h2>
+    <div id="n-prisoners"></div>
+    <p class="muted">The game never tells the player what the talents are.</p>
+  </section>
+  <section>
+    <h2>Floors</h2>
+    <div id="n-floors"></div>
+    <p class="muted">The names here can have 5 letters at most, as they share the status line. Room names are in the Rooms view: each shows for a moment as the player walks in.</p>
+  </section>
+</main>
+
+<footer class="g-only">
+  <div id="anim-ctl">
+    <label class="row">Animation <select id="anim"></select></label>
+    <label class="row">Updates per frame <input id="a-hold" type="number" min="1" max="50"></label>
+    <label class="row">Pixels per update <input id="a-dx" type="number" min="0" max="8"></label>
+    <div class="btns">
+      <button id="play">Pause</button>
+      <label class="check"><input id="a-left" type="checkbox"> Face left</label>
+    </div>
+  </div>
+  <figure><canvas id="lane-lit" width="160" height="32"></canvas><figcaption>Lights on</figcaption></figure>
+  <figure><canvas id="lane-dark" width="160" height="32"></canvas><figcaption>Lights off</figcaption></figure>
+  <div id="frames-box">
+    <div id="frames"></div>
+    <div class="btns">
+      <button id="a-add">Add current sprite</button>
+      <button id="a-new">New animation</button>
+      <button id="a-rename">Rename</button>
+      <button id="a-del">Delete animation</button>
+    </div>
+  </div>
+</footer>
+
+<dialog id="dlg-gate" aria-labelledby="g-title">
+  <h2 id="g-title">Open the Castle folder</h2>
+  <p id="g-text"></p>
+  <p id="g-error" role="alert"></p>
+  <div class="btns"><button id="g-ok" class="primary"></button><button id="g-other">Choose another folder…</button></div>
+</dialog>
+
+<dialog id="dlg-import">
+  <h2>Import from PNG</h2>
+  <p class="muted">Drag a box around one sprite. Pixels become the nearest of black, red, blue and yellow, and the width
+    is rounded up to a multiple of 4.</p>
+  <div class="row"><input id="i-file" type="file" accept="image/png" aria-label="Choose another PNG">
+    <label>Zoom <select id="i-zoom"><option>2</option><option>3</option><option selected>4</option><option>6</option></select></label></div>
+  <div id="i-scroll"><canvas id="i-canvas"></canvas></div>
+  <div class="row"><label>Name <input id="i-name" value="new_sprite" spellcheck="false" autocomplete="off"></label>
+    <span id="i-info" class="muted">Nothing selected</span></div>
+  <div class="btns"><button id="i-add" class="primary" disabled>Add sprite</button><button id="i-close">Close</button></div>
+</dialog>
+
+<dialog id="dlg-text">
+  <form method="dialog">
+    <label class="row"><span id="t-label"></span> <input id="t-value" autocomplete="off" required maxlength="40"></label>
+    <div class="btns"><button class="primary" value="ok">OK</button><button value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-conflict">
+  <h2>The file has changed on disk</h2>
+  <p>Something else has saved the graphics or rooms since you opened them. Which version do you want?</p>
+  <div class="btns"><button id="c-mine" class="primary">Save mine over it</button>
+    <button id="c-theirs">Load from disk, dropping my changes</button><button id="c-cancel">Cancel</button></div>
+</dialog>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

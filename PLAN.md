@@ -1,0 +1,225 @@
+# Castle (placeholder title)
+
+A one-load, flip-screen escape game for a standard 32K BBC Model B, in Mode 1. You break out of a cell,
+explore four floors of a castle, and get out by one of three routes. Part arcade shooter (Cybertron
+Mission), part stealth game (Castle Wolfenstein): about 60% stealth, 40% action. Tense, with dry humour.
+
+Status: **phases 1 to 4 built, with a round of changes to phase 4 awaiting review** (plan approved 24 December 2026).
+
+Run `run-editor.bat` for the graphics, room and gameplay editor. It bundles `editor/` into one standalone `editor/index.html` and
+opens it from disk; there is no server. The page asks for access to this folder and saves to
+`assets/graphics.json` and `assets/rooms.json`. Each floor's colours can be changed in both views. Edit `page.html`, `styles.css` and `js/`, not the generated `index.html`. 
+
+The names of the prisoners and floors, 5 letters at most, are in the editor's Gameplay view, and each room's in the Rooms view. Every
+other word the game shows is in `assets/text.txt`, to edit by hand.
+
+The four tunes are in `assets/music.txt`, one for each floor, with notes on how to write them. `node tools/listen.mjs` writes them
+as WAV files to `build/music`, as the sound chip would play them.
+
+Run `run-beeb.bat` to build `build/castle.ssd` and boot it in BeebEm as a Model B.
+
+Run `node --test tests/*.test.mjs` for all the tests (about half a minute). They run the real program on a simulated 6502
+(`tests/beeb.mjs`): rooms against the editor pixel for pixel, each behaviour of guards, guns, clothes and light, a robot
+playing at random in every room while the screen is checked for leftovers, and a bot (`tests/bot.mjs`) that gets out each of
+the three ways with the guards on duty, with and without the talent that helps.
+
+The build also warns if a change to the rooms could shut a way out: `tools/ways.mjs` tries the locked doors in every order the
+keys allow.
+
+## Ideas that make it its own game
+
+1. **Clothes against light.** Prison blues stand out in the light but hide you in the dark. A stolen red
+   uniform does the reverse. Each floor has a fuse box; cutting the power draws a guard to fix it.
+   Gunfire lights the room for a moment. Lights off is only a palette change: each colour drops a
+   step (light to solid, solid to shadow, shadow to black), so walls and blue clothing vanish.
+2. **Stripped guards wake up.** Hold up or knock out a guard and take his uniform. Later he comes round in
+   his long johns and raises the alarm. Shooting him is permanent, but loud.
+3. **Five prisoners, one castle.** Each life is a different prisoner with their own cell and one talent.
+   The castle stays as you left it, and dropped kit stays where the last prisoner fell. Being caught costs
+   you your kit and returns you to your cell; only death uses up a prisoner.
+4. **Three ways out.** Bluff through the main gate with a uniform and papers; dig out through the old tunnel beyond the crypt;
+   or build a glider on the roof.
+
+## The five prisoners
+
+The player chooses who goes next from those still alive. A talent makes something faster or safer but is
+never required. The game never says what the talents are: the player finds out. Survivors escape too, and the final rank counts them.
+
+| Prisoner | Talent |
+|---|---|
+| Thief | Picks locked doors and chests without a key, slowly |
+| Actor | Officers must get much closer to see through a disguise |
+| Miner | Digs twice as fast and makes less noise |
+| Pilot | Needs one fewer glider part |
+| Mouse | Runs silently, and dogs don't bark |
+
+## Play
+
+- **Controls:** Z and X move left and right, O and K up and down; Shift runs, and is heard. Escape starts again.
+  P: tap to fire; hold to aim (the direction keys then only turn). Close behind a guard it knocks him out, and a
+  truncheon over his head shows when it would: that's the sprite `knockout_mark`, under Items in the graphics editor.
+- **Pushing:** walk against a thing to use it: doors, chests, barrels, the fuse box, the main gate, the loose stones, the glider.
+- **Barrels** take as long to search as chests. One in 8 has food, chosen by chance and by the barrel's place. When some is
+  eaten the choice is made afresh, so searching the same empty barrel again is no use and nothing has to be remembered.
+- **Digging** wants the spade and takes 29 seconds (the Miner 14). It can be done in bits, and by more than one prisoner. Guards
+  within 14 cells hear it (5 for the Miner). **The glider** wants 3 parts (2 for the Pilot).
+- **Hold-ups:** aim at a guard who hasn't seen you and his hands go up for 4 seconds. Touch him to take his uniform and
+  2 bullets. Officers never surrender.
+- **Being seen:** guards see 45 degrees either side of the way they face, until something solid. In uniform, guards take
+  you for one of theirs; officers know better within 10 cells (3 for the Actor). In the dark, blues hide you beyond 3
+  cells but red is seen. Aiming, or the alarm, gives a uniform away. In uniform
+  he is drawn as any guard, aiming too: the player has to keep track of which one he is.
+- **Being chased:** a guard who touches you arrests you. He shoots only if you have fired, or held him up, or the
+  alarm is on; officers always shoot. Three hits kill; food mends one. Officers follow you into the next room.
+- **Times:** stripped guards wake after 45 seconds; the alarm lasts 30; lights stay out for 40 unless a guard
+  in the room mends the fuse, from 8. Chests take 3 seconds (the Thief 1), picking a lock 3. All are constants at the
+  top of `src/castle.asm`.
+- **Enemies:** guards patrol; officers see through disguises and follow you between rooms; dogs smell you
+  in any clothes or light within 7 cells, and their bark brings the guards. A dog is faster than a walk and slower than a run.
+  It can't be knocked out or held up, and runs off for good when shot.
+
+## Castle
+
+64 rooms, 16 to a floor, each floor with its own palette.
+
+| Floor | Rooms |
+|---|---|
+| Vault | Cells, Cell passage, Store room, Boiler room; Wine cellar, Crypt, Ossuary, Coal cellar; Cistern, Chapel vault, Old tunnel, Kennels; Sewer, Catacombs, Laundry, Ice house |
+| Main | Larder, Guardroom, Mess hall, Barracks; Kitchen, Courtyard, Main gate, Gatehouse; Tool shed, Garden, Garage, Dog run; Stables, Orchard, Parade ground, Guard post |
+| Upper | Quarters, Landing, Map room, Radio room; Officers' mess, Gallery, Commandant, Ante-room; Armoury, Library, Trophy hall, Infirmary; Study, Dining hall, Chapel, Linen room |
+| Roof | West attic, Attic, Loft workshop, North tower; West battlements, The leads, Chimneys, East battlements; Water tank, South walk, Launch platform, South tower; Bell tower, Dovecote, Signal post, Flag tower |
+
+| Way out | Where | What it takes |
+|---|---|---|
+| By the main gate | Main gate | a uniform (any guard's, or a chest in the Barracks or Guard post) and papers (Commandant) |
+| Under the wall | Old tunnel | the spade (Tool shed) |
+| Over the rooftops | Launch platform | glider parts (Garage, Armoury, Loft workshop) |
+
+There are 9 keys and 9 locked doors. Without any key 60 rooms are open; the others are the Tool shed, Commandant,
+Armoury and Launch platform. In any order, the keys always leave all three ways out open.
+
+## Technical shape
+
+- Plain Model B, no sideways RAM. One load, so it suits disc or tape.
+- Mode 1 cut down to 256x192: 184 lines of room, 8 of status. Screen at &5000-&7FFF (12K), 512 bytes
+  per character row. About 18.5K left once loading has finished.
+- The status line has 32 columns: 3 hearts, up to 10 of kit packed together, an icon that flashes while the
+  alarm is on (`hud_alarm`), then the prisoner and the floor. A message covers only those two, for 2 seconds, and so does the room's
+  name on the way in. Both can have 16 letters: the editor and the build check.
+- Horizontal walls are an 8-pixel cap over a 24-pixel face. A solid wall is a block of caps, of any width and height.
+- Colours: 0 black (transparent in sprites), 1 red, 2 blue, 3 yellow. Left-facing sprites are mirrored
+  from right-facing ones.
+- Target: 25 updates a second with up to four characters in a room.
+
+| Use | Bytes |
+|---|---|
+| Code | 8994 |
+| Graphics, music, text and tables | 4690 |
+| Rooms | 1882 |
+| Free below the screen | 508 |
+
+The editor's three limits leave about 250 of the free bytes for drawing and rooms, and about 250 for the rest of phase 5.
+
+**How it's kept small**
+
+- Rooms are packed as bits (`packRoom` in `editor/js/rooms.js`) and unpacked one at a time on the way in, to &0960.
+  The 64 take 1.8K. The editor counts packed bytes.
+- Exomizer was tried first. It took the same rooms from 2223 bytes only to 1996, before adding its unpacker: they have few
+  repeats to find.
+- Standing figures share strips of 8 lines, so a new frame that keeps an old head or legs costs less.
+- Furniture leaves out any line that's the same as the one above (`packLines` in `editor/js/model.js`).
+- 64 bytes of the most used variables are in the filing system's zero page, which the game doesn't need once loaded. That
+  shortened the code by about 260 bytes.
+- Code also goes in the operating system's spare pages, &0A00-&0CFF and &1500-&18FF, and in the disc system's
+  &0D00-&0D9E, which starts with an RTI in case the drive still interrupts. Set-up code runs once from where the
+  screen will be.
+- The game remembers what's been opened or taken by its place in the room, 128 at most. The castle uses 119.
+- A door between two rooms is stored once, in the room to its west or north, and counts once. At most 6 in a room's own
+  west and north walls together.
+- Text is packed with a Huffman code (`tools/text.mjs`): 1102 bytes of upper and lower case, room names
+  included, take 656, and 73 for the table.
+- Pictures that are the same are stored once.
+
+**Still in reserve.** The furniture could be unpacked by Exomizer while a room is drawn. Tightening the code should also give
+something. A tape or disc loader can show the title screen before the game loads, at no cost to the game.
+
+If memory runs out, cut the dogs first, then some rooms.
+
+## Drawing furniture
+
+Everything follows `chest_closed`: solid red masses with no outlines. Blue is only shadow: the line along an opening, the right-hand side,
+and the shadow on the floor, which spills to the right. Black makes gaps between planks and bricks, and yellow picks out lit
+details. Each thing is seen from slightly above, its top going back up and to the right.
+
+That shading only works if colour 2 is the darkest and colour 3 the brightest, so every floor's palette goes up in brightness
+from shadow to solid to light. The editor says so when one doesn't. The Beeb's colours from dark to bright: blue, red, magenta,
+green, cyan, yellow, white.
+
+| Floor | Shadow | Solid | Light |
+|---|---|---|---|
+| Vault | magenta | green | yellow |
+| Main | blue | red | yellow |
+| Upper | blue | magenta | white |
+| Roof | blue | cyan | white |
+
+## Music
+
+Each floor has its own tune, 33 to 35 seconds long, over and over. It carries on from room to room and changes on the stairs. The selection
+screen plays the Vault's. All four are original.
+
+| Floor | Tune |
+|---|---|
+| Vault | slow and dark: a heartbeat, and a tune that slips by semitones |
+| Main | a tiptoe that sneaks, freezes and slithers, then the guards out looking |
+| Upper | the officers' march: German style, oom-pah and dotted notes, with a grander middle |
+| Roof | wind running up and down the chords, with a long tune climbing over it |
+
+- The music has sound channels 2 and 3. Channel 1 is kept for the effects, and so is 0, the noise.
+- It's played from the OS's interrupt at the start of each frame, straight to the sound chip, so it stays steady however busy the game is.
+  The effects still go through the OS.
+- A note takes a byte, and passages that come back are stored once (`tools/music.mjs`): 553 notes take 438 bytes, tables and all.
+  The player takes 352, 96 of them in the cassette system's workspace, &0380-&03DF. Its variables are in sound buffers 2 and 3.
+- The lowest note the chip can play is B2.
+
+## Room rules
+
+- A room is 32x23 cells of 8 pixels, on a 4x4 map per floor. Doors on an edge lead to the next square; stairs
+  lead to the same square one floor up or down.
+- `editor/js/rooms.js` defines how rooms are drawn, what blocks, and their bytes. `src/castle.asm` follows it.
+- The build refuses rooms the editor lists problems for.
+- The editor joins walls into as few pieces as it can find after every change, and drops hidden walls, hidden ends and
+  second copies, without changing how the room looks (`editor/js/tidy.js`). Things pasted or moved by keys are left alone until
+  they're let go.
+- Pushing against a wall within 8 pixels of an opening slides the prisoner into it. After stairs, movement
+  waits until the direction keys are let go.
+- An open door is only a gap in the wall, 4 rows high: the game draws nothing there.
+- Stairs up are 2 cells wide and 3 high, set in a solid block of wall 4 wide and 5 high, which the game and editor draw by
+  themselves: the 2 rows above the stairs are the rest of the stairwell. So they can only be climbed from below. Stairs down can be entered from any side.
+- Stairs down, 2 cells by 2, go right above the stairs up they lead to: the same column, 2 rows higher. The editor can move them there.
+  Patrols can't cross stairs.
+- A patrol that ends where it began goes round; any other goes there and back. At most three guards a room.
+- A room can take 63 bytes packed; the busiest now takes 47. Two things to take can't share a place.
+- A chest can hold one pickup. Mark five places for the prisoners to start.
+- The game notes every door, chest and pickup it changes, so as to put them back for a new game.
+- Guards are always at the start of their patrol when the prisoner walks in, so start them well away from the doors and stairs:
+  8 cells for a guard, 10 for a dog.
+- Guards number 64 at most in the castle, dogs and officers included; there are 62.
+
+## Phases
+
+Each phase ends with something to try before the next one starts.
+
+1. **Graphics editor.** Standalone HTML, as in `da8m`. Imports the PNG cut into sprites; Mode 1 pixel editing, flipping,
+   animation preview; lights-off previews; running byte count. Missing frames drawn:
+   walking, front doors, stairs, dogs.
+2. **Room editor and walking demo.** In the same standalone editor, place walls, doors, furniture, items and patrols, with a floor map and
+   checks for mismatched doors. On the Beeb, the prisoner walks between four rooms.
+3. **Is it fun?** About eight rooms with guards, shooting, hold-ups, disguise, the fuse box, and the
+   Thief, Actor and Mouse's talents. Built, with the main gate as a first way out so that there is something to
+   aim for. The point to change the design if it isn't working.
+4. **Full castle.** All floors, items and escape routes, the Miner and Pilot, and a check that each route
+   can be completed. Built, with dogs.
+5. **Finish.** Title screen, sound, tuning, disc and tape versions. The music is done.
+
+Tools: ACME, `mkssd.py` (from `da8m`), BeebEm in Model B mode, and `py65` for automated tests that compare
+Beeb-drawn rooms with the editor's.

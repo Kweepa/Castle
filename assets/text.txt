@@ -1,0 +1,39 @@
+# Everything the game says, one to a line: the name the program uses, then the words.
+# tools/export.mjs packs them. Messages show at the right of the status line, over the prisoner and
+# floor, so they can have 16 letters. The last nine, from TITLE on, have a screen to themselves and can have 30.
+# The names of the prisoners, floors and rooms are in the editor, under Gameplay and Rooms.
+# These nine are what can be picked up, in the game's order.
+KEY A key
+PAPERS_TAKEN Papers
+PISTOL A pistol
+BULLETS Bullets
+SPADE A spade
+PART Part of a glider
+UNIFORM A uniform
+FOOD Food
+KIT Somebody's kit
+HALT Halt!
+LOCKED Locked
+SEARCH Searching
+EMPTY Empty
+HANDS Hands up!
+CAUGHT Caught!
+SHOT Shot dead
+WOOF Woof!
+PICKING Picking the lock
+DARK Lights out
+LIGHT Lights on
+PAPERS Papers, please!
+LOOSE Loose stones
+DIGGING Digging
+NEARLY Nearly through
+PARTS Needs more parts
+TITLE Castle
+NEXT Who goes next?
+CHOOSE O K choose   P start
+GATE Out by the main gate!
+TUNNEL Out under the wall!
+GLIDER Out over the rooftops!
+LOST Nobody got out
+FREE  of the 5 are free
+PRESS Press P

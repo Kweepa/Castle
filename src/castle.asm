@@ -1,0 +1,5370 @@
+; Castle (working title): BBC Model B, MODE 1 cut to 256 x 208.
+; tools/build.py assembles this with data.asm, made from the editor's files.
+!cpu 6502
+
+OSWORD = $fff1
+OSBYTE = $fff4
+CRTC   = $fe00
+PALETTE = $fe21
+VIA    = $fe40		; the system's: keyboard and sound chip
+EVENTS = $0220		; where the OS sends word of each frame
+TIMER  = $fe45		; the high byte of the one that ticks 100 times a second
+
+SCREEN = $5000		; 24 rows of 512 bytes, to $7fff
+HUD    = SCREEN + ROWS * 512
+ROWS   = 23		; of the room
+ALL_ROWS = ROWS + 1
+ALARM_COL = 14
+NAMES_COL = 16		; the right half of the status line has the prisoner and floor, or a message
+
+; Workspace BASIC and the cassette system don't need while we run
+FLIP   = $0400		; a byte with its 4 pixels reversed
+MASK   = $0500		; 1s where a pixel is colour 0
+SHR    = $0600		; pixels moved right by 2
+SHL    = $0700		; the 2 pixels that fall off, for the next byte
+solid  = $0900		; 32 x 23 bits: where feet can't go
+ROOM   = $0960		; this room, unpacked by load_room, as it now is
+ROOM_SIZE = 160
+NOWHERE = ROOM + ROOM_SIZE - 3	; 3 zeros: the patrol of a guard who's away from his own room
+LOW2   = $0a00		; and up to $0cff, code moved there by init
+LOW3   = $0d00		; and up to $0d9e, some more
+LOW4   = $0380		; and up to $03df, the cassette system's: part of the music
+FIGURE = $0100		; 48 bytes at the far end of the stack: use_sprite puts figures together here
+; and the disc system's, once we've loaded
+PICS   = $0e00		; a page a figure: picture, the screen beneath it at UNDER, and a guard's TRAIL
+UNDER  = 96
+TRAIL  = 192
+CORNERS = 16
+LOW    = $1500		; and up to $18ff, more code moved there by init
+
+FIG_H  = 24
+FEET   = 20		; feet are the bottom 4 lines of the figure
+MAX_X  = 248
+MAX_Y  = (ROWS - 3) * 8
+
+RED    = $0f		; inks: which of a pixel's two bits to keep
+BLUE   = $f0
+YELLOW = $ff
+PRISONERS = 5
+LIST_ROW = 4		; the first prisoner on the selection screen, then every 4 rows
+HEARTS = 3
+
+THIEF = 0
+ACTOR  = 1
+MINER  = 2
+PILOT  = 3
+MOUSE = 4
+
+; What a guard is doing
+PATROL = 0
+NOTICE = 1		; a moment's surprise
+CHASE  = 2		; after the prisoner, a noise or the fuse box
+SEARCH = 3
+RETURN = 4		; back along the trail
+HELD   = 5
+AIM    = 6
+
+; What he takes longer over: updates, 25 a second
+PICK_TIME = 75
+FUMBLE = 75		; everyone but the thief with a chest
+SLEEP_SECS = 45
+ALARM_SECS = 30
+DARK_SECS = 40		; until somebody mends the fuse
+MEND_SECS = 8		; until a guard who's in the room goes to
+DIG_TIME = 90		; in eighths of a second or so, half that for the miner
+PARTS_NEEDED = 3	; for the glider, or 2 for the pilot
+
+!addr {
+src = $00
+dst = $02
+ptr = $04
+cell_src = $06
+cx = $08		; cells: column, row, count
+cy = $09
+cn = $0a
+wx = $0b		; walls and marking: column, row, length
+wy = $0c
+wn = $0d
+mw = $0e
+mh = $0f
+ox = $10		; the object being looked at
+oy = $11
+o_low = $12
+o_type = $13
+o_b1 = $14
+o_b2 = $15
+sides = $16
+bit_buf = $16		; while unpacking
+plot_y = $17
+sp_w = $18
+sp_h = $19
+t0 = $1a
+t1 = $1b
+t2 = $1c
+t3 = $1d
+sdx = $1e		; $80 when the prisoner is to the left of a guard
+sdy = $1f		; $80 when above
+floor = $20
+mx = $21
+my = $22
+moving = $23
+flip = $24
+kx = $25		; 0, 1 right, 2 left
+ky = $26		; 0, 1 down, 2 up
+steps = $27
+shift = $29
+; The music's own, as it plays from the interrupt 50 times a second
+m_voice = $28
+m_low = $31
+m_ptr = $36		; the tune's data
+playing = $38		; the floor it's for
+b0 = $2a
+b1 = $2b
+b2 = $2c
+o_len = $2d
+eorer = $2e		; $ff to plot by exclusive or
+adx = $2f		; from a guard to the prisoner
+ady = $30
+stair_x = $32		; 2 bytes: up, down
+stair_y = $34		; 2 more: $ff when the room has none
+tx = $39
+ty = $3a
+waiting = $3b		; the ky to ignore until it's let go
+who = $3c		; the chosen prisoner
+ink = $3d
+axis = $3e
+room = $3f
+; Figures: slot 0 is the prisoner, 1 to 3 the guards here
+s_kind = $40		; 0 nobody, 1 prisoner, 2 guard, 3 officer, 4 long johns, 5 dog
+s_x = $44
+s_y = $48
+s_face = $4c		; 0 down, 1 up, 2 side
+s_left = $50		; $80 when a side view faces left
+s_pose = $54		; 0 standing or walking, 1 aiming, 2 hands up
+s_moving = $58		; 0, or $80 + 2-pixel steps taken
+s_frame = $5c
+s_held = $60
+s_have = $64		; bytes across of the screen saved from under them, or 0
+s_atl = $68
+s_ath = $6c
+s_wide = $70		; bytes across of the picture
+s_sx = $74		; where the picture goes
+s_sy = $78
+g_state = $7c
+g_time = $80
+g_gx = $84		; where a guard is making for
+g_gy = $88
+cur = $8c
+pic = $8d		; 2 bytes
+changed_n = $8f
+
+px = s_x
+py = s_y
+face = s_face
+left = s_left
+
+; The filing system's and the network's zero page, once we've loaded
+push_t = $90
+victim = $91
+entry_x = $92
+p_l = $93
+p_t = $94
+kit_dirty = $95
+gi = $96
+flash = $97
+fire_t = $98
+alarm = $99
+itm = $9a
+follow_t = $9b		; updates until an officer comes through after the prisoner
+msg = $9c
+cnt = $9d
+wanted = $9e		; he has fired, or held a guard up: they shoot
+shoot_t = $9f
+p_r = $a0
+ly = $a1
+lx = $a2
+it_n = $a3
+health = $a4
+bul = $a5
+tick = $a6
+p_b = $a7
+lnx = $a8
+guard_count = $a9		; and how many belong here
+fuse_y = $aa
+blow_hi = $ab		; 0 when it isn't
+see_turn = $ac
+sec_t = $ad
+ps = $ae
+ln = $af
+follow_id = $b0
+ey = $b1
+ex = $b2
+blow = $b3		; the slot of a guard who could be knocked out now, or 0
+g_why = $b4		; 0 saw the prisoner, 1 heard something, 2 off to mend the fuse
+order = $b8		; figures from the back of the room to the front
+g_trail = $bc		; corners to retrace, or $ff if there were too many
+g_sees = $c0
+b_on = $c4		; bullets: the player's, then one for each guard in the room
+push_at = $c8
+vs0 = $ca
+old_y = $cb
+old_x = $cc
+msg_t = $cd
+lny = $ce
+iy = $cf
+zp_end = $d0
+
+; The buffers of sound channels 2 and 3, which only the music uses. By voice: the high one, then the low
+m_speed = $0860		; frames a step. This and the next 4 are copied from the start of the tune
+m_base = $0861		; what to add to its notes
+m_loud = $0863		; how far from the loudest a note starts
+m_fade = $0865		; frames for each step quieter
+m_start = $0867
+m_pos = $0869
+m_left = $086b		; steps until the next note
+m_count = $086d		; notes until the end of a repeated passage, or 0
+m_times = $086f
+m_from = $0871
+m_len = $0873
+m_back = $0875		; where to go on from after it
+m_vol = $0877
+m_dec = $0879
+m_tick = $087b
+
+CHANGED = $1200		; what has been opened or taken, by place: see where. 128 of them, in two halves
+g_stat = $1300		; every guard: 0 on duty, 1 dead, 2 asleep in long johns, 3 awake in them, 4 dead in them, 5 a dog run off
+g_room = $1340		; where they fell: room and place
+g_bx = $0880		; in the printer's buffer and the envelopes
+g_by = $08c0
+g_secs = $1380		; until they wake
+door_n = $13c0		; doors this room shares with the ones to its west and north
+door_x = $13c1		; 6 of them, as in ROOM
+door_y = $13c7
+it_x = $13f0		; pickups in this room
+it_y = $13f8
+it_spr = $1400
+it_lo = $1408
+it_hi = $1410
+fuse_x = $1418
+d_room = $1419		; kit dropped by prisoners: room + 1, or 0 when unused
+d_ox = $141f
+d_y = $1425
+d_kit = $142b
+b_x = $144f
+b_y = $1453
+b_dx = $1457
+b_dy = $145b
+b_lo = $145f
+b_hi = $1463
+dead = $1467
+dark = $146c		; floors with the power cut
+dark_s = $1470
+g_id = $1474		; the guards in this room, by slot (0 is the prisoner)
+g_axis = $1478
+g_leg = $147c
+g_dir = $1480
+g_cool = $1484
+g_dist = $1488
+kit = $148c		; keys, papers, pistol, bullets, spade, glider parts
+dug = $14b9
+range = $14ba
+uniform = kit + 6	; next, as show_kit goes along them all
+entry_y = $1493
+gi2 = $1494
+lx1 = $1495
+ly1 = $1496
+ix = $1497
+guard_base = $1498		; the number of this room's first guard
+g_at = $1499		; the low byte of where each one's data is in ROOM
+g_data = $149c		; and of the guard's in each slot
+blow_lo = $14a0		; where the mark over him was drawn
+BLOW_UNDER = $14a1		; 24 bytes of screen from beneath it
+blank = $14bb		; 16 zeros, for an empty cell
+pal = $14cb
+glyph = $14cf		; 9: a letter, or a line of a picture
+luck = $14d8		; which barrels have food
+state_end = $14d9
+keys = kit
+papers = kit + 1
+gun = kit + 2
+shots = kit + 3
+spade = kit + 4
+parts = kit + 5
+}
+
+* = $1900
+
+!zone start
+; Everything as it was at the start
+new_castle:
+	ldx #$ff
+	txs
+	lda #0
+	sta changed_n
+	lda #>CHANGED
+	ldx #>(state_end - CHANGED + 255)
+	jsr clear
+	ldx #zp_end - push_t
+	lda #0
+-	sta push_t - 1,x
+	dex
+	bne -
+	ldx #3
+-	txa
+	sta order,x
+	lda #0
+	sta s_kind,x
+	dex
+	bpl -
+	stx msg
+	lda #25
+	sta sec_t
+	lda TIMER
+	sta luck
+	lda #0
+	sta who
+
+!zone choose
+; ---- choosing who goes next ----
+
+choose:
+	ldx #$ff
+	txs
+	jsr black_out
+	lda #>SCREEN
+	ldx #ALL_ROWS * 2
+	jsr clear
+	lda #1
+	sta s_kind
+	lda #0
+	sta uniform
+	sta s_pose
+	sta follow_t
+	sta alarm
+	sta wanted
+	lda start_floor
+	sta floor		; for its colours
+	lda #1
+	sta flash		; which show even with the power cut
+	lda ky
+	sta waiting
+	lda #YELLOW
+	sta ink
+	lda #T_TITLE
+	ldx #13
+	ldy #0
+	jsr print
+	lda #T_NEXT
+	ldx #9
+	ldy #2
+	jsr print
+	lda #T_CHOOSE
+	ldx #6
+	ldy #23
+	jsr print
+	lda #PRISONERS - 1
+	sta who
+-	jsr unlight
+	dec who
+	bpl -
+	jsr .next		; the first still alive
+	jsr light
+	jsr mark_time
+	jsr vsync
+	jsr palette_floor
+choosing_who:
+	jsr vsync
+	jsr draw_all
+	jsr read_keys
+	lda ky
+	beq +
+	sta waiting		; one move for each press
+	jsr unlight
+	lda ky
+	cmp #1
+	bne .up
+	jsr .next
+	jmp ++
+.up	jsr .last
+++	jsr light
++	jsr mark_time
+	jsr no_beep
+	ldx #<-56		; P
+	jsr key
+	bne +
+	jmp new_life
++	jsr vsync
+	jmp choosing_who
+.next	ldx who
+-	inx
+	cpx #PRISONERS
+	bcc +
+	ldx #0
++	lda dead,x
+	bne -
+	stx who
+	rts
+.last	ldx who
+-	dex
+	bpl +
+	ldx #PRISONERS - 1
++	lda dead,x
+	bne -
+	stx who
+	rts
+
+; The chosen prisoner walks on the spot
+mark_time:
+	ldx #0
+	stx face
+	lda #$81
+	sta s_moving
+	jmp prep
+
+; Show prisoner who as chosen, or not
+light:
+	jsr .line
+	sta py
+	lda #<blank		; wipe the standing figure
+	ldx #>blank
+	jsr use_cell
+	jsr .row_of
+	sty cy
+	lda #1
+	sta cn
+	asl
+	sta cx
+	jsr cells
+	inc cy
+	jsr cells
+	inc cy
+	jsr cells
+	lda #16
+	sta px
+	lda #0
+	sta s_have
+	lda #YELLOW
+	bne .name
+unlight:
+	ldx who
+	lda dead,x
+	bne .late
+	jsr .line
+	sta plot_y
+	lda #2
+	sta ox
+	ldx stand_art
+	jsr plot
+	lda #RED
+	!byte $2c		; skip the next instruction
+.late	lda #BLUE
+.name	sta ink
+	jsr .row_of
+	iny
+	ldx #6
+	jmp print_who
+.line	lda who			; the figure's top line
+	asl
+	asl
+	asl
+	asl
+	asl
+	adc #LIST_ROW * 8
+	rts
+.row_of	lda who
+	asl
+	asl
+	adc #LIST_ROW
+	tay
+	rts
+
+!zone unpacking
+; ---- finding a room and unpacking it ----
+
+; Find room X among the packed ones, at ptr. A = its first byte, and Z is set if there's no such room.
+; t2 = the number of guards in the rooms before it
+find_room:
+	lda #<packed_rooms
+	sta ptr
+	lda #>packed_rooms
+	sta ptr + 1
+	ldy #0
+	sty t2
+-	lda (ptr),y
+	dex
+	bmi +
+	pha
+	and #63
+	sec
+	adc ptr
+	sta ptr
+	bcc ++
+	inc ptr + 1
+++	pla
+	asl
+	rol
+	rol
+	and #3
+	clc
+	adc t2
+	sta t2
+	bne -
+	beq -
++	tay
+	rts
+
+; Unpack this square's room into ROOM, with what has been opened or taken. packRoom in editor/js/rooms.js
+; explains the bits, and encodeRoom what they become
+load_room:
+	jsr map_index
+	stx room
+	lda #0
+	sta door_n
+	tay			; west: the doors in the east wall there
+	lda mx
+	beq +
+	dex
+	jsr .share
++	ldy #1			; north: the doors in the south wall there
+	lda my
+	beq +
+	lda room
+	sec
+	sbc #4
+	tax
+	jsr .share
++	ldx room
+	jsr find_room
+	jsr .unpack
+
+; Now what has changed
+	jsr room_at
+	beq .same
+.each3	lda o_type
+	cmp #3
+	bcc .done3		; walls stay
+	lda ox
+	ldy oy
+	ldx room
+	jsr where
+	ldx changed_n
+-	dex
+	bmi .done3
+	lda CHANGED,x
+	cmp t0
+	bne -
+	lda CHANGED + 128,x
+	cmp t1
+	bne -
+	ldy #2
+	ldx o_b2
+	lda o_type
+	cmp #3
+	beq .opened
+	lda #SPR_CHEST_OPEN
+	cpx #SPR_CHEST
+	beq .now
+	lda spr_flags,x
+	and #8
+	beq .done3		; not a pickup: something else in the same place
+	lda #$ff
+	bne .now
+.opened	dey
+	lda o_b1
+	and #$f9
+.now	sta (ptr),y
+.done3	jsr next_object
+	bne .each3
+.same	rts
+
+; A door between two rooms is packed only in the one to the west or north. Unpack room X, if there is one, and list
+; those that are ours too, as they are from our side. Y = 0: from its east wall, 1: its south
+.share	sty p_l
+	jsr find_room
+	beq .same
+	jsr .unpack
+	jsr room_at
+-	beq .same
+	ldx p_l
+	lda ox,x		; or oy
+	cmp .edges,x
+	bne +
+	lda o_type
+	cmp #3
+	bne +
+	lda #0
+	sta ox,x
+	ldx door_n
+	inc door_n
+	lda oy
+	asl
+	asl
+	asl
+	ora o_low
+	sta door_y,x
+	lda ox
+	ora #3 << 5
+	sta door_x,x
++	jsr next_object
+	jmp -
+.edges	!byte 31, ROWS - 1
+
+; The packed room at ptr into ROOM, with the doors listed
+.unpack	lda t2
+	sta guard_base
+	lda #0
+	sta guard_count
+	sta o_len		; bytes so far
+	lda #$80
+	sta bit_buf
+	jsr one_bit
+	lsr
+	ror			; walls: $80
+	jsr .put
+	ldx #1
+.object2
+	jsr one_bit
+	bne +
+	jmp .next_type
++
+	txa			; type * 32 + x
+	jsr .five
+	sta ox
+	jsr .put
+	lda #0
+	jsr .five		; y, and in 3 more bits:
+	sta oy
+	cpx #3
+	bcc .none		; nothing for walls
+	cpx #4
+	bne .three
+	ldy #1
+	jsr bits_in
+	lsr
+	bcs .three		; or for a thing that isn't moved down
+.none	asl
+	asl
+	asl
+	bcc .second
+.three	ldy #3
+	jsr bits_in
+.second	jsr .put
+	lda #0
+	cpx #3
+	beq .object2
+	bcs .longer
+	jsr .five
+	adc #1			; carry is clear after any of these
+	cpx #2
+	bne .last
+	jsr .put		; a block of wall has its width too
+	jsr one_bit
+	beq +
+	lda #0
+	jsr .five
++	adc #1
+.last	jsr .put
+	jmp .object2
+.longer	cpx #5
+	beq .patrol
+	ldy #TILE_BITS
+	jsr bits_in
+	adc #FIRST_TILE
+	jsr .put
+	cmp #SPR_CHEST
+	beq +
+	cmp #SPR_CHEST_OPEN
+	bne .object2
++	jsr one_bit
+	beq .bare
+	lda #0
+	ldy #3
+	jsr bits_in
+	tay
+	lda item_spr,y
+	bpl .last
+.bare	lda #$ff
+	bne .last
+.patrol	ldy guard_count
+	inc guard_count
+	lda o_len
+	adc #<(ROOM - 3)	; carry is set
+	sta g_at,y
+	lda ox
+	and #31
+	sta ox
+	lda #0
+	ldy #4
+	jsr bits_in
+	sta cnt
+	jsr .put
+-	dec cnt
+	bpl +
+	jmp .object2
++	jsr one_bit		; along or down
+	tax
+	lda #0
+	jsr .five
+	sta ox,x
+	ldx #5
+	lda ox
+	jsr .put
+	lda oy
+	jsr .put
+	jmp -
+.next_type
+	inx
+	cpx #4
+	bne .no_doors		; after its own doors, those listed
+	lda door_n
+	sta cnt
+-	dec cnt
+	bmi .no_doors
+	ldy cnt
+	lda door_x,y
+	jsr .put
+	ldy cnt
+	lda door_y,y
+	jsr .put
+	jmp -
+.no_doors
+	cpx #6
+	beq +
+	jmp .object2
++	lda #0
+.put	ldy o_len
+	sta ROOM,y
+	inc o_len
+	rts
+.five	ldy #5
+	bne bits_in
+
+; A = the next bit
+one_bit:
+	lda #0
+	ldy #1
+; Shift the next Y bits into A. Keeps X
+bits_in:
+	asl bit_buf
+	bne +
+	pha
+	inc ptr
+	bne ++
+	inc ptr + 1
+++	sty t0
+	ldy #0
+	lda (ptr),y
+	ldy t0
+	sec			; marks the end of this byte
+	rol
+	sta bit_buf
+	pla
++	rol
+	dey
+	bne bits_in
+	tay			; for Z
+	rts
+
+!zone rooms
+; ---- drawing a room ----
+; The same rules as renderRoom in editor/js/rooms.js
+
+; Leave this room, with nothing to be seen
+black_out:
+	jsr leave_room
+	jsr vsync
+	jsr palette_black
+	jmp empty_room
+
+; Go into the room at mx, my on this floor
+enter_room:
+	jsr black_out
+	jsr load_room
+	jsr draw_room
+	lda #1
+	sta s_kind
+	lda px
+	sta entry_x
+	lda py
+	sta entry_y
+	jsr show_drops
+	jsr bodies
+	ldx #N_GUARDS - 1
+-	lda g_stat,x
+	beq .on_duty
+	cmp #3
+	bne +
+	lda g_room,x
+	cmp room
+	bne +
+	beq .put
+.on_duty
+	lda follow_t		; an officer coming home after the prisoner arrives later
+	beq ++
+	cpx follow_id
+	beq +
+++	jsr belongs
+	bcs +
+.put	stx gi
+	txa
+	jsr add_guard
+	ldx gi
++	dex
+	bpl -
+	lda room
+	clc
+	adc #T_ROOM0
+	jsr say			; its name, for a moment
+	jsr prep_all
+	jsr draw_all
+	jsr vsync
+	jmp palette_floor
+
+; The guards go back to their posts, unless an officer is close behind the prisoner
+leave_room:
+	ldx #3
+	lda #0
+	sta follow_t
+-	lda s_kind,x
+	beq .away
+	cmp #3
+	bne .away
+	ldy g_id,x
+	jsr engaged
+	bcc .away
+	lda g_dist,x
+	cmp #120
+	bcs .away
+	lsr
+	adc #10
+	sta follow_t
+	tya
+	sta follow_id
+.away	dex
+	bne -
+	rts
+
+; Forget the figures and bullets on the screen
+empty_room:
+	ldx #3
+	lda #0
+	sta blow
+	sta blow_hi
+-	sta s_have,x
+	sta b_on,x
+	sta b_hi,x
+	cpx #0
+	beq +
+	sta s_kind,x
++	dex
+	bpl -
+	rts
+
+; Clear X pages from page A
+clear:
+	sta dst + 1
+	lda #0
+	sta dst
+	tay
+-	sta (dst),y
+	iny
+	sta (dst),y
+	iny
+	sta (dst),y
+	iny
+	sta (dst),y
+	iny
+	bne -
+	inc dst + 1
+	dex
+	bne -
+	rts
+
+draw_room:
+	lda #>SCREEN
+	ldx #ROWS * 2
+	jsr clear
+	lda #0
+	sta it_n
+	ldx #ROWS * 4 - 1
+-	sta solid,x
+	dex
+	bpl -
+	stx stair_y		; X = $ff: none yet
+	stx stair_y + 1
+	stx fuse_y
+
+	jsr room_at
+	php
+	bit sides
+	bpl +
+	lda #0
+	sta wx			; the outer walls across; the upright ones wait for outer_sides
+	sta wy
+	lda #32
+	sta wn
+	jsr hwall
+	lda #ROWS - 1
+	sta wy
+	jsr hwall
++	plp
+
+.object	bne +
+	jmp outer_sides
++	ldx o_type
+	dex
+	beq +
+	jsr outer_sides
++	lda ox
+	sta wx
+	lda oy
+	sta wy
+	lda o_b2
+	sta wn
+	ldx o_type
+	dex
+	bne +
+	jsr hwall
+	jmp .next
++	dex
+	bne +
+	ldy #3
+	lda (ptr),y
+	sta mw
+	jsr vwall
+	jmp .next
++	dex
+	bne +
+	jsr door
+	jmp .next
++	dex
+	bne .next		; guards are add_guard's business
+	jsr thing
+.next	jsr next_object
+	jmp .object
+
+; Look at the room's first object. Z set if it has none
+room_at:
+	lda #<ROOM
+	sta ptr
+	lda #>ROOM
+	sta ptr + 1
+	ldy #0
+	lda (ptr),y
+	sta sides
+	lda #1
+	bne +
+; and at the one after
+next_object:
+	lda o_len
++	clc
+	adc ptr
+	sta ptr
+	bcc +
+	inc ptr + 1
++	ldy #0
+	lda (ptr),y
+	beq .end
+	tax
+	and #31
+	sta ox
+	txa
+	lsr
+	lsr
+	lsr
+	lsr
+	lsr
+	sta o_type
+	tax
+	iny
+	lda (ptr),y
+	sta o_b1
+	and #7
+	sta o_low
+	lda o_b1
+	lsr
+	lsr
+	lsr
+	sta oy
+	iny
+	lda (ptr),y
+	sta o_b2
+	ldy lengths - 1,x
+	cpx #4
+	bcc .length
+	beq .thing_length
+	asl			; a guard has 2 more for each point of the patrol
+	adc #3
+	tay
+	bne .length
+.thing_length
+	cmp #SPR_CHEST
+	beq +
+	cmp #SPR_CHEST_OPEN
+	bne .length
++	iny
+.length	sty o_len
+	tya			; Z clear
+.end	rts
+lengths: !byte 3, 4, 2, 3, 3
+
+; The upright outer walls go on after every wall across, whose bricks would cover them
+outer_sides:
+	bit sides
+	bpl .none
+	lda #0
+	sta sides
+	sta wx
+	sta wy
+	lda #ROWS
+	sta wn
+	lda #1
+	sta mw
+	jsr vwall
+	lda #31
+	sta wx
+	jmp vwall
+.none	rts
+
+use_cap:
+	lda #<cell_cap
+	ldx #>cell_cap
+	bne use_cell
+use_brick:
+	lda #<cell_brick
+	ldx #>cell_brick
+use_cell:
+	sta cell_src
+	stx cell_src + 1
+	rts
+
+; wn cells across from wx, wy: a cap and three rows of brick
+hwall:
+	jsr use_cap
+	lda wx
+	sta cx
+	lda wy
+	sta cy
+	lda wn
+	sta cn
+	sta mw
+	jsr cells
+	jsr use_brick
+	jsr .brick
+	jsr .brick
+	jsr .brick
+	lda #4
+	sta mh
+	lda #$ff
+	bne mark
+.brick	inc cy
+	jmp cells
+
+; mw cells across by wn down from wx, wy: all cap
+vwall:
+	jsr use_cap
+	lda wx
+	sta cx
+	lda wy
+	sta cy
+	lda mw
+	sta cn
+	lda wn
+	sta mh
+	sta t0
+-	jsr cells
+	inc cy
+	dec t0
+	bne -
+	lda #$ff
+
+; Set (A = $ff) or clear (A = 0) solid for mw x mh cells at wx, wy
+mark:
+	sta t0
+	ldy wy
+.row	cpy #ROWS
+	bcs .marked
+	sty t1
+	lda wx
+	sta t2
+	lda mw
+	sta t3
+.col	lda t2
+	and #7
+	tax
+	lda t2
+	lsr
+	lsr
+	lsr
+	sta tx
+	lda t1
+	asl
+	asl
+	ora tx
+	tay
+	lda solid,y
+	ora bits,x
+	bit t0
+	bmi +
+	eor bits,x
++	sta solid,y
+	inc t2
+	dec t3
+	bne .col
+	ldy t1
+	iny
+	dec mh
+	bne .row
+.marked	rts
+bits:	!byte 128, 64, 32, 16, 8, 4, 2, 1
+
+; Copy one 8 x 8 cell cn times across from cx, cy
+cells:
+	lda cy
+	cmp #ROWS
+	bcs .off
+	asl
+	adc #>SCREEN
+	sta dst + 1
+	lda cx
+	asl
+	asl
+	asl
+	asl
+	sta dst
+	bcc +
+	inc dst + 1
++	ldx cn
+--	ldy #15
+-	lda (cell_src),y
+	sta (dst),y
+	dey
+	bpl -
+	lda dst
+	clc
+	adc #16
+	sta dst
+	bcc +
+	inc dst + 1
++	dex
+	bne --
+.off	rts
+
+; o_low = state * 2 + side
+door:
+	lda #<blank
+	ldx #>blank
+	jsr use_cell
+	lda o_low
+	and #1
+	eor #1
+	clc
+	adc #1
+	sta mw			; 2 cells wide from the front, 1 from the side
+	sta cn
+	lda #4
+	sta mh
+	sta t0
+	lda ox
+	sta cx
+	lda oy
+	sta cy
+-	jsr cells
+	inc cy
+	dec t0
+	bne -
+	lda o_low		; open: feet can pass
+	cmp #2
+	lda #0
+	bcc +
+	lda #$ff
++	jsr mark
+	lda o_low
+	lsr
+	beq .done		; an open one is just the gap
+	bcs .side
+	lda oy
+	cmp #ROWS - 1
+	bne .in_face
+	lda #(ROWS - 1) * 8	; in the south wall only the top of a shut door shows
+	bne .front
+.in_face
+	sta cy
+	jsr use_cap
+	jsr cells
+	lda oy
+	asl
+	asl
+	asl
+	adc #8
+.front	ldx #SPR_DOOR_FRONT
+	bne .art
+.side	lda oy
+	asl
+	asl
+	asl
+	adc #3
+	ldx #SPR_DOOR_SIDE
+.art	sta plot_y
+	jmp plot
+.done	rts
+
+; o_b1 = pixel row, o_b2 = sprite, or $ff if it has been taken
+thing:
+	ldx o_b2
+	bmi .plain
+	cpx #SPR_UP
+	bne +
+	ldy ox			; stairs up go in the face of a block of wall, 4 cells by 5, with the stairwell inside
+	dey
+	sty wx
+	lda oy
+	sbc #2			; carry is set
+	sta wy
+	lda #4
+	sta wn
+	jsr hwall
+	inc wy
+	jsr hwall
+	lda oy
+	sta wy
+	inc wx
+	ldx o_b2
++
+	lda o_b1
+	sta plot_y
+	jsr plot
+	ldx o_b2
+	lda spr_flags,x
+	beq .plain
+	pha
+	jsr thing_size
+	pla
+	lsr
+	bcs .blocks
+	ldy #0
+	lsr
+	bcs .stairs
+	iny
+	lsr
+	bcs .stairs
+	lsr
+	bcs .pickup
+	lda ox			; the fuse box: where to stand to reach it
+	asl
+	asl
+	asl
+	sta fuse_x
+	lda o_b1
+	clc
+	adc #16 + 7
+	and #$f8
+	sec
+	sbc #FEET
+	sta fuse_y
+.plain	rts
+.blocks	lda #$ff
+	jmp mark
+.stairs	lda ox
+	asl
+	asl
+	asl
+	sta stair_x,y
+	lda o_b1
+	sta stair_y,y
+	lda #0
+	jmp mark
+.pickup	ldy it_n
+	cpy #8
+	bcs .plain
+	lda ptr
+	sta it_lo,y
+	lda ptr + 1
+	sta it_hi,y
+	lda o_b1
+	jmp add_item
+
+; Note sprite X at column ox, line A among the things to pick up
+add_item:
+	sta it_y,y
+	lda ox
+	asl
+	asl
+	asl
+	sta it_x,y
+	txa
+	sta it_spr,y
+	inc it_n
+	rts
+
+; mw x mh = the cells sprite X covers, o_low lines down
+thing_size:
+	lda spr_w,x
+	lsr
+	adc #0			; whole cells
+	sta mw
+	lda spr_h,x
+	clc
+	adc o_low
+	sbc #0
+	lsr
+	lsr
+	lsr
+	clc
+	adc #1
+	sta mh
+	rts
+
+; The prisoner's own, in what he was wearing
+own_body:
+	lda px
+	sta t0
+	lda py
+	ldx #SPR_PRISONER_DOWN
+	ldy uniform
+	beq body
+	ldx #SPR_GUARD_DOWN
+; Sprite X on the floor where a figure at t0, A stood
+body:
+	clc
+	adc #16
+	sta plot_y
+	lda t0
+	sec
+	sbc #4
+	bcs +
+	lda #0
++	lsr
+	lsr
+	lsr
+	cmp #30
+	bcc +
+	lda #29
++	sta ox
+; Plot sprite X, or rub it out
+plot_eor:
+	lda #$ff
+	sta eorer
+	jsr plot
+	lda #0
+	sta eorer
+	rts
+
+; src = the picture of sprite X. Figures are put together from strips of 8 lines, which they share. Keeps X
+use_sprite:
+	lda spr_lo,x
+	sta src
+	lda spr_hi,x
+	sta src + 1
+	bne .whole
+	stx t0
+	ldx src
+	ldy #0
+.strip	lda strips_of,x		; its number, less how many are above it, + 2: so that Y runs on
+	pha
+	lsr
+	lsr
+	lsr
+	lsr
+	sta dst + 1
+	pla
+	asl
+	asl
+	asl
+	asl
+	clc
+	adc #<(strips - 32)
+	sta dst
+	lda dst + 1
+	adc #>(strips - 32)
+	sta dst + 1
+-	lda (dst),y
+	sta FIGURE,y
+	iny
+	tya
+	and #15
+	bne -
+	inx
+	cpy #FIG_H * 2
+	bne .strip
+	lda #<FIGURE
+	sta src
+	lda #>FIGURE
+	sta src + 1
+	ldx t0
+.whole	rts
+
+; Draw sprite X at column ox, line plot_y, black included, cut off at the bottom of the room. From FIRST_PACKED on, each
+; 8 lines start with a byte that has a 1 for every line that's the same as the one above, and so isn't stored
+plot:
+	jsr use_sprite
+	cpx #FIRST_PACKED
+	ror b2			; top bit: packed
+	lda spr_w,x
+	sta sp_w
+	lda #ROWS * 8
+	sec
+	sbc plot_y
+	cmp spr_h,x
+	bcc +
+	lda spr_h,x
++	sta sp_h
+	lda ox
+	asl
+	asl
+	asl
+	asl
+	sta t1
+	lda ox
+	lsr
+	lsr
+	lsr
+	lsr
+	and #1
+	clc
+	adc #>SCREEN
+	sta dst + 1
+	lda plot_y
+	lsr
+	lsr
+	lsr
+	asl
+	clc
+	adc dst + 1
+	sta dst + 1
+	lda plot_y
+	and #7
+	ora t1
+	sta dst
+	lda #0
+	sta t0			; lines done
+.line	ldy #0
+	bit b2
+	bpl .new
+	lda t0
+	inc t0
+	and #7
+	bne +
+	lda (src),y
+	sta b1
+	inc src
+	bne +
+	inc src + 1
++	asl b1
+	bcs .same
+.new	lda (src),y
+	sta glyph,y
+	iny
+	cpy sp_w
+	bne .new
+	tya
+	clc
+	adc src
+	sta src
+	bcc .same
+	inc src + 1
+.same	ldx #0
+	ldy #0
+	clc
+-	lda (dst),y
+	and eorer
+	eor glyph,x
+	sta (dst),y
+	tya
+	adc #8			; carry stays clear
+	tay
+	inx
+	cpx sp_w
+	bcc -
+	jsr next_line
+	dec sp_h
+	bne .line
+	rts
+
+; Move dst down one line
+next_line:
+	lda dst
+	and #7
+	cmp #7
+	beq +
+	inc dst
+	rts
++	lda dst
+	and #$f8
+	sta dst
+	inc dst + 1
+	inc dst + 1
+	rts
+
+!zone keys
+; ---- moving about ----
+
+; Z set when the key with this negative INKEY number is down
+key:
+	ldy #$ff
+	lda #129
+	jsr OSBYTE
+	cpx #$ff
+	rts
+
+read_keys:
+	lda #0
+	sta kx
+	sta ky
+	ldx #<-67		; X
+	jsr key
+	bne +
+	lda #1
+	sta kx
++	ldx #<-98		; Z
+	jsr key
+	bne +
+	lda #2
+	eor kx			; both at once cancel out
+	cmp #3
+	bne ++
+	lda #0
+++	sta kx
++	ldx #<-71		; K: down
+	jsr key
+	bne +
+	lda #1
+	sta ky
++	ldx #<-55		; O: up
+	jsr key
+	bne +
+	lda #2
+	eor ky
+	cmp #3
+	bne ++
+	lda #0
+++	sta ky
++	lda #1			; walk 2 pixels an update, or run 4
+	sta steps
+	ldx #<-1		; SHIFT
+	jsr key
+	bne +
+	inc steps
++	lda waiting
+	beq +
+	cmp ky
+	beq ++
+	lda #0
+	sta waiting
+	beq +
+++	lda #0
+	sta ky
++	ldx #0			; which way to face
+	stx moving
+	lda ky
+	beq +
+	lsr			; 1 down -> 0, 2 up -> 1
+	sta face
+	inc moving
++	lda kx
+	beq +
+	ldy #2
+	sty face
+	lsr
+	lsr			; carry: nothing. A = 0
+	ldy kx
+	cpy #2
+	bne ++
+	lda #$80
+++	sta left
+	inc moving
++	lda moving
+	beq +
+	lda steps
+	ora #$80
++	sta s_moving
+	rts
+
+move:
+	lda steps
+	sta wn
+.step	jsr step
+	bcs .moved		; into another room
+	dec wn
+	bne .step
+.moved	rts
+
+; One 2-pixel step. Carry set if it led to another room
+step:
+	lda kx
+	beq .vertical
+	ldx px
+	ldy py
+	cmp #1
+	bne .west
+	cpx #MAX_X
+	bne +
+	jmp .exit_east
++	inx
+	inx
+	bne .try_x
+.west	cpx #0
+	bne +
+	jmp .exit_west
++	dex
+	dex
+.try_x	jsr blocked
+	bne .slide_y
+	lda tx
+	sta px
+	jmp .vertical
+.slide_y			; blocked: is there an opening just below or above?
+	lda ky
+	bne .vertical
+	jsr touching		; don't slip off something he may want to use
+	bcs .vertical
+	ldx tx
+	lda py
+	clc
+	adc #8
+	tay
+	cpy #MAX_Y + 1
+	bcs +
+	jsr blocked
+	bne +
+	ldy py
+	iny
+	iny
+	bne ++
++	lda py
+	sec
+	sbc #8
+	bcc .vertical
+	tay
+	ldx tx
+	jsr blocked
+	bne .vertical
+	ldy py
+	dey
+	dey
+++	ldx px
+	jsr blocked
+	bne .vertical
+	lda ty
+	sta py
+.vertical
+	lda ky
+	beq .stairs
+	ldx px
+	ldy py
+	cmp #1
+	bne .north
+	cpy #MAX_Y
+	bne +
+	jmp .exit_south
++	iny
+	iny
+	bne .try_y
+.north	cpy #0
+	bne +
+	jmp .exit_north
++	dey
+	dey
+.try_y	jsr blocked
+	bne .slide_x
+	lda ty
+	sta py
+	jmp .stairs
+.slide_x			; likewise to the right or left
+	lda kx
+	bne .stairs
+	jsr touching
+	bcs .stairs
+	ldy ty
+	lda px
+	clc
+	adc #8
+	tax
+	cpx #MAX_X + 1
+	bcs +
+	jsr blocked
+	bne +
+	ldx px
+	inx
+	inx
+	bne ++
++	lda px
+	sec
+	sbc #8
+	bcc .stairs
+	tax
+	ldy ty
+	jsr blocked
+	bne .stairs
+	ldx px
+	dex
+	dex
+++	ldy py
+	jsr blocked
+	bne .stairs
+	lda tx
+	sta px
+.stairs	ldx #1			; standing on any?
+-	lda stair_y,x
+	cmp #$ff
+	beq .not
+	lda py
+	clc
+	adc #FEET
+	sec
+	sbc stair_y,x
+	bcc .not
+	cmp #14
+	bcs .not
+	lda px
+	adc #4
+	sec
+	sbc stair_x,x
+	bcc .not
+	cmp #16
+	bcc .taken
+.not	dex
+	bpl -
+	clc
+	rts
+
+.exit_east
+	ldx #1
+	ldy #0
+	jsr go
+	bcs +
+	jmp .vertical
++	lda #0
+	sta px
+	beq .enter
+.exit_west
+	ldx #<-1
+	ldy #0
+	jsr go
+	bcs +
+	jmp .vertical
++	lda #MAX_X
+	sta px
+	bne .enter
+.exit_south
+	ldx #0
+	ldy #1
+	jsr go
+	bcc .stairs
+	lda #0
+	sta py
+	beq .enter
+.exit_north
+	ldx #0
+	ldy #<-1
+	jsr go
+	bcc .stairs
+	lda #MAX_Y
+	sta py
+	bne .enter
+.taken	lda stair_x,x		; the other end is right above or below: see UNDER in rooms.js
+	clc
+	adc #4
+	sta px
+	lda stair_y,x
+	adc .landing,x
+	sta py
+	txa
+	beq .climb
+	dec floor
+	lda ky			; if he walked down backwards, don't go straight up again
+	and #2
+	sta waiting
+	lda #0
+	beq +
+.climb	inc floor
+	lda #1
++	sta face
+.enter	jsr enter_room
+	sec
+	rts
+.landing
+	!byte <-40, 24		; up, to beyond the top step; down, to the foot
+
+; Move X, Y squares on the map. Carry clear, and no move, if there's no room there
+go:
+	stx t0
+	sty t1
+	lda mx
+	pha
+	clc
+	adc t0
+	sta mx
+	lda my
+	pha
+	clc
+	adc t1
+	sta my
+	ora mx
+	cmp #4
+	bcs .back
+	jsr map_index
+	jsr find_room
+	beq .back
+	pla
+	pla
+	sec
+	rts
+.back	pla
+	sta my
+	pla
+	sta mx
+	clc
+	rts
+
+; Would feet at X, Y touch anything solid? Z clear if so. Leaves them in tx, ty, not in X, Y
+blocked:
+	stx tx
+	sty ty
+	tya
+	clc
+	adc #FEET
+	jsr .line_test
+	bne +
+	lda ty
+	clc
+	adc #FEET + 3
+	jsr .line_test
++	rts
+.line_test			; both ends of the feet, on line A
+	lsr
+	and #$fc
+	sta t0
+	lda tx
+	jsr .point
+	bne +
+	lda tx
+	clc
+	adc #7
+.point	lsr
+	lsr
+	lsr
+	pha
+	and #7
+	tax
+	pla
+	lsr
+	lsr
+	lsr
+	ora t0
+	tay
+	lda solid,y
+	and bits,x
++	rts
+
+
+!zone hands
+; ---- what the prisoner does ----
+
+; P. A tap fires; holding it aims, and the direction keys then only turn. Close behind a guard it knocks him out
+trigger:
+	lda shoot_t
+	beq +
+	dec shoot_t
++	ldx #<-56
+	jsr key
+	beq .down
+	lda fire_t
+	beq .stand
+	bmi .let_go
+	cmp #6
+	bcs .let_go
+	jsr shoot
+.let_go	lda #0
+	sta fire_t
+.stand	lda shoot_t
+	beq .pose
+	lda #1
+	bne .pose
+.down	lda fire_t
+	bmi .stand
+	bne +
+	jsr cosh
+	bcc +
+	lda #$ff
+	sta fire_t
+	rts
++	lda fire_t
+	cmp #6
+	bcs .hold
+	inc fire_t
+	lda #0
+	beq .pose
+.hold	lda gun
+	beq .pose
+	jsr hold_up
+	lda #1
+.pose	sta s_pose
+	tax
+	beq +
+	lda #0
+	sta s_moving
++	rts
+
+shoot:
+	lda gun
+	beq .no
+	lda b_on
+	bne .no
+	lda shots
+	bne +
+	lda #S_CLICK
+	jmp sfx
++	dec shots
+	lda #1
+	sta kit_dirty
+	sta wanted
+	lda #5
+	sta shoot_t
+	ldx #0
+	jsr launch
+	lda #255		; everyone in the room hears it
+	jmp noise
+.no	rts
+
+; Slot X fires the way it faces
+launch:
+	lda #0
+	sta b_dx,x
+	sta b_dy,x
+	lda #1
+	sta b_on,x
+	lda s_x,x
+	clc
+	adc #4
+	sta b_x,x
+	lda s_y,x
+	clc
+	adc #22
+	sta b_y,x
+	lda s_face,x
+	cmp #2
+	beq .across
+	tay
+	lda .way,y
+	sta b_dy,x
+	jmp .bang
+.across	lda s_left,x
+	asl
+	lda #0
+	rol
+	tay
+	lda .way,y
+	sta b_dx,x
+.bang	ldy floor
+	lda dark,y
+	beq +
+	lda #6			; the flash lights the room
+	sta flash
+	stx t3
+	jsr palette_floor
+	ldx t3
++	stx t3
+	lda #S_SHOT
+	jsr sfx
+	ldx t3
+	rts
+.way	!byte 6, <-6
+
+; Is guard X in front of the prisoner, near enough in line? Carry set if so. Call near first
+in_front:
+	lda face
+	cmp #2
+	beq .side
+	lsr
+	ror
+	eor sdy
+	bpl .out
+	lda adx
+	jmp +
+.side	lda left
+	eor sdx
+	bpl .out
+	lda ady
++	cmp #9
+	bcs .out
+	sec
+	rts
+.out	clc
+	rts
+
+; Knock out a guard who hasn't noticed. Carry set if one was near enough
+cosh:
+	jsr behind
+	clc
+	beq +
+	stx victim
+	lda #S_THUMP
+	jsr sfx
+	ldx victim
+	jsr strip
+	sec
++	rts
+
+; X = the slot of a guard the prisoner could knock out, or 0. Z set if there isn't one
+behind:
+	ldx #3
+.each	lda s_kind,x
+	beq .not
+	cmp #4
+	bcs .not
+	jsr engaged
+	bcs .not
+	jsr near
+	jsr in_front
+	bcc .not
+	jsr distance
+	cmp #17
+	bcs .not
+	txa
+	rts
+.not	dex
+	bne .each
+	txa
+	rts
+
+; Guards in front who haven't seen the prisoner put their hands up. Officers never do
+hold_up:
+	ldx #3
+.each2	lda s_kind,x
+	cmp #2
+	bne .not2
+	lda g_state,x
+	cmp #HELD
+	beq +
+	jsr engaged
+	bcs .not2
++	jsr near
+	jsr in_front
+	bcc .not2
+	jsr distance
+	cmp #97
+	bcs .not2
+	jsr los
+	bne .not2
+	lda g_state,x
+	cmp #HELD
+	beq +
+	jsr set_out
+	lda #HELD
+	sta g_state,x
+	stx victim
+	lda #S_HALT
+	jsr sfx
+	lda #T_HANDS
+	jsr say
+	ldx victim
++	lda #100
+	sta g_time,x
+.not2	dex
+	bne .each2
+	rts
+
+; Take the uniform of guard X, who'll sleep it off
+strip:
+	stx victim
+	jsr lift
+	ldx victim
+	lda #2
+	jsr lay_down
+	lda #SLEEP_SECS
+	sta g_secs,y
+	lda gun
+	beq +
+	lda shots
+	clc
+	adc #2
+	jsr nine
+	sta shots
++	lda #1
+	sta uniform
+	sta kit_dirty
+	jsr settle
+	lda #6
+	jmp say
+
+; Guard in slot X goes down, with g_stat A. Y = his number
+lay_down:
+	ldy g_id,x
+	sta g_stat,y
+	lda room
+	sta g_room,y
+	lda s_x,x
+	sta g_bx,y
+	lda s_y,x
+	sta g_by,y
+	lda #0
+	sta s_kind,x
+	rts
+
+; Anything under his feet to take?
+pick_up:
+	ldx it_n
+	beq .nothing
+.item	dex
+	lda it_spr,x
+	bmi .not3
+	lda it_x,x
+	sec
+	sbc px
+	clc
+	adc #7
+	cmp #15
+	bcs .not3
+	lda it_y,x
+	sec
+	sbc py
+	sbc #7			; within 9 lines of py + 16
+	cmp #19
+	bcs .not3
+	stx itm
+	lda it_spr,x
+	jsr take
+	ldx itm
+	bcs .took
+.not3	txa
+	bne .item
+.nothing
+	rts
+.took	jsr lift
+	ldx itm
+	lda it_x,x
+	lsr
+	lsr
+	lsr
+	sta ox
+	lda it_y,x
+	sta plot_y
+	lda it_spr,x
+	tax
+	jsr plot_eor
+	ldx itm
+	lda #$ff
+	sta it_spr,x
+	ldy it_hi,x
+	beq +			; a bundle isn't in the room's data
+	sty ptr + 1
+	ldy it_lo,x
+	sty ptr
+	ldy #2
+	jsr change
++	jmp settle
+
+; Take a thing with sprite A; itm says which bundle. Carry clear if he can't use it
+take:
+	ldx #8
+-	cmp item_spr,x
+	beq +
+	dex
+	bpl -
+	bmi .cant
++	stx t3
+	cpx #7
+	bcc .kit
+	beq .food
+	ldx itm
+	lda it_lo,x
+	tax
+	jsr take_bundle
+	jmp .got
+.food	lda health
+	cmp #HEARTS
+	bcs .cant
+	inc health
+	bne .got
+.kit	cpx #6
+	bne +
+	lda uniform
+	bne .cant
+	inc uniform
+	bne .got
++	lda kit,x
+	clc
+	adc .amount,x
+	jsr nine
+	sta kit,x
+	cpx #2
+	bne .got
+	lda shots		; a pistol comes loaded
+	adc #5
+	jsr nine
+	sta shots
+.got	inc kit_dirty
+	lda t3
+	clc
+	adc #T_KEY
+	jsr say
+	lda #S_TAKE
+	jsr sfx
+	sec
+	rts
+.cant	clc
+	rts
+.amount	!byte 1, 1, 1, 5, 1, 1
+
+!zone pushing
+; Walking against something for a while uses it: doors, chests, barrels, fuse box, main gate
+pushing:
+	lda s_pose
+	bne .idle
+	lda px
+	cmp old_x
+	bne .idle
+	lda py
+	cmp old_y
+	bne .idle
+	lda kx
+	ora ky
+	beq .idle
+	jsr touching
+	bcc .idle
+	jmp .use
+.idle	lda #0
+	sta push_t
+	rts
+
+; Carry set if he's up against a shut door, a chest, the fuse box or the gate, now at ptr
+touching:
+	lda px			; the cells just beyond his feet
+	lsr
+	lsr
+	lsr
+	sta p_l
+	lda px
+	clc
+	adc #7
+	lsr
+	lsr
+	lsr
+	sta p_r
+	lda py
+	clc
+	adc #FEET
+	lsr
+	lsr
+	lsr
+	sta p_t
+	sta p_b
+	ldx kx
+	beq .up_down
+	dex
+	bne +
+	inc p_r
+	lda p_r
+	sta p_l
+	bne .find
++	dec p_l
+	lda p_l
+	sta p_r
+	jmp .find
+.up_down
+	ldx ky
+	dex
+	bne +
+	inc p_t
+	inc p_b
+	bne .find
++	dec p_t
+	dec p_b
+.find	jsr room_at
+	bne .object
+	clc
+	rts
+.object	lda o_type
+	cmp #3
+	beq .door
+	cmp #4
+	bne .no
+	ldx o_b2
+	bmi .no
+	lda spr_flags,x
+	and #32
+	beq .no
+	jsr thing_size
+	jmp .touch
+.door	lda o_low
+	cmp #2
+	bcc .no			; open
+	and #1
+	eor #1
+	clc
+	adc #1
+	sta mw
+	lda #4
+	sta mh
+.touch	lda p_r
+	cmp ox
+	bcc .no
+	lda ox
+	clc
+	adc mw
+	cmp p_l
+	bcc .no
+	beq .no
+	lda p_b
+	cmp oy
+	bcc .no
+	lda oy
+	clc
+	adc mh
+	cmp p_t
+	beq .no
+	bcs .touched		; with carry set
+.no	jsr next_object
+	bne .object
+	clc
+.touched
+	rts
+.use	lda ptr			; the same thing as last time?
+	cmp push_at
+	bne +
+	lda ptr + 1
+	cmp push_at + 1
+	beq ++
++	lda ptr
+	sta push_at
+	lda ptr + 1
+	sta push_at + 1
+	lda #0
+	sta push_t
+++	inc push_t
+	bne +
+	dec push_t
++	lda o_type
+	cmp #3
+	bne .not_door
+	lda o_low
+	cmp #4
+	bcs .locked
+	lda push_t
+	cmp #3
+	bne .shut_yet
+	jmp open_door
+.shut_yet
+	rts
+.locked	lda push_t
+	cmp #4
+	bcc .wait
+	lda keys
+	beq .no_key
+	dec keys
+	inc kit_dirty
+	jmp open_door
+.no_key	lda who
+	cmp #THIEF
+	bne .shut
+	lda push_t
+	cmp #PICK_TIME
+	bcc +
+	jmp open_door
++
+	lda #T_PICKING
+	bne .effort
+.shut	lda #T_LOCKED
+	jmp say
+; Say A, with a small sound every so often
+.effort	jsr say
+	lda push_t
+	and #7
+	bne .wait
+	lda #S_TICK
+	jmp sfx
+.wait	rts
+.not_door
+	lda o_b2
+	cmp #SPR_CHEST
+	beq .chest
+	cmp #SPR_BARREL
+	beq .chest
+	cmp #SPR_DIG
+	bne +
+	jmp .dig
++
+	ldx push_t
+	cpx #20
+	bne .wait
+	cmp #SPR_FUSE
+	bne .gate
+	ldx floor
+	lda dark,x
+	bne +
+	jmp lights_out
++	jmp lights_on
+.gate	cmp #SPR_GLIDER
+	bne +
+	jmp .fly
++
+	lda uniform
+	beq +
+	lda papers
+	beq +
+	lda #T_GATE
+	jmp ending
++	lda #T_PAPERS
+	jsr say
+	jmp raise_alarm
+.chest	ldx #20
+	lda who
+	cmp #THIEF
+	beq +
+	ldx #FUMBLE
++	cpx push_t
+	beq .open
+	bcc .wait
+	lda #T_SEARCH
+	jmp .effort
+.open	lda o_b2
+	cmp #SPR_BARREL
+	beq .barrel
+	ldy #2
+	lda #SPR_CHEST_OPEN
+	jsr change
+	ldy #3
+	lda (ptr),y
+	pha
+	jsr lift
+	lda o_b1
+	sta plot_y
+	ldx #SPR_CHEST_OPEN
+	jsr plot
+	jsr settle
+	lda #S_DOOR
+	jsr sfx
+	pla
+	cmp #$ff
+	beq .empty
+	jsr take
+	bcc .empty
+	rts
+.empty	lda #T_EMPTY
+	jmp say
+; One barrel in 8 has food, by its place. Once it's eaten others do, so nothing needs to be remembered
+.barrel	lda ox
+	adc oy
+	adc room
+	adc luck
+	and #7
+	bne .empty
+	lda #SPR_FOOD
+	jsr take
+	lda TIMER
+	bcs +
+	lda #T_FOOD		; he isn't hungry: it stays there
+	jmp say
++	sta luck
+	rts
+
+.fly	lda parts
+	ldx who
+	cpx #PILOT
+	bne +
+	adc #0			; and 1 in the carry
++	cmp #PARTS_NEEDED
+	lda #T_GLIDER
+	bcs .out
+	lda #T_PARTS
+	jmp say
+.dig	ldx spade
+	bne +
+	lda #T_LOOSE
+	jmp say
++	lda dug
+	cmp #DIG_TIME / 2
+	lda #T_DIGGING
+	adc #0			; nearly through
+	jsr say
+	lda tick
+	and #7
+	bne .dug
+	lda #S_THUMP
+	jsr sfx
+	inc dug
+	lda #112		; how far off it's heard
+	ldx who
+	cpx #MINER
+	bne +
+	inc dug
+	lda #40
++	jsr noise
+	lda dug
+	cmp #DIG_TIME
+	bcc .dug
+	lda #T_TUNNEL
+.out	jmp ending
+.dug	rts
+
+; Open the door at ptr
+open_door:
+	lda o_b1
+	and #$f9
+	sta o_b1
+	ldy #1
+	jsr change
+	lda o_b1
+	and #7
+	sta o_low
+	lda ox
+	sta wx
+	lda oy
+	sta wy
+	jsr lift
+	jsr door
+	jsr settle
+	lda #S_DOOR
+	jmp sfx
+
+!zone guards
+; ---- the guards ----
+
+guards:
+	dec see_turn		; one of them looks about each update
+	bpl +
+	lda #2
+	sta see_turn
++	ldx #3
+-	stx cur
+	lda s_kind,x
+	beq +
+	jsr think
+	ldx cur
++	dex
+	bne -
+	rts
+
+think:
+	lda #0
+	sta s_moving,x
+	sta s_pose,x
+	lda g_cool,x
+	beq +
+	dec g_cool,x
++	dex
+	cpx see_turn
+	bne +
+	inx
+	jsr look
++	ldx cur
+	ldy g_state,x
+	lda .hi,y
+	pha
+	lda .lo,y
+	pha
+	rts
+.lo	!byte <(patrol-1), <(notice-1), <(chase-1), <(search-1), <(return-1), <(held-1), <(aim-1)
+.hi	!byte >(patrol-1), >(notice-1), >(chase-1), >(search-1), >(return-1), >(held-1), >(aim-1)
+
+patrol:
+	lda s_kind,x
+	cmp #4
+	bne +
+	lda #2			; long johns run
+	bne .walk
++	lda g_sees,x
+	beq +
+.saw	lda #0
+	jmp alert
++	lda g_time,x
+	beq +
+	dec g_time,x
+	rts
++	lda tick
+	and #1
+	ldy s_kind,x
+	cpy #5
+	bne .walk
+	ora tick		; a dog trots
+	jsr dog_speed
+.walk	jsr walk
+	bcc .on
+	jsr next_leg
+	lda s_kind,x
+	cmp #4
+	beq .on
+	lda #15
+	sta g_time,x
+.on	rts
+
+notice:
+	jsr face_prisoner
+	dec g_time,x
+	bne .on
+	lda #CHASE
+	sta g_state,x
+	rts
+
+chase:
+	lda g_sees,x
+	beq .blind
+	lda g_why,x
+	bne .saw
+	jsr target_prisoner
+	jsr near
+	lda adx
+	cmp #11
+	bcs +
+	lda ady
+	cmp #9
+	bcs +
+	jmp caught
++	lda g_cool,x
+	bne .blind
+	lda s_kind,x
+	cmp #3			; officers always shoot
+	beq +
+	bcs .blind		; and dogs never
+	lda wanted
+	ora alarm
+	beq .blind
++	jsr in_line
+	bcc .blind
+	jsr face_prisoner
+	lda #AIM
+	sta g_state,x
+	lda #12
+	sta g_time,x
+	rts
+.blind	lda s_kind,x
+	cmp #3
+	bne +
+	lda tick
+	and #1
++	cmp #5
+	beq .bound
+	and #1			; a guard's kind is 2: officers alone get the extra step
+	clc
+	adc #1
+.pace	jsr walk
+	bcc .on2
+	lda g_sees,x
+	beq +
+	jmp face_prisoner
++	lda #SEARCH
+	sta g_state,x
+	lda #64
+	sta g_time,x
+	lda g_why,x
+	cmp #2
+	bne .on2
+	lda #1			; up at the fuse box
+	sta s_face,x
+.on2	rts
+.bound	lda tick		; faster than walking, slower than running
+	jsr dog_speed
+	eor #2
+	jmp .pace
+; A = 2 steps, which is a whole byte, one time in 4, by A
+dog_speed:
+	and #3
+	bne +
+	lda #2
+	rts
++	lda #0
+	rts
+
+search:
+	lda g_sees,x
+	bne .saw2
+	dec g_time,x
+	beq .give_up
+	lda g_why,x
+	cmp #2
+	beq .on2
+	lda g_time,x
+	and #15
+	bne .on2
+; Look another way
+turn:
+	lda s_face,x
+	cmp #2
+	beq +
+	lsr			; from up to left, from down to right
+	ror
+	sta s_left,x
+	lda #2
+	sta s_face,x
+	rts
++	lda s_left,x		; from left to down, from right to up
+	eor #$80
+	asl
+	lda #0
+	rol
+	sta s_face,x
+	rts
+.saw2	jmp .saw
+.give_up
+	lda g_why,x
+	cmp #2
+	bne +
+	ldx floor
+	jsr lights_on
+	ldx cur
++	lda #RETURN
+	sta g_state,x
+	jmp retrace
+
+return:
+	lda g_sees,x
+	bne .saw2
+	lda #1
+	jsr walk
+	bcc .on2
+; Make for the last corner on the trail
+retrace:
+	lda g_trail,x
+	beq .home
+	bmi .home		; too far to remember: find his own way
+	dec g_trail,x
+	jsr trail_at
+	lda (pic),y
+	sta g_gx,x
+	iny
+	lda (pic),y
+	sta g_gy,x
+	rts
+.home	lda g_data,x
+	cmp #<NOWHERE
+	bne +
+	lda #0			; an officer who came after the prisoner goes back out
+	sta s_kind,x
+	rts
++	lda #PATROL
+	sta g_state,x
+	sta g_time,x
+	jmp set_leg
+
+held:
+	lda #2
+	sta s_pose,x
+	jsr near
+	lda adx
+	cmp #11
+	bcs +
+	lda ady
+	cmp #11
+	bcs +
+	lda #S_THUMP
+	jsr sfx
+	ldx cur
+	jmp strip
++	dec g_time,x
+	bne .on3
+	lda #1
+	sta wanted
+	lda #0
+	sta g_why,x
+	lda #CHASE
+	sta g_state,x
+target_prisoner:
+	lda px
+	sta g_gx,x
+	lda py
+	sta g_gy,x
+.on3	rts
+
+aim:
+	lda #1
+	sta s_pose,x
+	dec g_time,x
+	bne .on3
+	lda #35
+	sta g_cool,x
+	lda #CHASE
+	sta g_state,x
+	jmp launch
+
+; Guard X heads off after the prisoner: A = 0 seen, 1 heard
+alert:
+	sta g_why,x
+	jsr set_out
+	lda #NOTICE
+	sta g_state,x
+	lda #12
+	sta g_time,x
+	jsr target_prisoner
+	lda g_why,x
+	bne +
+	stx victim
+	lda s_kind,x
+	cmp #5
+	beq .bark
+	lda #S_HALT
+	jsr sfx
+	lda #T_HALT
+	jsr say
+	jmp .heard
+.bark	lda #S_BARK
+	jsr sfx
+	lda #T_WOOF
+	jsr say
+	lda #255		; and the guards come
+	jsr noise
+.heard	ldx victim
++	rts
+
+; Note where guard X was before he goes anywhere else
+set_out:
+	lda g_state,x
+	bne +
+	sta g_trail,x
++
+push_corner:
+	lda g_trail,x
+	bmi +
+	cmp #CORNERS
+	bcs ++
+	jsr trail_at
+	lda s_x,x
+	sta (pic),y
+	iny
+	lda s_y,x
+	sta (pic),y
+	inc g_trail,x
++	rts
+++	lda #$ff
+	sta g_trail,x
+	rts
+trail_at:
+	lda #0
+	sta pic
+	txa
+	clc
+	adc #>PICS
+	sta pic + 1
+	lda g_trail,x
+	asl
+	adc #TRAIL
+	tay
+	rts
+
+; Carry set if guard X has seen the prisoner and is after him
+engaged:
+	lda g_state,x
+	beq .no
+	cmp #AIM
+	beq .yes
+	cmp #SEARCH
+	bcs .no
+	lda g_why,x
+	bne .no
+.yes	sec
+	rts
+.no	clc
+	rts
+
+; adx, ady, sdx, sdy: from guard X to the prisoner
+near:
+	ldy #0
+	lda px
+	sec
+	sbc s_x,x
+	bcs +
+	eor #$ff
+	adc #1
+	ldy #$80
++	sta adx
+	sty sdx
+	ldy #0
+	lda py
+	sec
+	sbc s_y,x
+	bcs +
+	eor #$ff
+	adc #1
+	ldy #$80
++	sta ady
+	sty sdy
+	rts
+
+; A = the longer
+distance:
+	lda adx
+	cmp ady
+	bcs +
+	lda ady
++	rts
+
+; Carry set if guard X could hit the prisoner by firing straight. Call near first
+in_line:
+	lda ady
+	cmp #7
+	bcc +
+	lda adx
+	cmp #6
+	bcc +
+	clc
+	rts
++	sec
+	rts
+
+face_prisoner:
+	jsr near
+	lda adx
+	cmp ady
+	bcc +
+	lda sdx
+	sta s_left,x
+	lda #2
+	sta s_face,x
+	rts
++	lda sdy
+	asl
+	lda #0
+	rol
+	sta s_face,x
+	rts
+
+; Can guard X see him, and would he care?
+look:
+	lda #0
+	sta g_sees,x
+	jsr near
+	jsr distance
+	sta g_dist,x
+	lda s_kind,x
+	cmp #4
+	beq .unseen
+	bcs .smells
+	lda s_face,x		; he sees 45 degrees each side of the way he faces, and a little more
+	cmp #2
+	beq .sideways
+	lsr
+	ror
+	cmp sdy
+	bne .unseen
+	lda adx
+	sec
+	sbc #8
+	bcc .in_view
+	cmp ady
+	bcc .in_view
+	rts
+.sideways
+	lda s_left,x
+	cmp sdx
+	bne .unseen
+	lda ady
+	sec
+	sbc #8
+	bcc .in_view
+	cmp adx
+	bcs .unseen
+.in_view
+	jsr visible
+.within	cmp g_dist,x
+	bcc .unseen
+	jsr los
+	bne .unseen
+	inc g_sees,x
+.unseen	rts
+.smells	lda who			; a dog knows him in any clothes and any light, but it won't bark at the mouse
+	cmp #MOUSE
+	beq .unseen
+	lda #56
+	bne .within
+
+; A = how far off guard X would know the prisoner for one
+visible:
+	ldy floor
+	lda dark,y
+	beq .lit
+	lda flash
+	bne .lit
+	lda uniform		; red shows up in the dark
+	bne .far
+	jsr engaged
+	lda #24
+	bcc +
+	lda #48
++	rts
+.lit	lda uniform
+	beq .far
+	lda alarm
+	ora s_pose
+	bne .far
+	jsr engaged
+	bcs .far
+	lda s_kind,x
+	cmp #3
+	bne .fooled
+	lda who
+	cmp #ACTOR
+	beq +
+	lda #80
+	rts
++	lda #24
+	rts
+.fooled	lda #0
+	rts
+.far	lda #255
+	rts
+
+; Z clear if cell A, Y is solid
+cell_solid:
+	pha
+	and #7
+	tax
+	tya
+	asl
+	asl
+	sta t0
+	pla
+	lsr
+	lsr
+	lsr
+	ora t0
+	tay
+	lda solid,y
+	and bits,x
+	rts
+
+; Guard X makes for the next point of his patrol
+next_leg:
+	jsr his_data
+	ldy #2
+	lda (ptr),y
+	beq turn2		; a sentry
+	sta t3
+	lda g_leg,x
+	clc
+	adc g_dir,x
+	bmi .there		; back at the first
+	sta g_leg,x
+	cmp t3
+	beq set_leg
+	bcc set_leg
+	lda #0			; past the last. Is that where he began?
+	sta g_leg,x
+	jsr set_leg
+	lda g_gx,x
+	cmp s_x,x
+	bne .back
+	lda g_gy,x
+	cmp s_y,x
+	beq .there
+.back	lda #$ff
+	sta g_dir,x
+	jsr his_data
+	ldy #2
+	lda (ptr),y
+	sec
+	sbc #1
+	sta g_leg,x
+	jmp set_leg
+.there	lda #1
+	sta g_dir,x
+	sta g_leg,x
+set_leg:
+	jsr his_data
+	lda g_leg,x
+	beq .first
+	asl
+	tay
+	iny
+	lda (ptr),y
+	pha
+	iny
+	lda (ptr),y
+	jmp .point
+.first	tay
+	lda (ptr),y
+	and #31
+	pha
+	iny
+	lda (ptr),y
+	lsr
+	lsr
+	lsr
+.point	asl
+	asl
+	asl
+	sec
+	sbc #16
+	sta g_gy,x
+	pla
+	asl
+	asl
+	asl
+	sta g_gx,x
+	rts
+turn2:	lda #45
+	sta g_time,x
+	jmp turn
+his_data:
+	lda g_data,x
+	sta ptr
+	lda #>ROOM
+	sta ptr + 1
+	rts
+; Carry clear if guard X belongs to this room, and A = which of its guards he is
+belongs:
+	txa
+	sec
+	sbc guard_base
+	cmp guard_count
+	rts
+
+; Guard X takes A steps towards g_gx, g_gy, along one axis until that's done or blocked and then the other.
+; Carry set if he's there, or can't get nearer
+walk:
+	sta wn
+	ora #$80
+	sta s_moving,x
+	lda wn
+	beq .walked
+.step	ldx cur
+	lda g_axis,x
+	jsr .try
+	bcc +
+	ldx cur
+	lda g_axis,x
+	eor #1
+	jsr .try
+	bcs .stopped
++	dec wn
+	bne .step
+.walked	ldx cur
+	clc
+	rts
+.stopped
+	ldx cur
+	lda #0
+	sta s_moving,x
+	rts
+.try	sta axis
+	tay
+	bne .down
+	ldy s_y,x
+	lda g_gx,x
+	cmp s_x,x
+	beq .cannot		; with carry set
+	lda s_x,x
+	bcc +
+	adc #1			; and the carry
+	bcs .cannot
+	tax
+	lda #0
+	beq ++
++	sbc #1
+	tax
+	lda #$80
+++	pha
+	jsr blocked
+	bne .bumped
+	jsr .turned
+	pla
+	sta s_left,x
+	lda #2
+	sta s_face,x
+	clc
+	rts
+.down	lda g_gy,x
+	cmp s_y,x
+	beq .cannot
+	lda s_y,x
+	bcc +
+	adc #1
+	tay
+	lda #0
+	beq ++
++	sbc #1
+	tay
+	lda #1
+++	pha
+	lda s_x,x
+	tax
+	jsr blocked
+	bne .bumped
+	jsr .turned
+	pla
+	sta s_face,x
+	clc
+	rts
+.bumped	pla
+	sec
+.cannot	rts
+.turned	ldx cur			; remember the corner, then step
+	lda axis
+	cmp g_axis,x
+	beq +
+	sta g_axis,x
+	lda g_state,x
+	cmp #CHASE
+	bne +
+	jsr push_corner
++	lda tx
+	sta s_x,x
+	lda ty
+	sta s_y,x
+	rts
+
+; Put guard A in a free slot, at the start of his patrol. X = the slot; carry set if there isn't one
+add_guard:
+	tay
+	lda g_stat,y
+	beq +
+	cmp #3
+	bne .full
++	ldx #3
+-	lda s_kind,x
+	ora s_have,x
+	beq .free
+	dex
+	bne -
+.full	sec
+	rts
+.free	tya
+	sta g_id,x
+	lda #0
+	sta s_face,x
+	sta s_left,x
+	sta s_pose,x
+	sta s_moving,x
+	sta s_frame,x
+	sta s_held,x
+	sta g_state,x
+	sta g_time,x
+	sta g_leg,x
+	sta g_axis,x
+	sta g_sees,x
+	sta g_why,x
+	sta g_trail,x
+	sta g_cool,x
+	lda #1
+	sta g_dir,x
+	stx cur
+	tya
+	tax
+	jsr belongs
+	ldx cur
+	bcs .visitor
+	tay
+	lda g_at,y
+	sta g_data,x
+	jsr his_data
+	ldy #1
+	lda (ptr),y
+	and #7
+	cmp #2
+	adc #2			; and 1 in the carry for a dog
+	jsr .dress
+	jsr set_leg
+	lda g_gx,x
+	sta s_x,x
+	lda g_gy,x
+	sta s_y,x
+	jsr next_leg		; and already on his way, so that he faces it
+	lda #1
+	jsr walk
+.ready	jsr prep
+	clc
+	rts
+.visitor			; an officer after the prisoner, or somebody who fell here
+	lda #<NOWHERE
+	sta g_data,x
+	lda g_bx,y
+	sta s_x,x
+	sta g_gx,x
+	lda g_by,y
+	sta s_y,x
+	sta g_gy,x
+	lda #3
+	jsr .dress
+	jmp .ready
+.dress	ldy g_id,x		; he's of kind A, unless he's in his long johns
+	pha
+	lda g_stat,y
+	beq +
+	pla
+	lda #4
+	pha
++	pla
+	sta s_kind,x
+	rts
+
+; Running can be heard, unless it's the mouse
+footsteps:
+	lda tick
+	and #7
+	bne .quiet
+	lda who
+	cmp #MOUSE
+	beq .quiet
+	lda s_moving
+	cmp #$82
+	bne .quiet
+	lda #96
+; Guards with nothing better to do come to see, if they're nearer than A
+noise:
+	sta range
+	ldx #3
+-	lda s_kind,x
+	beq +
+	cmp #4
+	bcs +
+	lda g_state,x
+	beq .hears
+	cmp #SEARCH
+	beq .hears
+	cmp #RETURN
+	bne +
+.hears	jsr near
+	jsr distance
+	cmp range
+	bcs +
+	lda #1
+	jsr alert
++	dex
+	bne -
+.quiet	rts
+
+; An officer comes through after the prisoner
+follow:
+	lda follow_t
+	beq .quiet
+	dec follow_t
+	bne .quiet
+	lda follow_id
+	tay
+	lda g_stat,y
+	bne .quiet
+	tya
+	jsr add_guard
+	bcs .quiet
+	lda entry_x
+	sta s_x,x
+	lda entry_y
+	sta s_y,x
+	jsr push_corner
+	lda #CHASE
+	sta g_state,x
+	jsr target_prisoner
+	jmp prep
+
+!zone bullets
+; ---- bullets ----
+
+bullets:
+	ldx #3
+.each	lda b_on,x
+	beq .next
+	stx bul
+	lda #2
+	sta cnt
+.move	ldx bul
+	lda b_x,x
+	clc
+	adc b_dx,x
+	sta b_x,x
+	cmp #250
+	bcs .gone
+	lda b_y,x
+	clc
+	adc b_dy,x
+	sta b_y,x
+	cmp #ROWS * 8
+	bcs .gone
+	lsr
+	lsr
+	lsr
+	tay
+	lda b_x,x
+	lsr
+	lsr
+	lsr
+	jsr cell_solid
+	bne .gone
+	ldx bul
+	beq .ours
+	ldy #0
+	jsr .hits
+	bcc .on
+	lda #0
+	sta b_on,x
+	jsr hurt
+	jmp .done
+.ours	ldy #3
+-	lda s_kind,y
+	beq +
+	jsr .hits
+	bcs .kill
++	dey
+	bne -
+.on	dec cnt
+	bne .move
+.done	ldx bul
+.next	dex
+	bpl .each
+	rts
+.gone	ldx bul
+	lda #0
+	sta b_on,x
+	beq .next
+.kill	lda #0
+	sta b_on
+	sty victim
+	jsr lift
+	ldx victim
+	lda s_kind,x		; 4 in long johns and 5 for a dog are the same in g_stat
+	cmp #4
+	bcs +
+	lda #1
++
+	jsr lay_down
+	jsr settle
+	lda #S_THUMP
+	jsr sfx
+	jmp .done
+; Carry set if bullet X is on figure Y
+.hits	lda b_x,x
+	sec
+	sbc s_x,y
+	clc
+	adc #3			; from 3 pixels left of him to 3 right
+	cmp #14
+	bcs .miss
+	lda b_y,x
+	sec
+	sbc s_y,y
+	sec
+	sbc #12
+	cmp #20
+	bcs .miss
+	sec
+	rts
+.miss	clc
+	rts
+
+hurt:
+	lda #S_THUMP
+	jsr sfx
+	inc kit_dirty
+	dec health
+	bne +
+	jmp died
++	rts
+
+; Every bullet is one pixel in the light colour, drawn and rubbed out by exclusive or
+bullets_off:
+	jsr blow_off
+	ldx #3
+-	lda b_hi,x
+	beq +
+	sta dst + 1
+	lda b_lo,x
+	sta dst
+	jsr .dot
+	lda #0
+	sta b_hi,x
++	dex
+	bpl -
+	rts
+bullets_on:
+	ldx #3
+-	lda b_on,x
+	beq +
+	lda b_y,x		; level with the barrel
+	sec
+	sbc #11
+	tay
+	lda b_x,x
+	jsr screen_at
+	lda dst
+	sta b_lo,x
+	lda dst + 1
+	sta b_hi,x
+	jsr .dot
++	dex
+	bpl -
+	jmp blow_on
+.dot	ldy #0
+	lda (dst),y
+	eor #$88
+	sta (dst),y
+	rts
+
+blow_off:
+	lda blow_hi
+	beq .no_blow
+	sta dst + 1
+	lda blow_lo
+	sta dst
+	ldx #0
+	stx blow_hi
+-	ldy #0
+	jsr .under
+	ldy #8
+	jsr .under
+	ldy #16
+	jsr .under
+	jsr next_line
+	cpx #24
+	bne -
+.no_blow	rts
+.under	lda BLOW_UNDER,x
+	sta (dst),y
+	inx
+	rts
+
+; dst = the byte holding pixel A of line Y
+screen_at:
+	pha
+	tya
+	lsr
+	lsr
+	lsr
+	asl
+	adc #>SCREEN
+	sta dst + 1
+	tya
+	and #7
+	sta dst
+	pla
+	bpl +
+	inc dst + 1
++	and #$7c
+	asl
+	ora dst
+	sta dst
+	rts
+
+!zone figures
+; ---- drawing figures ----
+
+; Choose the picture for slot X, and get it ready to draw. Keeps X
+prep:
+	stx ps
+	txa
+	clc
+	adc #>PICS
+	sta pic + 1
+	lda #0
+	sta pic
+	lda s_kind,x
+	cmp #5
+	bne +
+	jmp dog
++	asl
+	adc s_kind,x
+	adc s_face,x
+	cpx #0
+	bne +
+	ldy uniform
+	beq +
+	adc #2			; carry is set: in a stolen uniform he looks like any guard
++	tay			; 3 more than the place in the tables
+	lda s_pose,x
+	beq .on_foot
+	lsr
+	beq .aiming
+	lda #SPR_HANDS
+	bne .chosen
+.aiming	lda aim_art - 3,y
+	jmp .chosen
+.on_foot
+	lda s_moving,x
+	bne .walking
+	sta s_frame,x
+	sta s_held,x
+	lda stand_art - 3,y
+	jmp .chosen
+.walking
+	and #$7f
+	clc
+	adc s_held,x
+	cmp walk_hold - 3,y
+	bcc +
+	sbc walk_hold - 3,y
+	inc s_frame,x
++	sta s_held,x
+	lda s_frame,x
+	cmp walk_count - 3,y
+	bcc +
+	lda #0
+	sta s_frame,x
++	clc
+	adc walk_first - 3,y
+	tay
+	lda walk_frames,y
+.chosen	sta flip		; top bit: mirrored
+	lda s_face,x
+	cmp #2
+	bne +
+	lda s_left,x
+	eor flip
+	sta flip
++	lda flip
+	and #$7f
+	tax
+	jsr use_sprite
+	lda spr_w,x
+	sta sp_w		; 2, or 3 with an arm out
+	ldx ps
+	ldy s_y,x
+	sty s_sy,x
+	clc
+	adc #1
+	sta s_wide,x
+	tay
+	lda s_x,x
+	cpy #3
+	beq +
+	bit flip
+	bmi .leftward
+	cmp #245
+	bcc +
+	lda #244
+	bne +
+.leftward
+	sec
+	sbc #4
+	bcs +
+	lda #0
++	sta s_sx,x
+	and #2
+	sta shift
+
+	ldy #0
+	sty t1			; along the picture
+	lda #FIG_H
+	sta t2
+.line	lda (src),y
+	iny
+	sta b0
+	lda (src),y
+	iny
+	sta b1
+	ldx sp_w
+	cpx #2
+	beq +
+	lda (src),y
+	iny
+	sta b2
++	sty t3
+	bit flip
+	bpl .forward
+	ldy b0
+	cpx #2
+	bne +
+	ldx b1
+	stx b0			; two bytes: exchange them
+	sty b1
+	jmp ++
++	ldx b2
+	stx b0
+	sty b2
+++	ldy b0
+	lda FLIP,y
+	sta b0
+	ldy b1
+	lda FLIP,y
+	sta b1
+	ldy b2
+	lda FLIP,y
+	sta b2
+.forward
+	ldy t1
+	lda shift
+	bne .between
+	lda b0
+	sta (pic),y
+	iny
+	lda b1
+	sta (pic),y
+	iny
+	lda sp_w
+	lsr			; carry: 3 bytes
+	bcc +
+	lda b2
+	sta (pic),y
+	iny
++	lda #0
+	beq .last
+.between
+	ldx b0
+	lda SHR,x
+	sta (pic),y
+	iny
+	lda SHL,x
+	ldx b1
+	ora SHR,x
+	sta (pic),y
+	iny
+	lda sp_w
+	lsr
+	lda SHL,x
+	bcc .last
+	ldx b2
+	ora SHR,x
+	sta (pic),y
+	iny
+	lda SHL,x
+.last	sta (pic),y
+	iny
+	sty t1
+	ldy t3
+	dec t2
+	beq +
+	jmp .line
++	ldx ps
+	rts
+; A dog is 16 x 12 pixels, at the foot of a figure's 24 lines, and always on a whole byte
+dog:
+	lda s_y,x
+	sta s_sy,x
+	lda #4
+	sta s_wide,x
+	lda s_x,x
+	sec
+	sbc #4
+	bcs +
+	lda #0
++	cmp #240
+	bcc +
+	lda #240
++	and #$fc
+	sta s_sx,x
+	lda s_left,x
+	sta flip
+	lda s_moving,x
+	beq +
+	lda tick
+	lsr
+	lsr
+	and #1
+	adc #1			; bit 1 of the tick may make it 2 or 3: see dog_art
++	and #3
+	tay
+	lda dog_art,y
+	tax
+	jsr use_sprite
+	ldy #47
+.pair	lda #0			; nothing above it
+	sta (pic),y
+	sty t1
+	tya
+	bit flip
+	bpl +
+	eor #3
+	tay
+	lda (src),y
+	tay
+	lda FLIP,y
+	jmp ++
++	lda (src),y
+++	sta t2
+	lda t1
+	clc
+	adc #48
+	tay
+	lda t2
+	sta (pic),y
+	ldy t1
+	dey
+	bpl .pair
+	ldx ps
+	rts
+
+; Everything drawn since the last frame comes off and goes back on in its new place. Call at vsync.
+; Apart from each other, one figure at a time, so that none is missing for long. If any may
+; touch, all come off, last drawn first, before any goes on
+draw_all:
+	jsr bullets_off
+	jsr crowded
+	bcc .apart
+	jsr take_off
+	jsr by_depth
+	ldx #0
+-	stx cn
+	ldy order,x
+	jsr draw
+	ldx cn
+	inx
+	cpx #4
+	bne -
+	jmp bullets_on
+.apart	jsr by_depth
+	ldx #0
+-	stx cn
+	ldy order,x
+	jsr restore
+	ldx cn
+	ldy order,x
+	jsr draw
+	ldx cn
+	inx
+	cpx #4
+	bne -
+	jmp bullets_on
+
+; Clear the figures and bodies away to change the room itself, then put them back
+lift:
+	jsr bullets_off
+	jsr take_off
+	jmp bodies
+settle:
+	jsr bodies
+	jmp draw_all
+
+take_off:
+	ldx #3
+-	stx cn
+	ldy order,x
+	jsr restore
+	ldx cn
+	dex
+	bpl -
+	rts
+
+; Move the figures towards order by height on the screen
+by_depth:
+	ldx #0
+-	ldy order + 1,x
+	lda s_sy,y
+	ldy order,x
+	cmp s_sy,y
+	bcs +
+	lda order + 1,x
+	sta order,x
+	tya
+	sta order + 1,x
++	inx
+	cpx #3
+	bne -
+	rts
+
+; Carry set if any two figures are near enough to touch
+crowded:
+	ldx #3
+.first	lda s_kind,x
+	ora s_have,x
+	beq .alone
+	txa
+	tay
+.second	dey
+	bmi .alone
+	lda s_kind,y
+	ora s_have,y
+	beq .second
+	lda s_sx,x
+	sec
+	sbc s_sx,y
+	bcs +
+	eor #$ff
+	adc #1
++	cmp #32
+	bcs .second
+	lda s_sy,x
+	sec
+	sbc s_sy,y
+	bcs +
+	eor #$ff
+	adc #1
++	cmp #32
+	bcs .second
+	sec
+	rts
+.alone	dex
+	bne .first
+	clc
+	rts
+
+!macro down_line {
+	lda dst
+	and #7
+	eor #7
+	beq +
+	inc dst
+	bne ++
++	lda dst
+	and #$f8
+	sta dst
+	inc dst + 1
+	inc dst + 1
+++
+}
+
+; Put back what was under slot Y
+restore:
+	ldx s_have,y
+	beq .none
+	stx t1
+	lda s_atl,y
+	sta dst
+	lda s_ath,y
+	sta dst + 1
+	lda #0
+	sta s_have,y
+	tya
+	clc
+	adc #>PICS
+	sta .u0 + 2
+	sta .u1 + 2
+	sta .u2 + 2
+	sta .u3 + 2
+	lda #FIG_H
+	sta t2
+	ldx #0
+.back	ldy #0
+.u0	lda PICS + UNDER,x
+	sta (dst),y
+	inx
+	ldy #8
+.u1	lda PICS + UNDER,x
+	sta (dst),y
+	inx
+	ldy #16
+.u2	lda PICS + UNDER,x
+	sta (dst),y
+	inx
+	lda t1
+	lsr
+	bcs +			; 3 bytes
+	ldy #24
+.u3	lda PICS + UNDER,x
+	sta (dst),y
+	inx
++	+down_line
+	dec t2
+	bne .back
+.none	rts
+
+; Draw slot Y, saving what's beneath
+draw:
+	lda s_kind,y
+	beq .none
+	tya
+	tax
+	clc
+	adc #>PICS
+	sta .p0 + 2
+	sta .p1 + 2
+	sta .p2 + 2
+	lda s_sy,x
+	tay
+	lda s_sx,x
+	jsr screen_at
+	lda dst
+	sta s_atl,x
+	lda dst + 1
+	sta s_ath,x
+	lda s_wide,x
+	sta s_have,x
+	sta t1
+	lda #FIG_H
+	sta t2
+	ldx #0
+.on	ldy #0
+	jsr .byte
+	ldy #8
+	jsr .byte
+	ldy #16
+	jsr .byte
+	lda t1
+	lsr
+	bcs +
+	ldy #24
+	jsr .byte
++	+down_line
+	dec t2
+	bne .on
+	rts
+.byte	lda (dst),y
+.p0	sta PICS + UNDER,x
+	sty t0
+.p1	ldy PICS,x
+	and MASK,y
+.p2	ora PICS,x
+	ldy t0
+	sta (dst),y
+	inx
+	rts
+
+
+!zone music
+; ---- music ----
+; The OS's own sound comes only from channels 0 and 1, and it leaves idle ones alone, so 2 and 3 are free to be written to here
+
+; Fifty times a second, from the OS's interrupt
+music:
+	lda floor
+	cmp playing
+	beq .same
+	sta playing
+	tax
+	lda tunes_lo,x
+	sta m_ptr
+	lda tunes_hi,x
+	sta m_ptr + 1
+	ldy #8
+-	lda (m_ptr),y
+	sta m_speed,y
+	dey
+	bpl -
+	ldx #1
+	stx m_tick
+-	lda m_start,x
+	sta m_pos,x
+	lda #0
+	sta m_count,x
+	lda #1
+	sta m_left,x
+	sta m_dec,x
+	dex
+	bpl -
+.same	dec m_tick
+	beq .step
+; The notes fade
+m_fades:
+	ldx #1
+-	dec m_dec,x
+	bne +
+	lda m_fade,x
+	sta m_dec,x
+	lda m_vol,x
+	cmp #15
+	bcs +
+	inc m_vol,x
+	jsr m_volume
++	dex
+	bpl -
+	rts
+.step	lda m_speed
+	sta m_tick
+	ldx #1
+-	dec m_left,x
+	bne +
+	jsr .note
++	dex
+	bpl -
+	jmp m_fades
+
+; Voice X's next note. A byte is 8 * the note + which of 8 lengths, note 0 being to let the last one ring on.
+; 0 is the end. From $f8 it's a passage to repeat: 1 to 8 times, then where it is, then its length
+.note	stx m_voice
+.next	ldy m_pos,x
+	inc m_pos,x
+	lda (m_ptr),y
+	bne +
+	lda m_start,x
+	sta m_pos,x
+	bne .next
++	cmp #$f8
+	bcc .plain
+	and #7
+	sta m_times,x
+	iny
+	lda (m_ptr),y
+	sta m_from,x
+	sta m_pos,x
+	iny
+	lda (m_ptr),y
+	sta m_len,x
+	sta m_count,x
+	iny
+	tya
+	sta m_back,x
+	bne .next
+.plain	pha
+	ldy m_count,x
+	beq .on
+	dec m_count,x
+	bne .on
+	lda m_len,x
+	sta m_count,x
+	lda m_from,x
+	dec m_times,x
+	bpl +
+	lda #0
+	sta m_count,x
+	lda m_back,x
++	sta m_pos,x
+.on	pla
+	pha
+	and #7
+	tay
+	lda m_lengths,y
+	sta m_left,x
+	pla
+	lsr
+	lsr
+	lsr
+	beq +
+	jmp m_play
+m_volume:
+	lda m_vol,x
+	ora m_channel,x
+	ora #$10
+; Give A to the sound chip, as the OS does. Interrupts must be off
+m_chip:	ldy #$ff
+	sty VIA + 3
+	sta VIA + 15
+	iny
+	sty VIA
+	ldy #2
+-	dey
+	bne -
+	ldy #8
+	sty VIA
++	rts
+m_channel:	!byte $80, $a0
+
+code_end:
+!source "data.asm"
+
+!if * > SCREEN { !error "The program runs into the screen by ", * - SCREEN, " bytes" }
+; From here on it may load over the screen: init moves some of it down, and is itself done with before that's used
+low_code:
+!pseudopc LOW {
+!zone lives
+; ---- the ups and downs of a prisoner ----
+
+new_life:
+	ldx #5
+	lda #0
+	sta flash
+-	sta kit,x
+	dex
+	bpl -
+	lda #HEARTS
+	sta health
+	jsr go_to_cell
+	jmp main
+
+go_to_cell:
+	lda ky
+	sta waiting
+	lda #0
+	sta uniform
+	sta alarm
+	sta wanted
+	sta kx
+	sta ky
+	sta face
+	sta left
+	sta s_pose
+	sta s_moving
+	sta shoot_t
+	sta push_t
+	lda #1
+	sta kit_dirty
+	lda #$ff
+	sta fire_t		; until P is let go
+	jsr leave_room
+	ldx who
+	lda start_floor,x
+	sta floor
+	lda start_mx,x
+	sta mx
+	lda start_my,x
+	sta my
+	lda start_x,x
+	sta px
+	lda start_y,x
+	sta py
+	jsr empty_room
+	lda #0
+	sta follow_t
+	jmp enter_room
+
+; Arrested: back to the cell, leaving the kit behind
+caught:
+	ldx #$ff
+	txs
+	lda #T_CAUGHT
+	ldy #S_CAUGHT
+	jsr announce
+	jsr drop_kit
+	jsr go_to_cell
+	jmp main
+
+died:
+	ldx #$ff
+	txs
+	jsr lift
+	jsr own_body
+	lda #0
+	sta s_kind
+	jsr settle
+	lda #T_SHOT
+	ldy #S_CAUGHT
+	jsr announce
+	jsr drop_kit
+	ldx who
+	inc dead,x
+	ldx #PRISONERS - 1
+-	lda dead,x
+	beq .others
+	dex
+	bpl -
+	lda #T_LOST
+	bne ending
+.others	jmp choose
+
+; The game's over: A = the reason
+ending:
+	ldx #$ff
+	txs
+	pha
+	jsr vsync
+	jsr palette_black
+	lda #>SCREEN
+	ldx #ALL_ROWS * 2
+	jsr clear
+	lda #YELLOW
+	sta ink
+	pla
+	ldx #4
+	ldy #10
+	jsr print
+	ldx #4
+	ldy #13
+	jsr at
+	ldy #"0"		; how many are still alive
+	ldx #PRISONERS - 1
+-	lda dead,x
+	bne +
+	iny
++	dex
+	bpl -
+	tya
+	jsr print_char
+	lda #T_FREE
+	jsr print_on
+	lda #T_PRESS
+	ldx #4
+	ldy #20
+	jsr print
+	lda #1
+	sta flash
+	jsr palette_floor
+-	jsr no_beep
+	ldx #<-56
+	jsr key
+	beq -
+-	jsr no_beep
+	ldx #<-56
+	jsr key
+	bne -
+	jmp new_castle
+; Say message A with sound Y, and let it sink in
+announce:
+	pha
+	tya
+	jsr sfx
+	pla
+	jsr say
+	jsr prep_all
+	jsr vsync
+	jsr draw_all
+	lda #75
+	sta t2
+-	jsr vsync
+	jsr no_beep
+	dec t2
+	bne -
+	rts
+
+; Leave what the prisoner carries where he is
+drop_kit:
+	ldx #5
+	lda #0
+-	ora kit,x
+	dex
+	bpl -
+	tax
+	beq .none
+	ldx #5
+-	lda d_room,x
+	beq +
+	dex
+	bne -			; if all are used, add to the first
++	ldy room
+	iny
+	tya
+	sta d_room,x
+	lda px
+	clc
+	adc #4
+	lsr
+	lsr
+	lsr
+	sta d_ox,x
+	lda py
+	clc
+	adc #16
+	sta d_y,x
+	jsr .first		; Y = the last byte of its contents
+	ldx #5
+-	lda kit,x
+	clc
+	adc d_kit,y
+	jsr nine
+	sta d_kit,y
+	lda #0
+	sta kit,x
+	dey
+	dex
+	bpl -
+.none	rts
+.first	txa			; 6X + 5
+	asl
+	sta t0
+	asl
+	adc t0
+	adc #5
+	tay
+	rts
+
+; Take over bundle X
+take_bundle:
+	lda #0
+	sta d_room,x
+	jsr .first
+	ldx #5
+-	lda kit,x
+	clc
+	adc d_kit,y
+	jsr nine
+	sta kit,x
+	lda #0
+	sta d_kit,y
+	dey
+	dex
+	bpl -
+	rts
+nine:	cmp #10
+	bcc +
+	lda #9
++	rts
+
+; Change byte Y of the object at ptr to A, and remember that it's been opened or taken
+change:
+	sta (ptr),y
+	ldy #0
+	lda (ptr),y
+	and #31
+	sta t2
+	iny
+	lda (ptr),y
+	lsr
+	lsr
+	lsr
+	tay
+	lda t2
+	ldx room
+note:
+	jsr where
+	ldx changed_n
+	lda t0
+	sta CHANGED,x
+	lda t1
+	sta CHANGED + 128,x
+	inc changed_n
+	rts
+; t0, t1 = cell A, Y of room X: room * 4 + the last 2 bits of the column, then row * 8 + the rest of it.
+; In the west and north walls are only doors, which go by their places in the next room
+where:
+	cpy #0
+	bne +
+	ldy #ROWS - 1
+	dex
+	dex
+	dex
+	dex
++	cmp #0
+	bne +
+	lda #31
+	dex
++
+	sta t1
+	and #3
+	sta t0
+	txa
+	asl
+	asl
+	ora t0
+	sta t0
+	tya
+	asl
+	asl
+	asl
+	lsr t1
+	lsr t1
+	ora t1
+	sta t1
+	rts
+
+!zone main
+; ---- 25 times a second ----
+
+main:
+	jsr vsync
+	jsr draw_all
+	jsr frames
+	stx vs0
+	jsr update
+	jsr prep_all
+	jsr hud_update
+	jsr no_beep
+	ldx #<-113		; ESCAPE: give up, and start afresh
+	jsr key
+	bne +
+	jmp new_castle
++	jsr frames		; two frames an update, unless this one took longer
+	cpx vs0
+	bne main
+	jsr vsync
+	jmp main
+
+; X = a count that goes down each frame
+frames:
+	lda #176
+	ldx #0
+	ldy #255
+	jmp OSBYTE
+
+no_beep:
+	lda #21			; keep the key buffer empty, or it beeps when full
+	ldx #0
+	jmp OSBYTE
+
+vsync:
+	lda #19
+	jmp OSBYTE
+
+update:
+	inc tick
+	jsr read_keys
+	jsr trigger
+	lda px
+	sta old_x
+	lda py
+	sta old_y
+	lda s_pose
+	bne +
+	jsr move
++	jsr pushing
+	jsr pick_up
+	jsr footsteps
+	jsr follow
+	jsr guards
+	jsr bullets
+	jsr seconds
+	ldx #0			; show whether P would now knock somebody out
+	lda fire_t
+	bne ++
+	jsr behind
+++	stx blow
+	lda flash
+	beq +
+	dec flash
+	bne +
+	jsr palette_floor
++	rts
+
+!zone seconds
+seconds:
+	dec sec_t
+	bne .not_yet
+	lda #25
+	sta sec_t
+	lda alarm
+	beq .sleepers
+	lda #S_ALARM
+	jsr sfx
+	dec alarm
+	bne .sleepers
+	inc kit_dirty
+.sleepers
+	ldx #N_GUARDS - 1
+-	lda g_stat,x
+	cmp #2
+	bne +
+	dec g_secs,x
+	bne +
+	stx gi
+	jsr wake
+	ldx gi
++	dex
+	bpl -
+	ldx #3
+-	lda dark,x
+	beq +
+	inc dark_s,x
+	lda dark_s,x
+	cmp #DARK_SECS
+	bcc +
+	stx gi
+	jsr lights_on
+	ldx gi
++	dex
+	bpl -
+	ldx floor		; is there a guard here to mend it?
+	lda dark,x
+	beq .not_yet
+	lda fuse_y
+	cmp #$ff
+	beq .not_yet
+	lda dark_s,x
+	cmp #MEND_SECS
+	bcc .not_yet
+	ldx #3
+-	lda s_kind,x
+	beq +
+	cmp #4
+	bcs +
+	lda g_state,x
+	beq .mend
+	cmp #CHASE
+	bne +
+	lda g_why,x
+	cmp #2
+	beq .not_yet		; already on his way
++	dex
+	bne -
+.not_yet
+	rts
+.mend	jsr set_out
+	lda #CHASE
+	sta g_state,x
+	lda #2
+	sta g_why,x
+	lda fuse_x
+	sta g_gx,x
+	lda fuse_y
+	sta g_gy,x
+	rts
+
+; Guard X (of them all) comes round and gives the alarm
+wake:
+	lda #3
+	ldy g_room,x
+	cpy room
+	bne .elsewhere
+	pha
+	jsr lift
+	ldx gi
+	pla
+	sta g_stat,x
+	txa
+	jsr add_guard
+	bcs +
+	ldy gi
+	lda g_bx,y
+	sta s_x,x
+	lda g_by,y
+	sta s_y,x
+	jsr prep
++	jsr settle
+	jmp raise_alarm
+.elsewhere
+	sta g_stat,x
+raise_alarm:
+	lda #ALARM_SECS
+	sta alarm
+	lda #S_ALARM
+	inc kit_dirty
+	jmp sfx
+
+lights_on:			; floor X
+	lda #0
+	sta dark,x
+	sta dark_s,x
+	cpx floor
+	bne +
+	jsr palette_floor
+	lda #T_LIGHT
+	jmp say
++	rts
+lights_out:
+	ldx floor
+	lda #0
+	sta dark_s,x
+	lda #1
+	sta dark,x
+	jsr palette_floor
+	lda #S_CLICK
+	jsr sfx
+	lda #T_DARK
+	jmp say
+
+
+!zone drops
+; X = this square's number: the room's
+map_index:
+	lda floor
+	asl
+	asl
+	adc my
+	asl
+	asl
+	adc mx
+	tax
+	rts
+
+; The kit prisoners have dropped here
+show_drops:
+	ldx #5
+-	ldy room
+	iny
+	tya
+	cmp d_room,x
+	bne +
+	ldy it_n
+	cpy #8
+	bcs +
+	stx itm
+	txa
+	sta it_lo,y
+	lda #0
+	sta it_hi,y
+	lda d_ox,x
+	sta ox
+	lda d_y,x
+	sta plot_y
+	ldx #SPR_KIT
+	jsr add_item
+	jsr plot_eor
+	ldx itm
++	dex
+	bpl -
+	rts
+
+; Draw, or rub out, everyone lying in this room
+bodies:
+	lda ox			; which a door or chest may be waiting to use
+	pha
+	ldx #N_GUARDS - 1
+-	lda g_room,x
+	cmp room
+	bne +
+	lda g_stat,x
+	beq +
+	cmp #3
+	beq +
+	cmp #5
+	beq +
+	stx gi2
+	ldy g_bx,x
+	sty t0
+	ldy g_by,x
+	ldx #SPR_GUARD_DOWN
+	cmp #1
+	beq ++
+	ldx #SPR_JOHNS_DOWN
+++	tya
+	jsr body
+	ldx gi2
++	dex
+	bpl -
+	pla
+	sta ox
+	rts
+
+low_end:
+}
+!if low_end > $1900 { !error "Too much in the low code by ", low_end - $1900, " bytes" }
+low2_code:
+!pseudopc LOW2 {
+!zone hud
+; ---- status lines ----
+
+; One line: hearts, what he has, an icon for the alarm, and who and where he is or for a couple of seconds a message
+print_who:
+	lda who			; T_WHO0 is 0
+	jmp print
+
+.bell	lda #ALARM_COL
+	sta cx
+	ldx #SPR_ALARM
+	jmp icon
+
+hud_update:
+	lda alarm		; its icon flashes
+	beq +
+	lda tick
+	and #15
+	beq .bell
+	cmp #8
+	bne +
+	ldx #15
+	lda #0
+-	sta HUD + ALARM_COL * 16,x
+	dex
+	bpl -
++	lda kit_dirty
+	bne show_kit
+	lda msg
+	bmi .wait
+	dec msg_t
+	bne .wait
+	lda #$ff
+	sta msg
+	jsr wipe_names
+	ldx #21
+	ldy #ROWS
+	jsr print_who
+	lda #RED
+	sta ink
+	ldy floor
+	ldx floor_col,y
+	tya
+	clc
+	adc #T_FLOOR0
+	ldy #ROWS
+	jmp print
+.wait	rts
+show_kit:
+	lda #YELLOW
+	sta ink
+	lda #>HUD
+	ldx #1
+	jsr clear
+	lda #0
+	sta kit_dirty
+	sta cx
+	lda health
+	sta t3
+	beq +
+-	ldx #SPR_HEART
+	jsr icon
+	inc cx
+	dec t3
+	bne -
++	lda #4			; 3 hearts, and a space
+	sta cx
+	ldy #0
+.each	sty t3
+	lda kit,y		; the uniform comes seventh
+	beq .none
+	ldx item_spr,y
+	jsr icon
+	inc cx
+	ldy t3
+	ldx counted,y
+	beq .none
+	ldx cx
+	ldy #ROWS
+	jsr at
+	ldy t3
+	lda kit,y
+	ora #"0"
+	jsr print_char
+	inc cx
+.none	ldy t3
+	iny
+	cpy #7
+	bne .each
+	lda alarm
+	beq .none_on
+	jmp .bell
+.none_on
+	rts
+counted: !byte 1, 0, 0, 1, 0, 1, 0
+
+; 8 x 8 sprite X at column cx of the status line
+icon:
+	jsr use_sprite
+	lda cx
+	asl
+	asl
+	asl
+	asl
+	sta dst
+	lda #>HUD
+	adc #0
+	sta dst + 1
+	ldy #0
+	ldx #0
+-	stx t0
+	lda (src),y
+	iny
+	pha
+	lda (src),y
+	iny
+	sty t1
+	pha
+	txa
+	ora #8
+	tay
+	pla
+	sta (dst),y
+	ldy t0
+	pla
+	sta (dst),y
+	ldy t1
+	inx
+	cpx #8
+	bne -
+	rts
+
+; Show text A for a couple of seconds
+say:
+	ldx #50
+	stx msg_t
+	cmp msg
+	beq .said
+	sta msg
+	jsr wipe_names
+	lda msg
+	ldx #NAMES_COL
+	ldy #ROWS
+	jmp print
+wipe_names:
+	lda #YELLOW
+	sta ink
+	lda #(>HUD) + 1
+	ldx #1
+	jmp clear
+
+; Print text A from column X of row Y in the current ink
+print:
+	pha
+	jsr at
+	pla
+; or straight after what's just been printed
+print_on:
+	sta plot_y
+	lda #<(texts - 1)
+	sta ptr
+	lda #>(texts - 1)
+	sta ptr + 1
+	lda #$80
+	sta bit_buf
+.skip	dec plot_y
+	bmi .next
+-	jsr next_char
+	bne -
+	beq .skip
+.next	jsr next_char
+	beq .said
+	jsr print_char
+	jmp .next
+.said	rts
+
+; A = the next character of the packed texts, or 0 at the end of each. A code of so many bits counts on from the
+; codes of that length before it, and then from those that are shorter
+next_char:
+	ldx #0
+	txa
+-	ldy #1
+	jsr bits_in
+	cmp code_count,x
+	bcc +
+	sbc code_count,x
+	inx
+	bne -
++	adc code_first,x
+	tay
+	lda letters,y
+	rts
+
+; Print at column X of row Y from now on
+at:
+	txa
+	asl
+	asl
+	asl
+	asl
+	sta dst
+	tya
+	rol			; row * 2, and 1 more from column 16
+	adc #>SCREEN
+	sta dst + 1
+	rts
+
+print_char:
+	sta glyph
+	lda #10			; the character's 8 rows of pixels
+	ldx #<glyph
+	ldy #>glyph
+	jsr OSWORD
+	ldx #7
+-	txa
+	tay
+	lda glyph + 1,x
+	and #$f0
+	sta t0
+	lsr
+	lsr
+	lsr
+	lsr
+	ora t0
+	and ink
+	sta (dst),y
+	tya
+	ora #8
+	tay
+	lda glyph + 1,x
+	and #$0f
+	sta t0
+	asl
+	asl
+	asl
+	asl
+	ora t0
+	and ink
+	sta (dst),y
+	dex
+	bpl -
+	lda dst
+	clc
+	adc #16
+	sta dst
+	bcc +
+	inc dst + 1
++	rts
+
+prep_all:
+	ldx #3
+-	lda s_kind,x
+	beq +
+	jsr prep
++	dex
+	bpl -
+	rts
+
+!zone mark
+; The mark over a guard who can be knocked out. It goes on last and comes off first
+blow_on:
+	ldx blow
+	beq .no_mark
+	lda s_kind,x
+	beq .no_mark
+	lda s_x,x
+	and #2
+	sta shift
+	lda s_sy,x
+	sec
+	sbc #9
+	bcs +
+	lda #0
++	tay
+	lda s_x,x
+	jsr screen_at
+	lda dst + 1
+	sta blow_hi
+	lda dst
+	sta blow_lo
+	ldx #SPR_MARK
+	jsr use_sprite
+	ldx #0
+	stx t1
+.line2	ldy t1
+	lda (src),y
+	sta b0
+	iny
+	lda (src),y
+	sta b1
+	iny
+	sty t1
+	lda #0
+	sta b2
+	lda shift
+	beq +
+	ldy b1
+	lda SHL,y
+	sta b2
+	lda SHR,y
+	ldy b0
+	ora SHL,y
+	sta b1
+	lda SHR,y
+	sta b0
++	ldy #0
+	lda b0
+	jsr .over
+	ldy #8
+	lda b1
+	jsr .over
+	ldy #16
+	lda b2
+	jsr .over
+	jsr next_line
+	cpx #24
+	bne .line2
+.no_mark
+	rts
+.over	sta t0			; its black is see-through
+	lda (dst),y
+	sta BLOW_UNDER,x
+	inx
+	sty t2
+	ldy t0
+	and MASK,y
+	ora t0
+	ldy t2
+	sta (dst),y
+	rts
+!zone sound
+; Sound A
+sfx:
+	asl
+	asl
+	tax
+	lda sounds,x
+	sta .block
+	lda sounds + 1,x
+	sta .block + 2
+	lda sounds + 2,x
+	sta .block + 4
+	lda sounds + 3,x
+	sta .block + 6
+	lda #7
+	ldx #<.block
+	ldy #>.block
+	jmp OSWORD
+.block	!word $10, $fff1, 0, 0
+S_SHOT = 0
+S_TAKE = 1
+S_DOOR = 2
+S_HALT = 3
+S_THUMP = 4
+S_CAUGHT = 5
+S_ALARM = 6
+S_TICK = 7
+S_CLICK = 8
+S_BARK = 9
+; channel (+ $10 to interrupt), - loudness, pitch, length. 0 and 1 only: 2 and 3 are the music's
+sounds:	!byte $10, <-15, 6, 4
+	!byte $11, <-10, 150, 2
+	!byte $10, <-8, 2, 2
+	!byte $11, <-13, 200, 4
+	!byte $10, <-13, 5, 2
+	!byte $11, <-13, 20, 14
+	!byte $11, <-9, 180, 6
+	!byte $11, <-6, 90, 1
+	!byte $11, <-6, 30, 1
+	!byte $10, <-12, 4, 3
+
+!zone setup
+; ---- setting up ----
+
+palette_black:
+	lda #7
+	sta t0
+	ldx #3
+-	sta pal,x
+	dex
+	bpl -
+	bmi write_palette
+palette_floor:
+	lda floor
+	asl
+	asl
+	tay
+	ldx #0
+-	lda palettes,y
+	sta pal,x
+	iny
+	inx
+	cpx #4
+	bne -
+	ldy floor
+	lda dark,y
+	beq write_palette
+	lda flash
+	bne write_palette
+	lda pal + 1		; in the dark each colour drops a step: light to solid, solid to shadow
+	sta pal + 3
+	lda pal + 2
+	sta pal + 1
+	lda #7			; and shadow to black
+	sta pal + 2
+write_palette:
+	ldy #15
+-	tya
+	lsr
+	and #1
+	sta t0
+	tya
+	lsr
+	lsr
+	and #2
+	ora t0
+	tax
+	tya
+	asl
+	asl
+	asl
+	asl
+	ora pal,x
+	sta PALETTE
+	dey
+	bpl -
+	rts
+
+low2_end:
+}
+!if low2_end > $0d00 { !error "Too much in the second low code by ", low2_end - $0d00, " bytes" }
+
+; Where the disc system answers interrupts from the drive, which come no more once we've loaded
+low3_code:
+!pseudopc LOW3 {
+	rti
+!zone sight
+; Z set if nothing solid stands between guard X and the prisoner
+los:
+	stx .slot + 1
+	lda s_x,x
+	jsr .column
+	sta lx
+	lda px
+	jsr .column
+	ldy #1
+	sec
+	sbc lx
+	bcs +
+	eor #$ff
+	adc #1
+	ldy #$ff
++	sta lnx
+	sty ix
+	lda s_y,x
+	jsr .line
+	sta ly
+	lda py
+	jsr .line
+	ldy #1
+	sec
+	sbc ly
+	bcs +
+	eor #$ff
+	adc #1
+	ldy #$ff
++	sta lny
+	sty iy
+	cmp lnx
+	bcs +
+	lda lnx
++	sta ln
+	sta cnt
+	lsr
+	sta ex
+	sta ey
+.along	dec cnt
+	bmi .clear		; he's in the same cell
+	beq .clear
+	lda ex
+	sec
+	sbc lnx
+	bcs +
+	adc ln
+	pha
+	lda lx
+	clc
+	adc ix
+	sta lx
+	pla
++	sta ex
+	lda ey
+	sec
+	sbc lny
+	bcs +
+	adc ln
+	pha
+	lda ly
+	clc
+	adc iy
+	sta ly
+	pla
++	sta ey
+	lda lx
+	ldy ly
+	jsr cell_solid
+	beq .along
+	bne .slot
+.clear	lda #0
+.slot	ldx #0
+	cmp #0
+	rts
+.column	clc
+	adc #4
+	lsr
+	lsr
+	lsr
+	rts
+.line	clc
+	adc #22
+	lsr
+	lsr
+	lsr
+	rts
+
+low3_end:
+}
+!if low3_end > $0d9f { !error "Too much in the third low code by ", low3_end - $0d9f, " bytes" }
+low4_code:
+!pseudopc LOW4 {
+; Start note A of voice X
+m_play:	clc
+	adc m_base,x
+	ldy #$ff
+	sec
+-	iny			; Y = octaves above the lowest
+	sbc #12
+	bcs -
+	adc #12
+	tax
+	lda m_periods,x
+	sta m_low
+	lda #1
+	asl m_low
+	rol
+-	dey
+	bmi +
+	lsr
+	ror m_low
+	jmp -
++	pha
+	lda m_low		; its low 4 bits, then the high 6
+	and #15
+	ldx m_voice
+	ora m_channel,x
+	jsr m_chip
+	pla
+	lsr
+	ror m_low
+	lsr
+	ror m_low
+	lda m_low
+	lsr
+	lsr
+	jsr m_chip
+	lda m_fade,x
+	sta m_dec,x
+	lda m_loud,x
+	sta m_vol,x
+	jmp m_volume
+	+music_tables
+low4_end:
+}
+!if low4_end > $03e0 { !error "Too much in the fourth low code by ", low4_end - $03e0, " bytes" }
+!zone init
+; ---- the program starts here ----
+
+init:
+	ldx #$ff
+	txs
+	cld
+	inx
+-	lda low_code,x
+	sta LOW,x
+	lda low_code + $100,x
+	sta LOW + $100,x
+	lda low_code + $200,x
+	sta LOW + $200,x
+	lda low_code + $300,x
+	sta LOW + $300,x
+	lda low2_code,x
+	sta LOW2,x
+	lda low2_code + $100,x
+	sta LOW2 + $100,x
+	lda low2_code + $200,x
+	sta LOW2 + $200,x
+	inx
+	bne -
+	ldx #low3_end - LOW3
+-	lda low3_code - 1,x
+	sta LOW3 - 1,x
+	dex
+	bne -
+	ldx #low4_end - LOW4
+-	lda low4_code - 1,x
+	sta LOW4 - 1,x
+	dex
+	bne -
+	stx floor		; the music goes by this
+	stx NOWHERE
+	stx NOWHERE + 1
+	stx NOWHERE + 2
+	stx eorer
+	lda #229		; ESCAPE is an ordinary key
+	inx
+	ldy #0
+	jsr OSBYTE
+	jsr make_tables
+	jsr palette_black
+	jsr video
+	lda #$ff
+	sta playing
+	sei
+	lda #<music
+	sta EVENTS
+	lda #>music
+	sta EVENTS + 1
+	cli
+	lda #14			; call it at the start of every frame
+	ldx #4
+	jsr OSBYTE
+	jmp new_castle
+
+make_tables:
+	ldx #0
+.byte	stx t0
+	lda #0
+	ldy #4
+.rev	sta t1
+	lda t0
+	and #$11
+	sta t2
+	lda t1
+	asl
+	ora t2
+	lsr t0
+	dey
+	bne .rev
+	sta FLIP,x
+	txa
+	lsr
+	lsr
+	and #$33
+	sta SHR,x
+	txa
+	asl
+	asl
+	and #$cc
+	sta SHL,x
+	stx t0
+	txa
+	lsr
+	lsr
+	lsr
+	lsr
+	ora t0
+	and #$0f
+	sta t0
+	asl
+	asl
+	asl
+	asl
+	ora t0
+	eor #$ff
+	sta MASK,x
+	inx
+	bne .byte
+	rts
+
+; MODE 1 set by hand: VDU 22 would clear from &3000, over the program
+video:
+	lda #154		; video ULA control, and the OS's copy
+	ldx #$d8
+	jsr OSBYTE
+	sei
+	ldx #13
+-	stx CRTC
+	lda crtc_values,x
+	sta CRTC + 1
+	dex
+	bpl -
+	cli
+	rts
+crtc_values:
+	!byte 127, 64, 90, $28, 38, 0, ALL_ROWS, 30, 0, 7, $20, 0, >(SCREEN / 8), <(SCREEN / 8)
+
+!if * > $7c00 { !error "The program loads over the MODE 7 screen" }

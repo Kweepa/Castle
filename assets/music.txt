@@ -1,0 +1,58 @@
+# The music: one tune for each floor, lowest first, played over and over while the prisoner is there.
+#
+#   [Floor]              only a reminder: the tunes go by their order
+#   speed 10             how long a step lasts, in fiftieths of a second
+#   transpose 3          semitones to move the whole tune by
+#   name = notes         a phrase, to use by name below. Names are small letters
+#   high 11 5 = ...      one of the two voices: how loud a note starts, 1 to 15, how many fiftieths
+#   low 9 4 = ...        it takes to drop each step towards silence, then notes and phrases
+#
+# A note is E4, F#4 or Bb3, with :3 after it to last 3 steps rather than 1. - rests, or rather lets the last note
+# ring on. | does nothing, but is handy for bars. After transposing, the lowest note the chip can play is B2.
+# Both voices of a tune must be as long as each other. The other two channels are kept for the sound effects.
+
+[Vault]
+# Down in the dark: a slow heartbeat, and a tune that keeps slipping by semitones.
+speed 17
+transpose 1
+d = D3 D3:3
+f = F3 F3:3
+g = G3 G3:3
+a = A3 A3:3
+b = Bb2 Bb2:3
+rise = D4:6 E4 F4
+high 9 10 = rise | A4:6 G#4:2 | A4:4 F4:4 | E4:8 | rise | Bb4:6 A4:2 | G4:4 E4:4 | C#4:8 | D5:6 C#5 C5 | B4:4 Bb4:4 | A4:4 G#4:2 F4:2 | E4:4 C#4:4
+low 8 4 = d d | d d | f f | a a | d d | g g | b b | a a | d d | g g | f b | a a
+
+[Main]
+# Tiptoe past the guards. The first half sneaks, freezes and slithers; in the second they're out looking.
+speed 13
+sneak = C4:2 Eb4:2 G4:2 F#4 G4
+cm = C3:2 G3:2 C3:2 G3:2
+fm = F3:2 C4:2 F3:2 C4:2
+gm = G3:2 D3:2 G3:2 D3:2
+look = Eb5:3 D5 C5:2 G4:2
+high 9 4 = sneak | Ab4 G4 F#4 G4 Eb4:4 | sneak | C5 B4 Bb4 A4 Ab4:2 G4:2 | F4:2 Ab4:2 C5:2 B4 C5 | Db5 C5 B4 C5 Ab4:4 | G4 Ab4 G4 F4 Eb4:2 D4:2 | C4:2 G4:2 C4:4 | look | Ab4:3 G4 F4:4 | D5:3 C5 B4:2 G4:2 | Eb5:2 D5:2 C5:4 | look | Ab4:3 Bb4 C5:4 | Db5:2 C5:2 B4:2 Ab4:2 | G4 F#4 G4 Ab4 G4:4
+low 8 3 = cm | cm | cm | cm | fm | fm | gm | C3:2 G3:2 C3:4 | cm | fm | gm | cm | cm | Ab3:2 Eb3:2 Ab3:2 Eb3:2 | Db3:2 Ab3:2 G3:2 D3:2 | G3:2 F3:2 Eb3:2 D3:2
+
+[Upper]
+# The officers' own march: oom-pah, dotted notes and a good opinion of itself, with a grander tune in the middle.
+speed 9
+strut = C5:3 G4 E4:2 G4:2 | C5:2 C5 D5 E5:4 | D5:3 B4 G4:2 B4:2 | D5:2 D5 E5 F5:4
+c = C3:2 G3:2 E3:2 G3:2
+g = D3:2 G3:2 B2:2 G3:2
+f = F3:2 A3:2 C3:2 A3:2
+high 9 4 = strut | E5:3 C5 G4:2 C5:2 | E5:2 F5:2 G5:2 E5:2 | F5:2 D5:2 E5:2 C5:2 | D5:3 D5 G4:4 | strut | F5:3 C5 A4:2 C5:2 | F5:2 E5:2 D5:2 C5:2 | B4:3 C5 D5:2 B4:2 | C5:2 G4 G4 C5:4 | A4:6 G4:2 | F4:4 C5:4 | Bb4:6 A4:2 | G4:8 | G4:3 A4 Bb4:2 G4:2 | A4:4 C5:4 | D5:3 C5 B4:2 D5:2 | G4:2 G4 G4 G4:4
+low 8 4 = c | c | g | g | c | c | g | g | c | c | g | g | f | f | g | C3:2 G3:2 C3:4 | f | f | c | c | c | f | g | G3:2 F3:2 E3:2 D3:2
+
+[Roof]
+# Out in the wind at last: running up and down the chords, with a long tune climbing over them towards the sky.
+speed 12
+em = E3 B3 E4 G4 E4 B3
+c = C3 G3 C4 E4 C4 G3
+g = B2 G3 B3 D4 B3 G3
+d = D3 A3 D4 F#4 D4 A3
+am = C3 A3 C4 E4 C4 A3
+b = B2 F#3 B3 D#4 B3 F#3
+high 9 13 = B4:12 | G4:6 C5:6 | B4:9 A4:3 | A4:6 F#4:6 | B4:6 E5:6 | G5:9 F#5:3 | E5:6 C5:6 | D#5:12 | E5:9 D5:3 | F#5:9 E5:3 | G5:6 F#5:3 E5:3 | F#5:6 D#5:6
+low 7 5 = em em | c c | g g | d d | em em | c c | am am | b b | c c | d d | em em | b b

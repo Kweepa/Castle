@@ -1,0 +1,7165 @@
+{
+ "format": "castle-rooms",
+ "version": 1,
+ "budget": 2018,
+ "prisoners": [
+  "Thief",
+  "Actor",
+  "Miner",
+  "Pilot",
+  "Mouse"
+ ],
+ "rooms": [
+  {
+   "name": "Cells",
+   "floor": 0,
+   "x": 0,
+   "y": 0,
+   "walls": true,
+   "starts": [
+    {
+     "x": 4,
+     "y": 10
+    },
+    {
+     "x": 10,
+     "y": 10
+    },
+    {
+     "x": 16,
+     "y": 10
+    },
+    {
+     "x": 22,
+     "y": 10
+    },
+    {
+     "x": 28,
+     "y": 10
+    }
+   ],
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 1,
+     "y": 11,
+     "len": 30
+    },
+    {
+     "type": "vwall",
+     "x": 6,
+     "y": 4,
+     "len": 7,
+     "w": 1
+    },
+    {
+     "type": "vwall",
+     "x": 12,
+     "y": 4,
+     "len": 7,
+     "w": 1
+    },
+    {
+     "type": "vwall",
+     "x": 18,
+     "y": 4,
+     "len": 7,
+     "w": 1
+    },
+    {
+     "type": "vwall",
+     "x": 24,
+     "y": 4,
+     "len": 7,
+     "w": 1
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 3,
+     "y": 11
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 9,
+     "y": 11
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 15,
+     "y": 11
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 21,
+     "y": 11
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 27,
+     "y": 11
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 1,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 7,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 13,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 19,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 25,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 12,
+     "y": 12,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 18,
+     "y": 12,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 24,
+     "y": 12,
+     "dy": 4
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 17
+    }
+   ]
+  },
+  {
+   "name": "Cell passage",
+   "floor": 0,
+   "x": 1,
+   "y": 0,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 1,
+     "y": 10,
+     "len": 9
+    },
+    {
+     "type": "hwall",
+     "x": 16,
+     "y": 10,
+     "len": 15
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 17
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 5,
+     "y": 10
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 25,
+     "y": 10
+    },
+    {
+     "type": "vwall",
+     "x": 16,
+     "y": 4,
+     "len": 6,
+     "w": 1
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_up",
+     "x": 20,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "fuse_box",
+     "x": 11,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 4,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 7,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 2,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_bullets"
+    },
+    {
+     "type": "thing",
+     "sprite": "item_key",
+     "x": 28,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 14,
+     "y": 22
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 4,
+     "y": 19,
+     "path": [
+      [
+       27,
+       19
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 31,
+     "y": 16
+    }
+   ]
+  },
+  {
+   "name": "Store room",
+   "floor": 0,
+   "x": 2,
+   "y": 0,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 1,
+     "y": 11,
+     "len": 10
+    },
+    {
+     "type": "vwall",
+     "x": 20,
+     "y": 4,
+     "len": 8,
+     "w": 1
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 20,
+     "y": 6
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 5,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 3,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 12,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 24,
+     "y": 13,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 26,
+     "y": 13,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 14,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 15,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 16,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 7,
+     "y": 8,
+     "dy": 0,
+     "holds": "item_bullets"
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 28,
+     "y": 20,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 16,
+     "y": 5,
+     "path": [
+      [
+       16,
+       17
+      ],
+      [
+       28,
+       17
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 0,
+     "y": 16
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 8
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 6,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Boiler room",
+   "floor": 0,
+   "x": 3,
+   "y": 0,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 9,
+     "y": 9,
+     "len": 12
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 3,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 4,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 3,
+     "y": 18,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 27,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 27,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 28,
+     "y": 19,
+     "dy": 0,
+     "holds": "item_food"
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 14,
+     "y": 10,
+     "dy": 4
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 24,
+     "y": 5,
+     "path": [
+      [
+       24,
+       14
+      ],
+      [
+       5,
+       14
+      ],
+      [
+       5,
+       5
+      ],
+      [
+       24,
+       5
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 8
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 22,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Wine cellar",
+   "floor": 0,
+   "x": 0,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 1,
+     "y": 10,
+     "len": 12
+    },
+    {
+     "type": "hwall",
+     "x": 18,
+     "y": 10,
+     "len": 13
+    },
+    {
+     "type": "hwall",
+     "x": 6,
+     "y": 16,
+     "len": 6
+    },
+    {
+     "type": "hwall",
+     "x": 18,
+     "y": 16,
+     "len": 6
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 16
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_up",
+     "x": 6,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 27,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_key"
+    },
+    {
+     "type": "thing",
+     "sprite": "item_bullets",
+     "x": 3,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "locked",
+     "x": 24,
+     "y": 10
+    },
+    {
+     "type": "vwall",
+     "x": 18,
+     "y": 4,
+     "len": 6,
+     "w": 1
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 15,
+     "y": 5,
+     "path": [
+      [
+       15,
+       20
+      ],
+      [
+       27,
+       20
+      ],
+      [
+       15,
+       20
+      ]
+     ]
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 22,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 2,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 3,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 4,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 28,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 29,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 8,
+     "y": 22
+    },
+    {
+     "type": "thing",
+     "sprite": "wine_rack",
+     "x": 21,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "wine_rack",
+     "x": 24,
+     "y": 5,
+     "dy": 0
+    }
+   ]
+  },
+  {
+   "name": "Crypt",
+   "floor": 0,
+   "x": 1,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 5,
+     "y": 6,
+     "len": 3
+    },
+    {
+     "type": "hwall",
+     "x": 24,
+     "y": 6,
+     "len": 3
+    },
+    {
+     "type": "hwall",
+     "x": 5,
+     "y": 14,
+     "len": 3
+    },
+    {
+     "type": "hwall",
+     "x": 24,
+     "y": 14,
+     "len": 3
+    },
+    {
+     "type": "hwall",
+     "x": 13,
+     "y": 10,
+     "len": 6
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 14,
+     "y": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 15,
+     "y": 11,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 2,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_pistol"
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 16
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 10,
+     "y": 8,
+     "path": [
+      [
+       21,
+       8
+      ],
+      [
+       21,
+       18
+      ],
+      [
+       10,
+       18
+      ],
+      [
+       10,
+       8
+      ]
+     ]
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 29,
+     "y": 20,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 2,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 27,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 31,
+     "y": 9
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 22,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Ossuary",
+   "floor": 0,
+   "x": 2,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 10,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 18,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 10,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 18,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 10,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 18,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_key",
+     "x": 28,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 2,
+     "y": 19,
+     "dy": 0,
+     "holds": "item_food"
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 15,
+     "y": 19,
+     "path": [
+      [
+       24,
+       19
+      ],
+      [
+       24,
+       4
+      ],
+      [
+       15,
+       4
+      ],
+      [
+       15,
+       19
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 6,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 0,
+     "y": 9
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 15
+    }
+   ]
+  },
+  {
+   "name": "Coal cellar",
+   "floor": 0,
+   "x": 3,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 14,
+     "y": 12,
+     "len": 17
+    },
+    {
+     "type": "vwall",
+     "x": 14,
+     "y": 4,
+     "len": 8,
+     "w": 1
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 24,
+     "y": 12
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 5,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 3,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 28,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 29,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_bullets",
+     "x": 17,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 26,
+     "y": 19,
+     "path": [
+      [
+       5,
+       19
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 22,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 15
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 10,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Cistern",
+   "floor": 0,
+   "x": 0,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 4,
+     "y": 9,
+     "len": 12
+    },
+    {
+     "type": "hwall",
+     "x": 20,
+     "y": 6,
+     "len": 6
+    },
+    {
+     "type": "hwall",
+     "x": 18,
+     "y": 16,
+     "len": 8
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 2,
+     "y": 19,
+     "dy": 0,
+     "holds": "item_bullets"
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 28,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 29,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 2,
+     "y": 14,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 3,
+     "y": 14,
+     "dy": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 11
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 8,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 14,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Chapel vault",
+   "floor": 0,
+   "x": 1,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 4,
+     "y": 8,
+     "len": 6
+    },
+    {
+     "type": "hwall",
+     "x": 4,
+     "y": 15,
+     "len": 6
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 14,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 14,
+     "y": 14,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 14,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 12,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 16,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 2,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_bullets"
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 28,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 19,
+     "y": 19,
+     "path": [
+      [
+       19,
+       5
+      ],
+      [
+       11,
+       5
+      ],
+      [
+       11,
+       19
+      ],
+      [
+       19,
+       19
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 22,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 11
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "locked",
+     "x": 31,
+     "y": 13
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 2,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Old tunnel",
+   "floor": 0,
+   "x": 2,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "vwall",
+     "x": 8,
+     "y": 4,
+     "len": 13,
+     "w": 1
+    },
+    {
+     "type": "vwall",
+     "x": 22,
+     "y": 9,
+     "len": 13,
+     "w": 1
+    },
+    {
+     "type": "thing",
+     "sprite": "loose_stones",
+     "x": 14,
+     "y": 2,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 12,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 17,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 2,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 28,
+     "y": 18,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 19,
+     "y": 5,
+     "path": [
+      [
+       19,
+       19
+      ],
+      [
+       11,
+       19
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "locked",
+     "x": 0,
+     "y": 13
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 31,
+     "y": 8
+    }
+   ]
+  },
+  {
+   "name": "Kennels",
+   "floor": 0,
+   "x": 3,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 1,
+     "y": 13,
+     "len": 8
+    },
+    {
+     "type": "hwall",
+     "x": 12,
+     "y": 13,
+     "len": 8
+    },
+    {
+     "type": "hwall",
+     "x": 23,
+     "y": 13,
+     "len": 8
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_up",
+     "x": 15,
+     "y": 7,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 2,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 19,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 28,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "dog",
+     "x": 27,
+     "y": 19,
+     "path": [
+      [
+       4,
+       19
+      ]
+     ]
+    },
+    {
+     "type": "guard",
+     "kind": "dog",
+     "x": 27,
+     "y": 11,
+     "path": [
+      [
+       5,
+       11
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 0,
+     "y": 8
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 10,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 2,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Sewer",
+   "floor": 0,
+   "x": 0,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 1,
+     "y": 10,
+     "len": 10
+    },
+    {
+     "type": "hwall",
+     "x": 15,
+     "y": 10,
+     "len": 16
+    },
+    {
+     "type": "hwall",
+     "x": 6,
+     "y": 16,
+     "len": 18
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 14,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 15
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 2,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 27,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 25,
+     "y": 7,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_bullets",
+     "x": 2,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 3,
+     "y": 14,
+     "path": [
+      [
+       28,
+       14
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Catacombs",
+   "floor": 0,
+   "x": 1,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "vwall",
+     "x": 6,
+     "y": 4,
+     "len": 8,
+     "w": 1
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 2,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 15
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 31,
+     "y": 8
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 9,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 14,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 19,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 24,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 9,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 14,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 19,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 24,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 9,
+     "y": 16,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 14,
+     "y": 16,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 19,
+     "y": 16,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 24,
+     "y": 16,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 3,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 28,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_bullets"
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 17,
+     "y": 13,
+     "path": [
+      [
+       28,
+       13
+      ],
+      [
+       28,
+       19
+      ],
+      [
+       8,
+       19
+      ],
+      [
+       8,
+       13
+      ],
+      [
+       17,
+       13
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Laundry",
+   "floor": 0,
+   "x": 2,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 8,
+     "y": 10,
+     "len": 16
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 0,
+     "y": 8
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 15
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_up",
+     "x": 15,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 4,
+     "y": 16,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 9,
+     "y": 16,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 14,
+     "y": 16,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 27,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 28,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 29,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 5,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 21,
+     "y": 17,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 27,
+     "y": 7,
+     "path": [
+      [
+       5,
+       7
+      ],
+      [
+       5,
+       14
+      ],
+      [
+       27,
+       14
+      ],
+      [
+       27,
+       7
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Ice house",
+   "floor": 0,
+   "x": 3,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "vwall",
+     "x": 12,
+     "y": 4,
+     "len": 11,
+     "w": 1
+    },
+    {
+     "type": "vwall",
+     "x": 20,
+     "y": 10,
+     "len": 12,
+     "w": 1
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 15
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 2,
+     "y": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 15,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 17,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 24,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 22,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 23,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 24,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 27,
+     "y": 18,
+     "dy": 0,
+     "holds": "item_pistol"
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 28,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "dog",
+     "x": 27,
+     "y": 11,
+     "path": [
+      [
+       22,
+       11
+      ],
+      [
+       22,
+       7
+      ],
+      [
+       27,
+       7
+      ],
+      [
+       27,
+       11
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Larder",
+   "floor": 1,
+   "x": 0,
+   "y": 0,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 10,
+     "y": 9,
+     "len": 14
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_up",
+     "x": 6,
+     "y": 7,
+     "dy": 0
+    },
+    {
+     "type": "vwall",
+     "x": 10,
+     "y": 13,
+     "len": 4,
+     "w": 1
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 25,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 26,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 27,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 28,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 2,
+     "y": 10,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 2,
+     "y": 12,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 4,
+     "y": 12,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 14,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 20,
+     "y": 14,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 26,
+     "y": 7,
+     "path": [
+      [
+       26,
+       19
+      ],
+      [
+       13,
+       19
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 18
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 20,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Guardroom",
+   "floor": 1,
+   "x": 1,
+   "y": 0,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 1,
+     "y": 14,
+     "len": 12
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_down",
+     "x": 20,
+     "y": 9,
+     "dy": 0
+    },
+    {
+     "type": "vwall",
+     "x": 12,
+     "y": 4,
+     "len": 7,
+     "w": 1
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 12,
+     "y": 6
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 6,
+     "y": 14
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 2,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 2,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 2,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 16,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 14,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 18,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "guard",
+     "kind": "officer",
+     "x": 22,
+     "y": 19,
+     "path": [
+      [
+       27,
+       19
+      ],
+      [
+       27,
+       11
+      ],
+      [
+       16,
+       11
+      ],
+      [
+       16,
+       19
+      ],
+      [
+       22,
+       19
+      ]
+     ]
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 9,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_bullets",
+     "x": 25,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 7,
+     "y": 19,
+     "dy": 0,
+     "holds": "item_bullets"
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 14,
+     "y": 22
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 28,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_food"
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 22,
+     "y": 12,
+     "dy": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 18
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 11
+    }
+   ]
+  },
+  {
+   "name": "Mess hall",
+   "floor": 1,
+   "x": 2,
+   "y": 0,
+   "walls": true,
+   "objects": [
+    {
+     "type": "thing",
+     "sprite": "stairs_up",
+     "x": 23,
+     "y": 7,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 8,
+     "y": 7,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 14,
+     "y": 7,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 8,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 14,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 8,
+     "y": 16,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 14,
+     "y": 16,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 8,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 12,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 10,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 28,
+     "y": 7,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 12,
+     "y": 4,
+     "path": [
+      [
+       12,
+       19
+      ],
+      [
+       20,
+       19
+      ],
+      [
+       20,
+       4
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 11
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 16
+    }
+   ]
+  },
+  {
+   "name": "Barracks",
+   "floor": 1,
+   "x": 3,
+   "y": 0,
+   "walls": true,
+   "objects": [
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 8,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 13,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 18,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 23,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 13,
+     "y": 9,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 18,
+     "y": 9,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 23,
+     "y": 9,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 6,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 16,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 26,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 16,
+     "y": 17,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 28,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_uniform"
+    },
+    {
+     "type": "thing",
+     "sprite": "item_key",
+     "x": 28,
+     "y": 20,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 28,
+     "y": 13,
+     "path": [
+      [
+       3,
+       13
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 16
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 8,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Kitchen",
+   "floor": 1,
+   "x": 0,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 1,
+     "y": 12,
+     "len": 8
+    },
+    {
+     "type": "hwall",
+     "x": 13,
+     "y": 9,
+     "len": 10
+    },
+    {
+     "type": "hwall",
+     "x": 12,
+     "y": 17,
+     "len": 8
+    },
+    {
+     "type": "vwall",
+     "x": 13,
+     "y": 4,
+     "len": 5,
+     "w": 1
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 17,
+     "y": 9
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 12
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_down",
+     "x": 6,
+     "y": 9,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "fuse_box",
+     "x": 24,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 6,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 3,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 16,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 12,
+     "y": 15,
+     "path": [
+      [
+       28,
+       15
+      ],
+      [
+       28,
+       6
+      ]
+     ]
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 3,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 28,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 29,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 20,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "name": "Courtyard",
+   "floor": 1,
+   "x": 1,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 7,
+     "y": 7,
+     "len": 4
+    },
+    {
+     "type": "hwall",
+     "x": 21,
+     "y": 7,
+     "len": 4
+    },
+    {
+     "type": "hwall",
+     "x": 7,
+     "y": 15,
+     "len": 4
+    },
+    {
+     "type": "hwall",
+     "x": 21,
+     "y": 15,
+     "len": 4
+    },
+    {
+     "type": "hwall",
+     "x": 14,
+     "y": 12,
+     "len": 4
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 14,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 12
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "locked",
+     "x": 31,
+     "y": 12
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 4,
+     "y": 4,
+     "path": [
+      [
+       27,
+       4
+      ],
+      [
+       27,
+       20
+      ],
+      [
+       4,
+       20
+      ],
+      [
+       4,
+       4
+      ]
+     ]
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 19,
+     "y": 19,
+     "path": [
+      [
+       12,
+       19
+      ],
+      [
+       12,
+       10
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 15,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Main gate",
+   "floor": 1,
+   "x": 2,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "locked",
+     "x": 0,
+     "y": 12
+    },
+    {
+     "type": "thing",
+     "sprite": "main_gate",
+     "x": 14,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 11,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 19,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "vwall",
+     "x": 9,
+     "y": 4,
+     "len": 6,
+     "w": 1
+    },
+    {
+     "type": "vwall",
+     "x": 22,
+     "y": 4,
+     "len": 6,
+     "w": 1
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 27,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_bullets"
+    },
+    {
+     "type": "guard",
+     "kind": "officer",
+     "x": 12,
+     "y": 7,
+     "path": [
+      [
+       20,
+       7
+      ]
+     ]
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 25,
+     "y": 18,
+     "path": [
+      [
+       6,
+       18
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 31,
+     "y": 14
+    }
+   ]
+  },
+  {
+   "name": "Gatehouse",
+   "floor": 1,
+   "x": 3,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 14,
+     "y": 12,
+     "len": 10
+    },
+    {
+     "type": "vwall",
+     "x": 14,
+     "y": 4,
+     "len": 8,
+     "w": 1
+    },
+    {
+     "type": "thing",
+     "sprite": "radio",
+     "x": 18,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 24,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 9,
+     "y": 10,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 28,
+     "y": 19,
+     "dy": 0,
+     "holds": "item_bullets"
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 20,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 24,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "guard",
+     "kind": "officer",
+     "x": 14,
+     "y": 17,
+     "path": [
+      [
+       5,
+       17
+      ],
+      [
+       5,
+       7
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 8,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 0,
+     "y": 14
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 24,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Tool shed",
+   "floor": 1,
+   "x": 0,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 8,
+     "y": 11,
+     "len": 14
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 5,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 3,
+     "y": 7,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 8,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 9,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 14,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 18,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "item_spade",
+     "x": 4,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 27,
+     "y": 19,
+     "dy": 0,
+     "holds": "item_bullets"
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "locked",
+     "x": 31,
+     "y": 8
+    }
+   ]
+  },
+  {
+   "name": "Garden",
+   "floor": 1,
+   "x": 1,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 12,
+     "y": 11,
+     "len": 7
+    },
+    {
+     "type": "vwall",
+     "x": 8,
+     "y": 8,
+     "len": 9,
+     "w": 1
+    },
+    {
+     "type": "vwall",
+     "x": 22,
+     "y": 8,
+     "len": 9,
+     "w": 1
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 15,
+     "y": 16,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 12,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 18,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "dog",
+     "x": 5,
+     "y": 19,
+     "path": [
+      [
+       26,
+       19
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 15,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "locked",
+     "x": 0,
+     "y": 8
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 16
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 28,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Garage",
+   "floor": 1,
+   "x": 2,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 18,
+     "y": 13,
+     "len": 8
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 10,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 12,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 14,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 10,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 12,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 14,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 28,
+     "y": 19,
+     "dy": 0,
+     "holds": "item_glider"
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 4,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 3,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_key",
+     "x": 21,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 16,
+     "y": 19,
+     "path": [
+      [
+       7,
+       19
+      ],
+      [
+       7,
+       11
+      ],
+      [
+       20,
+       11
+      ],
+      [
+       20,
+       5
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 16
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 31,
+     "y": 10
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 2,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Dog run",
+   "floor": 1,
+   "x": 3,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "thing",
+     "sprite": "stairs_down",
+     "x": 15,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "vwall",
+     "x": 8,
+     "y": 4,
+     "len": 11,
+     "w": 1
+    },
+    {
+     "type": "vwall",
+     "x": 20,
+     "y": 10,
+     "len": 12,
+     "w": 1
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 28,
+     "y": 14,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "dog",
+     "x": 26,
+     "y": 19,
+     "path": [
+      [
+       26,
+       7
+      ],
+      [
+       23,
+       7
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 0,
+     "y": 10
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 24,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 4,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Stables",
+   "floor": 1,
+   "x": 0,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 1,
+     "y": 9,
+     "len": 12
+    },
+    {
+     "type": "hwall",
+     "x": 14,
+     "y": 16,
+     "len": 10
+    },
+    {
+     "type": "vwall",
+     "x": 8,
+     "y": 4,
+     "len": 3,
+     "w": 1
+    },
+    {
+     "type": "vwall",
+     "x": 20,
+     "y": 4,
+     "len": 6,
+     "w": 1
+    },
+    {
+     "type": "vwall",
+     "x": 25,
+     "y": 4,
+     "len": 6,
+     "w": 1
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 14
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_up",
+     "x": 6,
+     "y": 10,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 2,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 4,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 16,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 11,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 22,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 23,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 28,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_bullets",
+     "x": 3,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 16,
+     "y": 13,
+     "path": [
+      [
+       28,
+       13
+      ],
+      [
+       28,
+       20
+      ],
+      [
+       12,
+       20
+      ],
+      [
+       12,
+       13
+      ],
+      [
+       16,
+       13
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Orchard",
+   "floor": 1,
+   "x": 1,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 5,
+     "y": 7,
+     "len": 6
+    },
+    {
+     "type": "hwall",
+     "x": 14,
+     "y": 7,
+     "len": 6
+    },
+    {
+     "type": "hwall",
+     "x": 5,
+     "y": 14,
+     "len": 6
+    },
+    {
+     "type": "hwall",
+     "x": 14,
+     "y": 14,
+     "len": 6
+    },
+    {
+     "type": "vwall",
+     "x": 24,
+     "y": 8,
+     "len": 10,
+     "w": 1
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 28,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 14
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 31,
+     "y": 10
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 2,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 21,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 8,
+     "y": 12,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_bullets",
+     "x": 27,
+     "y": 18,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 12,
+     "y": 12,
+     "path": [
+      [
+       22,
+       12
+      ],
+      [
+       22,
+       19
+      ],
+      [
+       12,
+       19
+      ],
+      [
+       12,
+       12
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Parade ground",
+   "floor": 1,
+   "x": 2,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 2,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 0,
+     "y": 10
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 11
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 8,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 12,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 18,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 22,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 15,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_down",
+     "x": 15,
+     "y": 9,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 3,
+     "y": 18,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 5,
+     "y": 18,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 25,
+     "y": 18,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 27,
+     "y": 18,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 14,
+     "y": 18,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "officer",
+     "x": 23,
+     "y": 15,
+     "path": [
+      [
+       8,
+       15
+      ],
+      [
+       8,
+       5
+      ],
+      [
+       23,
+       5
+      ],
+      [
+       23,
+       15
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Guard post",
+   "floor": 1,
+   "x": 3,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 12,
+     "y": 9,
+     "len": 19
+    },
+    {
+     "type": "vwall",
+     "x": 12,
+     "y": 4,
+     "len": 5,
+     "w": 1
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 4,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 11
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 20,
+     "y": 9
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 14,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 18,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 22,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 27,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_uniform"
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 16,
+     "y": 10,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 25,
+     "y": 10,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 20,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "radio",
+     "x": 26,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 2,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 4,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 27,
+     "y": 19,
+     "path": [
+      [
+       10,
+       19
+      ]
+     ]
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 16,
+     "y": 13,
+     "path": [
+      [
+       28,
+       13
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Quarters",
+   "floor": 2,
+   "x": 0,
+   "y": 0,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 1,
+     "y": 11,
+     "len": 8
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_down",
+     "x": 6,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "vwall",
+     "x": 12,
+     "y": 4,
+     "len": 7,
+     "w": 1
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 2,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 9,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 14,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 18,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 19,
+     "y": 7,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 3,
+     "y": 19,
+     "dy": 0,
+     "holds": "item_key"
+    },
+    {
+     "type": "guard",
+     "kind": "officer",
+     "x": 15,
+     "y": 5,
+     "path": [
+      [
+       15,
+       18
+      ],
+      [
+       27,
+       18
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 8
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 10,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Landing",
+   "floor": 2,
+   "x": 1,
+   "y": 0,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 10,
+     "y": 9,
+     "len": 12
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_up",
+     "x": 15,
+     "y": 10,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "fuse_box",
+     "x": 20,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 13,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 17,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 12,
+     "y": 10,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 19,
+     "y": 10,
+     "dy": 4
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 26,
+     "y": 5,
+     "path": [
+      [
+       26,
+       18
+      ],
+      [
+       5,
+       18
+      ],
+      [
+       5,
+       5
+      ],
+      [
+       26,
+       5
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 8
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 15
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 15,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Map room",
+   "floor": 2,
+   "x": 2,
+   "y": 0,
+   "walls": true,
+   "objects": [
+    {
+     "type": "thing",
+     "sprite": "stairs_down",
+     "x": 23,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 12,
+     "y": 9,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 15,
+     "y": 9,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 12,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 15,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 4,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 6,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 14,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 12,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 16,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 2,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_bullets"
+    },
+    {
+     "type": "guard",
+     "kind": "officer",
+     "x": 10,
+     "y": 6,
+     "path": [
+      [
+       20,
+       6
+      ],
+      [
+       20,
+       14
+      ],
+      [
+       10,
+       14
+      ],
+      [
+       10,
+       6
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 15
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 31,
+     "y": 10
+    }
+   ]
+  },
+  {
+   "name": "Radio room",
+   "floor": 2,
+   "x": 3,
+   "y": 0,
+   "walls": true,
+   "objects": [
+    {
+     "type": "vwall",
+     "x": 18,
+     "y": 4,
+     "len": 9,
+     "w": 1
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 18,
+     "y": 8
+    },
+    {
+     "type": "thing",
+     "sprite": "radio",
+     "x": 21,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "radio",
+     "x": 24,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "radio",
+     "x": 27,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 23,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 8,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 12,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 28,
+     "y": 13,
+     "dy": 0,
+     "holds": "item_food"
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 26,
+     "y": 15,
+     "path": [
+      [
+       5,
+       15
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 0,
+     "y": 10
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 12,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Officers' mess",
+   "floor": 2,
+   "x": 0,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 1,
+     "y": 15,
+     "len": 14
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 6,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 12,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 6,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 12,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 6,
+     "y": 15
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 3,
+     "y": 20,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 2,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 8,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 14,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 20,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "guard",
+     "kind": "officer",
+     "x": 27,
+     "y": 5,
+     "path": [
+      [
+       27,
+       19
+      ],
+      [
+       18,
+       19
+      ],
+      [
+       18,
+       5
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 10,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 13
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "locked",
+     "x": 22,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Gallery",
+   "floor": 2,
+   "x": 1,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 6,
+     "y": 10,
+     "len": 8
+    },
+    {
+     "type": "hwall",
+     "x": 18,
+     "y": 10,
+     "len": 8
+    },
+    {
+     "type": "hwall",
+     "x": 12,
+     "y": 16,
+     "len": 8
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 4,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 9,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 20,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 25,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 8,
+     "y": 11,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 22,
+     "y": 11,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 14,
+     "y": 17,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 17,
+     "y": 17,
+     "dy": 4
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 4,
+     "y": 6,
+     "path": [
+      [
+       28,
+       6
+      ],
+      [
+       28,
+       14
+      ],
+      [
+       4,
+       14
+      ],
+      [
+       4,
+       6
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 15,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 13
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "locked",
+     "x": 31,
+     "y": 9
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 8,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Commandant",
+   "floor": 2,
+   "x": 2,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "vwall",
+     "x": 22,
+     "y": 4,
+     "len": 8,
+     "w": 1
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 22,
+     "y": 6
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 10,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 12,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 14,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 12,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 26,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 18,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 17,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 19,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 28,
+     "y": 9,
+     "dy": 0,
+     "holds": "item_papers"
+    },
+    {
+     "type": "guard",
+     "kind": "officer",
+     "x": 14,
+     "y": 18,
+     "path": [
+      [
+       6,
+       18
+      ],
+      [
+       6,
+       5
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "locked",
+     "x": 0,
+     "y": 9
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "locked",
+     "x": 31,
+     "y": 16
+    }
+   ]
+  },
+  {
+   "name": "Ante-room",
+   "floor": 2,
+   "x": 3,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 8,
+     "y": 10,
+     "len": 14
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 14,
+     "y": 10
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 3,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 5,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 18,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 22,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 10,
+     "y": 11,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 19,
+     "y": 11,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 3,
+     "y": 20,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 25,
+     "y": 5,
+     "path": [
+      [
+       25,
+       19
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 12,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "locked",
+     "x": 0,
+     "y": 16
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 24,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Armoury",
+   "floor": 2,
+   "x": 0,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 8,
+     "y": 13,
+     "len": 16
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 5,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 7,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 3,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 5,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 12,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_pistol"
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 16,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_bullets"
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 28,
+     "y": 19,
+     "dy": 0,
+     "holds": "item_glider"
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 14,
+     "y": 17,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 15,
+     "y": 17,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_bullets",
+     "x": 3,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 5,
+     "y": 19,
+     "path": [
+      [
+       26,
+       19
+      ],
+      [
+       26,
+       7
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "locked",
+     "x": 22,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "name": "Library",
+   "floor": 2,
+   "x": 1,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 12,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 14,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 16,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 12,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 14,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 16,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 12,
+     "y": 17,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 14,
+     "y": 17,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 16,
+     "y": 17,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 23,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 25,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 23,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 25,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 4,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 20,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "item_key",
+     "x": 28,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 10,
+     "y": 15,
+     "path": [
+      [
+       10,
+       9
+      ],
+      [
+       20,
+       9
+      ],
+      [
+       20,
+       15
+      ],
+      [
+       10,
+       15
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 8,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 11
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 22,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Trophy hall",
+   "floor": 2,
+   "x": 2,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "vwall",
+     "x": 10,
+     "y": 4,
+     "len": 7,
+     "w": 1
+    },
+    {
+     "type": "vwall",
+     "x": 21,
+     "y": 11,
+     "len": 11,
+     "w": 1
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 14,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 20,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 17,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 12,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 3,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_food"
+    },
+    {
+     "type": "guard",
+     "kind": "officer",
+     "x": 17,
+     "y": 5,
+     "path": [
+      [
+       17,
+       19
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 11
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 8
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 3,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Infirmary",
+   "floor": 2,
+   "x": 3,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 8,
+     "y": 16,
+     "len": 14
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_up",
+     "x": 5,
+     "y": 7,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 10,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 15,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 20,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 10,
+     "y": 10,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 15,
+     "y": 10,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 20,
+     "y": 10,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 12,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 16,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 20,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "item_key",
+     "x": 28,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 3,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 27,
+     "y": 13,
+     "path": [
+      [
+       8,
+       13
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 8
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 24,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 6,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Study",
+   "floor": 2,
+   "x": 0,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "vwall",
+     "x": 21,
+     "y": 4,
+     "len": 8,
+     "w": 1
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 13
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_down",
+     "x": 6,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 10,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 12,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 14,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 16,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 4,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 24,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 14,
+     "y": 10,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 24,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 28,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_bullets"
+    },
+    {
+     "type": "guard",
+     "kind": "officer",
+     "x": 18,
+     "y": 17,
+     "path": [
+      [
+       4,
+       17
+      ],
+      [
+       4,
+       12
+      ],
+      [
+       26,
+       12
+      ],
+      [
+       26,
+       17
+      ],
+      [
+       18,
+       17
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Dining hall",
+   "floor": 2,
+   "x": 1,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 22,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 13
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 10
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 5,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 9,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 13,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 17,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "portrait",
+     "x": 26,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 7,
+     "y": 9,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 10,
+     "y": 9,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 13,
+     "y": 9,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 16,
+     "y": 9,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 7,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 10,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 13,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 16,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 27,
+     "y": 18,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 14,
+     "y": 12,
+     "path": [
+      [
+       24,
+       12
+      ],
+      [
+       24,
+       19
+      ],
+      [
+       4,
+       19
+      ],
+      [
+       4,
+       12
+      ],
+      [
+       14,
+       12
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Chapel",
+   "floor": 2,
+   "x": 2,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "closed",
+     "x": 3,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 10
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 13
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 9,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 12,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 18,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 21,
+     "y": 1,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 15,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 16,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "tomb",
+     "x": 14,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 8,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 20,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 8,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 20,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 8,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 20,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 27,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_food"
+    }
+   ]
+  },
+  {
+   "name": "Linen room",
+   "floor": 2,
+   "x": 3,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 14,
+     "y": 10,
+     "len": 14
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 6,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 13
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_up",
+     "x": 20,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 14,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 16,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bookcase",
+     "x": 18,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 25,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 27,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 3,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 5,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_bullets",
+     "x": 24,
+     "y": 7,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 28,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 28,
+     "y": 17,
+     "path": [
+      [
+       8,
+       17
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "West attic",
+   "floor": 3,
+   "x": 0,
+   "y": 0,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 1,
+     "y": 9,
+     "len": 10
+    },
+    {
+     "type": "hwall",
+     "x": 18,
+     "y": 9,
+     "len": 13
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 5,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 28,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 29,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 8,
+     "y": 6,
+     "dy": 0,
+     "holds": "item_bullets"
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 4,
+     "y": 14,
+     "path": [
+      [
+       26,
+       14
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 14
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 14,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Attic",
+   "floor": 3,
+   "x": 1,
+   "y": 0,
+   "walls": true,
+   "objects": [
+    {
+     "type": "thing",
+     "sprite": "stairs_down",
+     "x": 15,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "fuse_box",
+     "x": 24,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "vwall",
+     "x": 19,
+     "y": 9,
+     "len": 7,
+     "w": 1
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 24,
+     "y": 16,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 26,
+     "y": 10,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "bed",
+     "x": 2,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 28,
+     "y": 19,
+     "path": [
+      [
+       13,
+       19
+      ],
+      [
+       13,
+       4
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 14
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 8
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 20,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Loft workshop",
+   "floor": 3,
+   "x": 2,
+   "y": 0,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 14,
+     "y": 11,
+     "len": 12
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 12,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 16,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 24,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 28,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_glider"
+    },
+    {
+     "type": "thing",
+     "sprite": "item_key",
+     "x": 28,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 3,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 4,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 11,
+     "y": 10,
+     "path": [
+      [
+       28,
+       10
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 8
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 31,
+     "y": 17
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 8,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "North tower",
+   "floor": 3,
+   "x": 3,
+   "y": 0,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 10,
+     "y": 12,
+     "len": 4
+    },
+    {
+     "type": "hwall",
+     "x": 19,
+     "y": 12,
+     "len": 4
+    },
+    {
+     "type": "vwall",
+     "x": 10,
+     "y": 4,
+     "len": 8,
+     "w": 1
+    },
+    {
+     "type": "vwall",
+     "x": 22,
+     "y": 4,
+     "len": 8,
+     "w": 1
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 15,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_bullets"
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 4,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 27,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 26,
+     "y": 9,
+     "path": [
+      [
+       26,
+       19
+      ],
+      [
+       5,
+       19
+      ],
+      [
+       5,
+       9
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 0,
+     "y": 17
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 16,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "West battlements",
+   "floor": 3,
+   "x": 0,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 8,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 20,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 8,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 20,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 28,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 14,
+     "y": 19,
+     "path": [
+      [
+       14,
+       5
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 14,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 10
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 6,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "The leads",
+   "floor": 3,
+   "x": 1,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 6,
+     "y": 13,
+     "len": 8
+    },
+    {
+     "type": "hwall",
+     "x": 18,
+     "y": 7,
+     "len": 8
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 9,
+     "y": 7,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 24,
+     "y": 15,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 27,
+     "y": 11,
+     "path": [
+      [
+       4,
+       11
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 20,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 10
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 17
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 12,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Chimneys",
+   "floor": 3,
+   "x": 2,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 6,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 12,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 18,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 24,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 6,
+     "y": 13,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 12,
+     "y": 13,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 18,
+     "y": 13,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 24,
+     "y": 13,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 10,
+     "y": 11,
+     "path": [
+      [
+       22,
+       11
+      ],
+      [
+       22,
+       16
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 8,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 17
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 8
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "locked",
+     "x": 16,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "East battlements",
+   "floor": 3,
+   "x": 3,
+   "y": 1,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 8,
+     "y": 10,
+     "len": 14
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 4,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 26,
+     "y": 16,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_bullets",
+     "x": 28,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 12,
+     "y": 15,
+     "path": [
+      [
+       4,
+       15
+      ],
+      [
+       25,
+       15
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 16,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 8
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 22,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Water tank",
+   "floor": 3,
+   "x": 0,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 12,
+     "y": 8,
+     "len": 10
+    },
+    {
+     "type": "hwall",
+     "x": 12,
+     "y": 12,
+     "len": 10
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 3,
+     "y": 17,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 28,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_food"
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 9,
+     "y": 17,
+     "path": [
+      [
+       9,
+       5
+      ],
+      [
+       26,
+       5
+      ],
+      [
+       26,
+       17
+      ],
+      [
+       9,
+       17
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 6,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 15
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 26,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "South walk",
+   "floor": 3,
+   "x": 1,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 1,
+     "y": 10,
+     "len": 22
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 15,
+     "y": 16,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_bullets",
+     "x": 3,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 28,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 12,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 15
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 6,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Launch platform",
+   "floor": 3,
+   "x": 2,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "thing",
+     "sprite": "glider_frame",
+     "x": 14,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 3,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 27,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 3,
+     "y": 18,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 27,
+     "y": 18,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 12,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 21,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "guard",
+     "kind": "officer",
+     "x": 8,
+     "y": 17,
+     "path": [
+      [
+       8,
+       7
+      ],
+      [
+       22,
+       7
+      ],
+      [
+       22,
+       17
+      ],
+      [
+       8,
+       17
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "locked",
+     "x": 16,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "locked",
+     "x": 31,
+     "y": 13
+    }
+   ]
+  },
+  {
+   "name": "South tower",
+   "floor": 3,
+   "x": 3,
+   "y": 2,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 10,
+     "y": 8,
+     "len": 10
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_down",
+     "x": 5,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 27,
+     "y": 5,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 14,
+     "y": 17,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "barrel",
+     "x": 15,
+     "y": 17,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 12,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "window",
+     "x": 18,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 24,
+     "y": 12,
+     "path": [
+      [
+       24,
+       19
+      ],
+      [
+       10,
+       19
+      ]
+     ]
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 22,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "locked",
+     "x": 0,
+     "y": 13
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 4,
+     "y": 22
+    }
+   ]
+  },
+  {
+   "name": "Bell tower",
+   "floor": 3,
+   "x": 0,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 12,
+     "y": 9,
+     "len": 8
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 26,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 13
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 4,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 4,
+     "y": 11,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 4,
+     "y": 17,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_bullets",
+     "x": 2,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 10,
+     "y": 15,
+     "path": [
+      [
+       10,
+       6
+      ],
+      [
+       22,
+       6
+      ],
+      [
+       22,
+       15
+      ],
+      [
+       10,
+       15
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Dovecote",
+   "floor": 3,
+   "x": 1,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "vwall",
+     "x": 18,
+     "y": 4,
+     "len": 8,
+     "w": 1
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 6,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 13
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 31,
+     "y": 8
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 13,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 15,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 20,
+     "y": 13,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "crate",
+     "x": 22,
+     "y": 13,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 4,
+     "y": 19,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 28,
+     "y": 18,
+     "dy": 0
+    },
+    {
+     "type": "guard",
+     "kind": "guard",
+     "x": 24,
+     "y": 17,
+     "path": [
+      [
+       10,
+       17
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Signal post",
+   "floor": 3,
+   "x": 2,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "closed",
+     "x": 0,
+     "y": 8
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 31,
+     "y": 14
+    },
+    {
+     "type": "thing",
+     "sprite": "radio",
+     "x": 14,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "radio",
+     "x": 17,
+     "y": 6,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "table",
+     "x": 10,
+     "y": 8,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 5,
+     "y": 17,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 24,
+     "y": 17,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chest_closed",
+     "x": 26,
+     "y": 5,
+     "dy": 0,
+     "holds": "item_bullets"
+    },
+    {
+     "type": "guard",
+     "kind": "officer",
+     "x": 16,
+     "y": 13,
+     "path": [
+      [
+       24,
+       13
+      ],
+      [
+       24,
+       10
+      ],
+      [
+       8,
+       10
+      ],
+      [
+       8,
+       13
+      ],
+      [
+       16,
+       13
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Flag tower",
+   "floor": 3,
+   "x": 3,
+   "y": 3,
+   "walls": true,
+   "objects": [
+    {
+     "type": "hwall",
+     "x": 8,
+     "y": 14,
+     "len": 8
+    },
+    {
+     "type": "door",
+     "dir": "front",
+     "state": "open",
+     "x": 4,
+     "y": 0
+    },
+    {
+     "type": "door",
+     "dir": "side",
+     "state": "open",
+     "x": 0,
+     "y": 14
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_down",
+     "x": 20,
+     "y": 9,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 12,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 16,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 20,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "flag",
+     "x": 24,
+     "y": 1,
+     "dy": 4
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 10,
+     "y": 7,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "chimney",
+     "x": 27,
+     "y": 7,
+     "dy": 0
+    },
+    {
+     "type": "thing",
+     "sprite": "item_food",
+     "x": 28,
+     "y": 19,
+     "dy": 0
+    }
+   ]
+  }
+ ]
+}

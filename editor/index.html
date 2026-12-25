@@ -1,0 +1,2518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Castle editor</title>
+<style>
+:root {
+  --bg: #12141a; --panel: #1c1f28; --border: #2e3340; --text: #e4e6eb; --muted: #9aa0ae;
+  --accent: #d4a017; --danger: #e05a5a; --btn: #2a3040; --btn-hover: #3a4258;
+  font: 13px "Segoe UI", Tahoma, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--btn-hover) var(--panel); }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+body { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+canvas { image-rendering: pixelated; display: block; }
+h1 { font-size: 15px; margin: 0; white-space: nowrap; }
+h2 { font-size: 13px; margin: 14px 0 8px; }
+h2:first-child { margin-top: 0; }
+button, select, input { font: inherit; color: var(--text); background: var(--btn); border: 1px solid var(--border);
+  border-radius: 4px; padding: 4px 8px; }
+button { cursor: pointer; white-space: nowrap; }
+button:hover:not(:disabled) { background: var(--btn-hover); }
+button:disabled { opacity: .4; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #14120a; font-weight: 600; }
+button.primary:hover:not(:disabled) { background: #e8b429; }
+button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input[type="checkbox"] { accent-color: var(--accent); }
+.muted { color: var(--muted); }
+.grow { flex: 1; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 5px 0; }
+.check { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; background: var(--panel);
+  border-bottom: 1px solid var(--border); }
+.budget { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.budget meter { width: 80px; height: 10px; vertical-align: middle; }
+.budget.over { color: var(--danger); font-weight: 600; }
+#status { color: var(--muted); }
+#status.bad { color: var(--danger); }
+
+main { display: grid; grid-template: minmax(0, 1fr) / 210px minmax(0, 1fr) 250px; min-height: 0; }
+#list, #rooms nav, aside { background: var(--panel); overflow-y: auto; padding: 10px; }
+#list, #rooms nav { border-right: 1px solid var(--border); }
+aside { border-left: 1px solid var(--border); }
+#list h2, #rooms nav h2 { display: flex; justify-content: space-between; margin: 12px 2px 4px; }
+#list h2:first-child, #rooms nav h2:first-child { margin-top: 0; }
+#list h2 span { font-weight: 400; color: var(--muted); }
+.fold, .fold:hover { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.fold i { display: inline-block; width: 16px; font-style: normal; color: var(--muted); }
+.item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px 6px; background: none;
+  border-color: transparent; text-align: left; }
+.item .thumb { flex: 0 0 36px; display: flex; justify-content: center; }
+.item span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.item.out { color: var(--muted); }
+
+#work, #rooms section { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; }
+.set { display: flex; gap: 4px; }
+.swatch { width: 30px; height: 28px; padding: 0; font-weight: 600; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+#stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#r-stage { flex: 1; min-height: 0; display: grid; grid-template: ". n ." "w c e" ". s ." / auto auto auto; gap: 6px; place-content: center; place-items: center; overflow: hidden; }
+#r-canvas, #r-empty { grid-area: c; }
+.go { padding: 0; width: 72px; height: 26px; }
+#r-north { grid-area: n; }
+#r-south { grid-area: s; }
+#r-west { grid-area: w; }
+#r-east { grid-area: e; }
+#r-west, #r-east { width: 26px; height: 72px; }
+.go.none { opacity: .45; }
+#canvas { cursor: crosshair; touch-action: none; }
+#readout { padding: 6px 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+
+#looks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+#looks figure { margin: 0; background: #000; border: 1px solid var(--border); border-radius: 4px; }
+#looks figure > div { height: 84px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+figcaption { color: var(--muted); background: var(--panel); padding: 2px 6px; font-size: 12px; text-align: center; }
+#p-w, #p-h { width: 60px; }
+#p-name, #p-group { width: 150px; }
+details summary { cursor: pointer; color: var(--muted); }
+
+footer { display: flex; gap: 14px; padding: 10px 12px; background: var(--panel); border-top: 1px solid var(--border);
+  overflow-x: auto; }
+footer figure { margin: 0; flex: none; }
+footer figure canvas { width: 320px; height: 64px; background: #000; }
+#anim-ctl { flex: none; width: 250px; }
+#a-hold, #a-dx { width: 60px; }
+#frames-box { flex: 1; min-width: 260px; }
+#frames { display: flex; gap: 6px; overflow-x: auto; min-height: 84px; }
+.frame { flex: none; background: #000; border: 1px solid var(--border); border-radius: 4px; padding: 4px; text-align: center; }
+.frame > div:first-child { height: 50px; display: flex; align-items: center; justify-content: center; }
+.frame button { padding: 0 5px; }
+
+dialog { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; max-width: 92vw; }
+dialog::backdrop { background: #000a; }
+#i-scroll { overflow: auto; max-width: 80vw; max-height: 55vh; border: 1px solid var(--border); }
+#i-canvas { cursor: crosshair; }
+@media (max-width: 1100px) {
+  footer figure canvas { width: 160px; height: 32px; }
+  main { grid-template-columns: 170px minmax(0, 1fr) 220px; }
+}
+body.closed > :is(header, main, footer) { visibility: hidden; }
+#dlg-gate { max-width: 420px; }
+body:not([data-view="graphics"]) .g-only, body:not([data-view="rooms"]) .r-only, body:not([data-view="gameplay"]) .n-only { display: none; }
+#gameplay { grid-template: minmax(0, 1fr) / 360px 360px; gap: 30px; padding: 20px; overflow-y: auto; }
+.named { display: grid; grid-template-columns: 34px 90px minmax(0, 1fr); align-items: center; gap: 12px; margin: 8px 0; min-height: 50px; }
+.named input { width: 90px; }
+.named > :first-child { display: flex; justify-content: center; gap: 2px; }
+.blob { width: 9px; height: 24px; }
+.badge { background: var(--danger); color: #14120a; border-radius: 8px; padding: 0 5px; font-size: 11px; font-weight: 700; }
+.badge:empty { display: none; }
+#rooms { grid-template-columns: 236px minmax(0, 1fr) 250px; }
+.colours { display: flex; align-items: center; gap: 4px; margin: 6px 0; }
+.colours span { flex: 1; }
+.chip, .chip:hover { flex: none; width: 17px; height: 17px; padding: 0; border: 1px solid #777; border-radius: 2px; }
+.chip[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+#r-floors { flex-wrap: wrap; margin-bottom: 8px; }
+#r-floors button { padding: 3px 7px; }
+#r-map { display: grid; grid-template-columns: repeat(4, 50px); gap: 4px; margin-bottom: 12px; }
+.square { position: relative; width: 50px; height: 38px; padding: 0; overflow: hidden; background: #0b0c10; }
+.square canvas { width: 48px; height: 36px; image-rendering: auto; pointer-events: none; }
+.square .badge { position: absolute; top: 1px; right: 1px; }
+#r-canvas { cursor: crosshair; touch-action: none; }
+#r-canvas[hidden], #r-empty[hidden] { display: none; }
+#r-empty { text-align: center; }
+#r-props input[type="number"] { width: 60px; }
+#r-faults { list-style: none; margin: 0; padding: 0; }
+#r-faults li { margin-bottom: 8px; }
+.link { background: none; border: 0; padding: 0; text-align: left; white-space: normal; text-decoration: underline; }
+#g-error { color: var(--danger); }
+#g-error:empty { display: none; }
+</style>
+<link rel="icon" href="data:,">
+</head>
+<body class="closed">
+<header>
+  <h1>Castle</h1>
+  <div class="set" role="group" aria-label="View">
+    <button id="view-graphics">Graphics</button><button id="view-rooms">Rooms <span id="r-fault-count" class="badge"></span></button><button id="view-gameplay">Gameplay</button>
+  </div>
+  <div class="budget" id="budget-sprite"></div>
+  <div class="budget" id="budget-tile"></div>
+  <div class="budget" id="budget-rooms"></div>
+  <span class="grow"></span>
+  <span id="status" role="status"></span>
+  <button id="undo" title="Ctrl+Z">Undo</button>
+  <button id="redo" title="Ctrl+Y">Redo</button>
+  <button id="import" class="g-only">Import PNG…</button>
+  <button id="save" class="primary" title="Ctrl+S">Save</button>
+</header>
+
+<main class="g-only">
+  <nav id="list" aria-label="Sprites"></nav>
+
+  <section id="work">
+    <div class="bar" role="toolbar" aria-label="Drawing">
+      <div class="set" id="colours"></div>
+      <div class="set" id="tools">
+        <button data-tool="pencil" title="P">Pencil</button>
+        <button data-tool="line" title="L">Line</button>
+        <button data-tool="fill" title="F">Fill</button>
+        <button data-tool="select" title="S. Drag out a rectangle, then drag inside it to move it">Select</button>
+      </div>
+      <div class="set">
+        <button id="cut" title="Ctrl+X. The selection, or the whole sprite">Cut</button>
+        <button id="copy" title="Ctrl+C. The selection, or the whole sprite">Copy</button>
+        <button id="paste" title="Ctrl+V. On this sprite or any other; then drag it into place">Paste</button>
+      </div>
+      <div class="set">
+        <button id="fliph" title="H">Flip ↔</button>
+        <button id="flipv" title="V">Flip ↕</button>
+      </div>
+      <label title="Another sprite to look at beside this one">Ghost <select id="ghost"></select></label>
+    </div>
+    <div id="stage"><canvas id="canvas"></canvas></div>
+    <div id="readout">&nbsp;</div>
+  </section>
+
+  <aside>
+    <h2>Preview</h2>
+    <label class="row">Floor <select id="floor"></select></label>
+    <div id="looks"></div>
+    <details id="palbox"><summary>Edit this floor's colours</summary><div id="palette"></div></details>
+
+    <h2>Sprite</h2>
+    <label class="row">Name <input id="p-name" spellcheck="false" autocomplete="off"></label>
+    <label class="row">Group <input id="p-group" list="groups" autocomplete="off"><datalist id="groups"></datalist></label>
+    <label class="row">Counts as <select id="p-kind"><option value="sprite">Sprite</option><option value="tile">Tile</option></select></label>
+    <div class="row"><span>Size</span><span>
+      <input id="p-w" type="number" min="4" max="64" step="4" aria-label="Width"> ×
+      <input id="p-h" type="number" min="1" max="64" aria-label="Height"></span></div>
+    <label class="check"><input id="p-game" type="checkbox"> Include in the game</label>
+    <label class="check"><input id="p-solid" type="checkbox"> Blocks the way</label>
+    <p id="p-bytes" class="muted"></p>
+    <div class="btns">
+      <button id="new">New</button><button id="dup">Duplicate</button><button id="del">Delete</button>
+      <button id="restore">Restore from PNG</button>
+    </div>
+  </aside>
+</main>
+
+<main class="r-only" id="rooms">
+  <nav aria-label="Castle map and tools">
+    <h2>Map</h2>
+    <div id="r-floors" class="set"></div>
+    <div id="r-map"></div>
+    <div id="r-tools"></div>
+  </nav>
+  <section>
+    <div class="bar">
+      <label class="check"><input id="r-dark" type="checkbox"> Lights off</label>
+      <label class="check"><input id="r-solid" type="checkbox"> Show what blocks</label>
+      <label class="check"><input id="r-grid" type="checkbox"> Grid</label>
+      <div class="set">
+        <button id="r-cut" title="Ctrl+X">Cut</button>
+        <button id="r-copy" title="Ctrl+C">Copy</button>
+        <button id="r-paste" title="Ctrl+V. In this room or any other">Paste</button>
+      </div>
+      <span id="r-readout" class="muted"></span>
+    </div>
+    <div id="r-stage">
+      <button id="r-north" class="go">▲</button><button id="r-west" class="go">◀</button>
+      <button id="r-east" class="go">▶</button><button id="r-south" class="go">▼</button>
+      <canvas id="r-canvas"></canvas>
+      <div id="r-empty"><p>There's no room on this square.</p><button id="r-add" class="primary">Add a room here</button></div></div>
+  </section>
+  <aside>
+    <h2 id="r-palname">Colours</h2>
+    <div id="r-palette"></div>
+    <div id="r-room">
+      <h2>Room</h2>
+      <label class="row">Name <input id="r-name" autocomplete="off" maxlength="16"></label>
+      <label class="check"><input id="r-walls" type="checkbox"> Outer walls</label>
+      <p id="r-bytes" class="muted"></p>
+      <div class="btns"><button id="r-delete">Delete room</button></div>
+      <h2>Selected</h2>
+      <div id="r-props"></div>
+    </div>
+    <h2>Problems</h2>
+    <ul id="r-faults"></ul>
+  </aside>
+</main>
+
+<main class="n-only" id="gameplay">
+  <section>
+    <h2>Prisoners</h2>
+    <div id="n-prisoners"></div>
+    <p class="muted">The game never tells the player what the talents are.</p>
+  </section>
+  <section>
+    <h2>Floors</h2>
+    <div id="n-floors"></div>
+    <p class="muted">The names here can have 5 letters at most, as they share the status line. Room names are in the Rooms view: each shows for a moment as the player walks in.</p>
+  </section>
+</main>
+
+<footer class="g-only">
+  <div id="anim-ctl">
+    <label class="row">Animation <select id="anim"></select></label>
+    <label class="row">Updates per frame <input id="a-hold" type="number" min="1" max="50"></label>
+    <label class="row">Pixels per update <input id="a-dx" type="number" min="0" max="8"></label>
+    <div class="btns">
+      <button id="play">Pause</button>
+      <label class="check"><input id="a-left" type="checkbox"> Face left</label>
+    </div>
+  </div>
+  <figure><canvas id="lane-lit" width="160" height="32"></canvas><figcaption>Lights on</figcaption></figure>
+  <figure><canvas id="lane-dark" width="160" height="32"></canvas><figcaption>Lights off</figcaption></figure>
+  <div id="frames-box">
+    <div id="frames"></div>
+    <div class="btns">
+      <button id="a-add">Add current sprite</button>
+      <button id="a-new">New animation</button>
+      <button id="a-rename">Rename</button>
+      <button id="a-del">Delete animation</button>
+    </div>
+  </div>
+</footer>
+
+<dialog id="dlg-gate" aria-labelledby="g-title">
+  <h2 id="g-title">Open the Castle folder</h2>
+  <p id="g-text"></p>
+  <p id="g-error" role="alert"></p>
+  <div class="btns"><button id="g-ok" class="primary"></button><button id="g-other">Choose another folder…</button></div>
+</dialog>
+
+<dialog id="dlg-import">
+  <h2>Import from PNG</h2>
+  <p class="muted">Drag a box around one sprite. Pixels become the nearest of black, red, blue and yellow, and the width
+    is rounded up to a multiple of 4.</p>
+  <div class="row"><input id="i-file" type="file" accept="image/png" aria-label="Choose another PNG">
+    <label>Zoom <select id="i-zoom"><option>2</option><option>3</option><option selected>4</option><option>6</option></select></label></div>
+  <div id="i-scroll"><canvas id="i-canvas"></canvas></div>
+  <div class="row"><label>Name <input id="i-name" value="new_sprite" spellcheck="false" autocomplete="off"></label>
+    <span id="i-info" class="muted">Nothing selected</span></div>
+  <div class="btns"><button id="i-add" class="primary" disabled>Add sprite</button><button id="i-close">Close</button></div>
+</dialog>
+
+<dialog id="dlg-text">
+  <form method="dialog">
+    <label class="row"><span id="t-label"></span> <input id="t-value" autocomplete="off" required maxlength="40"></label>
+    <div class="btns"><button class="primary" value="ok">OK</button><button value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-conflict">
+  <h2>The file has changed on disk</h2>
+  <p>Something else has saved the graphics or rooms since you opened them. Which version do you want?</p>
+  <div class="btns"><button id="c-mine" class="primary">Save mine over it</button>
+    <button id="c-theirs">Load from disk, dropping my changes</button><button id="c-cancel">Cancel</button></div>
+</dialog>
+
+<script type="module">
+// ---- model.js ----
+const m = (() => {
+// Pure functions on sprites. A sprite's rows are strings of "0".."3" (Mode 1 logical colours).
+
+const BBC_COLOURS = [
+  ["Black", 0, 0, 0], ["Red", 255, 0, 0], ["Green", 0, 255, 0], ["Yellow", 255, 255, 0],
+  ["Blue", 0, 0, 255], ["Magenta", 255, 0, 255], ["Cyan", 0, 255, 255], ["White", 255, 255, 255],
+];
+/** How bright each looks, black 0 to white 1. */
+const BRIGHTNESS = [0, 0.3, 0.59, 0.89, 0.11, 0.41, 0.7, 1];
+/** A floor's colours with the lights off: each drops a step, light to solid, solid to shadow, and shadow to black. */
+const darkened = ([black, solid, shadow]) => [black, shadow, black, solid];
+/** Names on the status line, which has just room for them: prisoners and floors. */
+const MAX_SHORT = 5;
+const isShort = (n) => typeof n === "string" && n.length <= MAX_SHORT && /^[!-~]([ -~]*[!-~])?$/.test(n);
+const NAME_RE = /^[a-z][a-z0-9_]{0,31}$/;
+const MAX_W = 64;
+const MAX_H = 64;
+
+const byteCost = (s) => (s.w / 4) * s.h;
+
+/** Standing figures are stored as 3 strips of 8 lines, and any strips that are the same only once. */
+const STRIP_H = 8;
+const isFigure = (s) => s.kind === "sprite" && s.inGame && s.w === 8 && s.h === 24;
+function shareStrips(sprites) {
+  const strips = [], lists = new Map();
+  for (const s of sprites.filter(isFigure)) {
+    lists.set(s.name, [0, 1, 2].map((k) => {
+      const rows = s.rows.slice(k * STRIP_H, (k + 1) * STRIP_H), at = strips.findIndex((t) => t.join() === rows.join());
+      return at < 0 ? strips.push(rows) - 1 : at;
+    }));
+  }
+  return { strips, lists };
+}
+/** Tiles bigger than 8 x 8 leave out any line that's the same as the one above. */
+const isPacked = (s) => s.kind === "tile" && s.w * s.h > 64;
+/** Each 8 lines have a byte first, with a 1 for every line left out, from the top bit down. */
+function packLines(s) {
+  const out = [];
+  let head = 0;
+  s.rows.forEach((r, y) => {
+    if (y % 8 === 0) { head = out.length; out.push(0); }
+    if (y && r === s.rows[y - 1]) out[head] |= 0x80 >> (y % 8);
+    else for (let i = 0; i < s.w; i += 4) out.push(encodeByte(r.slice(i, i + 4)));
+  });
+  return out;
+}
+/** Bytes for one sprite in the game, on its own. */
+const storedCost = (s) => (isPacked(s) ? packLines(s).length : byteCost(s));
+/** The first of these with the same picture: the game stores it once for them all. */
+const samePicture = (sprites, s) => sprites.find((o) => !isFigure(o) && isPacked(o) === isPacked(s) && o.rows.join() === s.rows.join());
+/** Bytes for all the sprites or all the tiles in the game. */
+function kindCost(sprites, kind) {
+  const alone = sprites.filter((s) => s.kind === kind && s.inGame && !isFigure(s));
+  const whole = alone.reduce((n, s) => n + (samePicture(alone, s) === s ? storedCost(s) : 0), 0);
+  if (kind !== "sprite") return whole;
+  const { strips, lists } = shareStrips(sprites);
+  return whole + strips.length * STRIP_H * 2 + lists.size * 3;
+}
+
+/** One Mode 1 byte from 4 pixels: high nibble holds each colour's bit 1, low nibble bit 0. */
+function encodeByte(px) {
+  let b = 0;
+  for (let i = 0; i < 4; i++) {
+    const c = +px[i];
+    b |= (c >> 1) << (7 - i);
+    b |= (c & 1) << (3 - i);
+  }
+  return b;
+}
+
+const blank = (w, h) => Array(h).fill("0".repeat(w));
+const flipH = (rows) => rows.map((r) => [...r].reverse().join(""));
+const flipV = (rows) => [...rows].reverse();
+
+function resize(rows, w, h) {
+  const out = rows.slice(0, h).map((r) => r.slice(0, w).padEnd(w, "0"));
+  while (out.length < h) out.push("0".repeat(w));
+  return out;
+}
+
+function nudge(rows, dx, dy) {
+  const h = rows.length, w = rows[0].length;
+  return rows.map((_, y) => {
+    const r = rows[(y - dy + h) % h];
+    const k = (((-dx) % w) + w) % w;
+    return r.slice(k) + r.slice(0, k);
+  });
+}
+
+function setPixels(rows, points, colour) {
+  const g = rows.map((r) => [...r]);
+  for (const [x, y] of points) if (g[y]?.[x] !== undefined) g[y][x] = String(colour);
+  return g.map((r) => r.join(""));
+}
+
+function linePoints(x0, y0, x1, y1) {
+  const pts = [], dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
+  const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  for (let e = dx + dy; ;) {
+    pts.push([x0, y0]);
+    if (x0 === x1 && y0 === y1) return pts;
+    const e2 = 2 * e;
+    if (e2 >= dy) { e += dy; x0 += sx; }
+    if (e2 <= dx) { e += dx; y0 += sy; }
+  }
+}
+
+function fill(rows, x, y, colour) {
+  const from = rows[y][x], to = String(colour);
+  if (from === to) return rows;
+  const g = rows.map((r) => [...r]), todo = [[x, y]];
+  while (todo.length) {
+    const [a, b] = todo.pop();
+    if (g[b]?.[a] !== from) continue;
+    g[b][a] = to;
+    todo.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+  }
+  return g.map((r) => r.join(""));
+}
+
+const crop = (rows, x, y, w, h) => rows.slice(y, y + h).map((r) => r.slice(x, x + w));
+
+/** Lay a block over rows at (x, y), clipped. Black overwrites too. */
+function paste(rows, block, x, y) {
+  const g = rows.map((r) => [...r]);
+  block.forEach((r, j) => [...r].forEach((c, i) => {
+    if (g[y + j]?.[x + i] !== undefined) g[y + j][x + i] = c;
+  }));
+  return g.map((r) => r.join(""));
+}
+
+/** Nearest of black, red, blue, yellow: the colours the source art is drawn in. */
+function nearestColour(r, g, b, a = 255) {
+  if (a < 128) return 0;
+  let best = 0, bestD = Infinity;
+  [[0, 0, 0], [255, 0, 0], [0, 0, 255], [255, 255, 0]].forEach((p, i) => {
+    const d = (r - p[0]) ** 2 + (g - p[1]) ** 2 + (b - p[2]) ** 2;
+    if (d < bestD) { bestD = d; best = i; }
+  });
+  return best;
+}
+
+/** Cut a rectangle from ImageData-like pixels, padded on the right to whole bytes. */
+function cutImage(img, src) {
+  const w = Math.ceil(src.w / 4) * 4;
+  const rows = [];
+  for (let j = 0; j < src.h; j++) {
+    let r = "";
+    for (let i = 0; i < w; i++) {
+      const x = src.x + i, y = src.y + j;
+      const inside = i < src.w && x >= 0 && y >= 0 && x < img.width && y < img.height;
+      const k = (y * img.width + x) * 4;
+      r += inside ? nearestColour(img.data[k], img.data[k + 1], img.data[k + 2], img.data[k + 3]) : 0;
+    }
+    rows.push(r);
+  }
+  return src.flip ? flipH(rows) : rows;
+}
+
+/** Problems that would stop a document being used; empty when it is sound. */
+function problems(doc) {
+  const out = [], seen = new Set();
+  for (const s of doc.sprites) {
+    if (!NAME_RE.test(s.name)) out.push(`${s.name}: bad name`);
+    if (seen.has(s.name)) out.push(`${s.name}: name used twice`);
+    seen.add(s.name);
+    if (s.w % 4 || s.w < 4 || s.w > MAX_W || s.h < 1 || s.h > MAX_H) out.push(`${s.name}: bad size`);
+    if (s.rows.length !== s.h || s.rows.some((r) => r.length !== s.w || /[^0-3]/.test(r))) {
+      out.push(`${s.name}: pixels don't match its size`);
+    }
+  }
+  for (const p of doc.palettes ?? []) if (!isShort(p.name)) out.push(`floor ${p.name}: 1 to ${MAX_SHORT} plain letters`);
+  for (const a of doc.anims) {
+    for (const f of a.frames) if (!seen.has(f.sprite)) out.push(`${a.name}: no sprite called ${f.sprite}`);
+  }
+  return out;
+}
+
+return { BBC_COLOURS, BRIGHTNESS, darkened, MAX_SHORT, isShort, NAME_RE, MAX_W, MAX_H, byteCost, STRIP_H, isFigure, shareStrips, isPacked, packLines, storedCost, samePicture, kindCost, encodeByte, blank, flipH, flipV, resize, nudge, setPixels, linePoints, fill, crop, paste, nearestColour, cutImage, problems };
+})();
+// ---- io.js ----
+const io = (() => {
+// Project folder access. The page is opened from disk, so it asks for the folder and remembers it.
+
+const HANDLE_DB = "castle-editor";
+const HANDLE_STORE = "handles";
+const PROJECT_KEY = "project";
+const FOLDER = "assets";
+const FILES = { graphics: "graphics.json", rooms: "rooms.json" };
+const MOCKUP = "castlewolf_beeb.png";
+
+/** @type {FileSystemDirectoryHandle | null} */
+let projectDir = null;
+let lastText = {}; // each file as last read or written here (null: not there), to notice changes made elsewhere
+
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(HANDLE_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(HANDLE_STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function withStore(mode, fn) {
+  const db = await openDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(HANDLE_STORE, mode);
+      const req = fn(tx.objectStore(HANDLE_STORE));
+      tx.oncomplete = () => resolve(req.result);
+      tx.onerror = tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function storedProject() {
+  try {
+    return (await withStore("readonly", (s) => s.get(PROJECT_KEY))) || null;
+  } catch {
+    return null;
+  }
+}
+
+const isAllowed = async (dir) => (await dir.queryPermission({ mode: "readwrite" })) === "granted";
+/** Needs a click: the browser shows its own permission prompt. */
+const askPermission = async (dir) =>
+  (await isAllowed(dir)) || (await dir.requestPermission({ mode: "readwrite" })) === "granted";
+
+/** The folder the user picks, or null if they cancel. */
+async function pickProject() {
+  if (!window.showDirectoryPicker) throw new Error("This browser can't open a folder. Use Chrome or Edge");
+  const startIn = projectDir || (await storedProject());
+  try {
+    return await window.showDirectoryPicker({ id: HANDLE_DB, mode: "readwrite", ...(startIn && { startIn }) });
+  } catch (e) {
+    if (e.name === "AbortError") return null;
+    throw e;
+  }
+}
+
+async function readText(dir, name) {
+  try {
+    return await (await (await (await dir.getDirectoryHandle(FOLDER)).getFileHandle(name)).getFile()).text();
+  } catch (e) {
+    if (e.name === "NotFoundError") return null;
+    throw e;
+  }
+}
+
+async function write(folder, name, text) {
+  const handle = await folder.getFileHandle(name, { create: true });
+  const w = await handle.createWritable();
+  await w.write(text);
+  await w.close();
+}
+
+/** Use this folder from now on, and return its documents. rooms is null before any have been saved. */
+async function openProject(dir) {
+  const text = {}, docs = {};
+  for (const [key, name] of Object.entries(FILES)) {
+    text[key] = await readText(dir, name);
+    docs[key] = text[key] === null ? null : JSON.parse(text[key]);
+  }
+  if (!docs.graphics) throw new Error(`${dir.name} has no ${FOLDER}/${FILES.graphics}. Choose the folder that contains ${MOCKUP}`);
+  projectDir = dir;
+  lastText = text;
+  await withStore("readwrite", (s) => s.put(dir, PROJECT_KEY)).catch(() => {}); // only costs a prompt next time
+  return docs;
+}
+
+/** Save some of {graphics, rooms}, keeping each previous version as .bak. False if one changed elsewhere, unless forced. */
+async function saveDocs(docs, force = false) {
+  if (!(await askPermission(projectDir))) throw new Error("the browser wasn't given permission to write");
+  const folder = await projectDir.getDirectoryHandle(FOLDER), old = {};
+  for (const key of Object.keys(docs)) {
+    old[key] = await readText(projectDir, FILES[key]);
+    if (old[key] !== lastText[key] && !force) return false;
+  }
+  for (const [key, doc] of Object.entries(docs)) {
+    if (old[key] !== null) await write(folder, FILES[key] + ".bak", old[key]);
+    const text = JSON.stringify(doc, null, 1) + "\n";
+    await write(folder, FILES[key], text);
+    lastText[key] = text;
+  }
+  return true;
+}
+
+const reloadDocs = () => openProject(projectDir);
+
+async function mockupFile() {
+  return (await projectDir.getFileHandle(MOCKUP)).getFile();
+}
+
+return { storedProject, isAllowed, askPermission, pickProject, openProject, saveDocs, reloadDocs, mockupFile };
+})();
+// ---- rooms.js ----
+const R = (() => {
+// Pure functions on rooms. The Beeb engine (src/castle.asm) draws rooms by exactly these rules, and
+// tests/engine.test.mjs holds the two to the same pixels.
+const { isPacked } = m;
+
+const COLS = 32; // cells of 8 pixels
+const ROWS = 23;
+const W = COLS * 8;
+const H = ROWS * 8;
+const MAP_W = 4;
+const MAP_H = 4;
+const TYPES = ["", "hwall", "vwall", "door", "thing", "guard"]; // position is the code in the room data
+const STATES = ["open", "closed", "locked"]; // an open one is just a gap
+const GUARDS = ["guard", "officer", "dog"];
+const CAP = "wall_cap";
+const BRICK = "wall_brick";
+const UP = "stairs_up";
+const DOWN = "stairs_down";
+const WELL = 2; // rows of solid wall above the stairs up: the rest of the stairwell
+const UNDER = 2; // stairs up are this many rows below the stairs down that they lead to
+const CHEST = "chest_closed";
+const CHEST_OPEN = "chest_open";
+const MARK = "knockout_mark"; // shown over a guard who can be knocked out
+const STONES = "loose_stones"; // where to dig
+const GLIDER = "glider_frame"; // where to fly from
+const BARREL = "barrel"; // may have food in it
+const PUSHED = ["chest_closed", "fuse_box", "main_gate", STONES, GLIDER, BARREL]; // used by walking against them
+const PRISONERS = 5; // and as many places to start
+const NAMES = ["Thief", "Actor", "Miner", "Pilot", "Mouse"]; // until the file has its own
+const MAX_NAME = 16; // letters in a room's name, which shows in the status line over the prisoner's and floor's
+/** Pickups, in the order the game keeps them. */
+const ITEMS = ["item_key", "item_papers", "item_pistol", "item_bullets", "item_spade", "item_glider", "item_uniform", "item_food"];
+const MAX_PACKED = 63; // bytes for one room in the program
+const MAX_UNPACKED = 156; // and once unpacked
+const MAX_CHANGES = 128; // shut doors, chests and pickups: the game remembers each one used
+const MAX_GUARDS = 64; // in the castle, dogs and officers included
+const MAX_SHARED = 6; // doors in the west and north walls together
+const REQUIRED = [CAP, BRICK, UP, DOWN, "door_front_closed", "door_side_closed", "prisoner_side", "prisoner_front", "prisoner_back", CHEST, CHEST_OPEN, "fuse_box", "main_gate",
+  "item_kit", "hud_heart", "hud_alarm", MARK, STONES, GLIDER, "dog_stand", "dog_run_a", "dog_run_b", "prisoner_fallen", "guard_fallen", "longjohns_fallen", "guard_hands_up", ...ITEMS];
+const SIDE_DOOR_DROP = 3; // pixels from the top of a side doorway to its door
+
+const passable = (door) => door.state === "open";
+const doorCells = (d) => (d.dir === "front" ? { w: 2, h: 4 } : { w: 1, h: 4 });
+
+/** Drawing order: across walls, blocks of wall (vwall: len down, and w across if more than 1), doors, things, guards; otherwise as placed. */
+const inOrder = (objects) => TYPES.slice(1).flatMap((t) => objects.filter((o) => o.type === t));
+
+/** Sprites given a number in the game: all but the two wall cells, which are stored separately. */
+function numbered(sprites) {
+  const used = sprites.filter((s) => s.inGame && s.name !== CAP && s.name !== BRICK);
+  // Tiles together, so that rooms can count from the first, and those the game stores packed at the end
+  return [...used.filter((s) => s.kind !== "tile"), ...used.filter((s) => s.kind === "tile" && !isPacked(s)), ...used.filter(isPacked)];
+}
+/** Sprites that can be put in a room as things. */
+const placeable = (sprites) => numbered(sprites).filter((s) => s.kind === "tile" && !s.name.startsWith("door_"));
+
+/** The picture of a shut door. */
+const doorArt = (d) => `door_${d.dir}_closed`;
+
+/** Cells an object covers, unclipped. */
+function cellsOf(o, find) {
+  if (o.type === "hwall") return { x: o.x, y: o.y, w: o.len, h: 4 };
+  if (o.type === "vwall") return { x: o.x, y: o.y, w: o.w ?? 1, h: o.len };
+  if (o.type === "door") return { x: o.x, y: o.y, ...doorCells(o) };
+  if (o.type === "guard") return { x: o.x, y: o.y, w: 1, h: 1 };
+  const s = find(o.sprite);
+  if (!s) return { x: o.x, y: o.y, w: 1, h: 1 };
+  return { x: o.x, y: o.y, w: Math.ceil(s.w / 8), h: ((o.dy + s.h - 1) >> 3) + 1 };
+}
+
+/** Draw a room. pixels: 256x184 colours 0-3. solid: 32x23, 1 where feet can't go. */
+function renderRoom(room, find) {
+  const pixels = new Uint8Array(W * H), solid = new Uint8Array(COLS * ROWS);
+  const mark = (x, y, w, h, v) => {
+    for (let j = y; j < Math.min(ROWS, y + h); j++) for (let i = x; i < Math.min(COLS, x + w); i++) solid[j * COLS + i] = v;
+  };
+  const art = (name, px, py) => {
+    const s = name && find(name);
+    if (!s) return;
+    for (let j = 0; j < s.h && py + j < H; j++) {
+      for (let i = 0; i < s.w && px + i < W; i++) pixels[(py + j) * W + px + i] = +s.rows[j][i];
+    }
+  };
+  const cells = (name, x, y, n) => {
+    if (y >= ROWS) return;
+    for (let i = x; i < Math.min(COLS, x + n); i++) {
+      if (name) art(name, i * 8, y * 8);
+      else for (let j = 0; j < 8; j++) pixels.fill(0, (y * 8 + j) * W + i * 8, (y * 8 + j) * W + i * 8 + 8);
+    }
+  };
+  const hwall = (x, y, n) => {
+    cells(CAP, x, y, n);
+    for (let r = 1; r < 4; r++) cells(BRICK, x, y + r, n);
+    mark(x, y, n, 4, 1);
+  };
+  const vwall = (x, y, n, w = 1) => {
+    for (let r = 0; r < n; r++) cells(CAP, x, y + r, w);
+    mark(x, y, w, n, 1);
+  };
+  let sides = room.walls;
+  const outerSides = () => {
+    if (sides) { vwall(0, 0, ROWS); vwall(COLS - 1, 0, ROWS); }
+    sides = false;
+  };
+  if (room.walls) { hwall(0, 0, COLS); hwall(0, ROWS - 1, COLS); }
+  for (const o of inOrder(room.objects)) {
+    if (o.type === "hwall") { hwall(o.x, o.y, o.len); continue; }
+    outerSides(); // after every across wall, so their brick faces don't cover the outer walls
+    if (o.type === "vwall") vwall(o.x, o.y, o.len, o.w);
+    if (o.type === "door") {
+      const { w, h } = doorCells(o), front = o.dir === "front";
+      for (let r = 0; r < h; r++) cells("", o.x, o.y + r, w);
+      if (passable(o)) { // just the gap
+      } else if (front && o.y === ROWS - 1) {
+        art(doorArt(o), o.x * 8, o.y * 8); // only its top shows
+      } else if (front) {
+        cells(CAP, o.x, o.y, w);
+        art(doorArt(o), o.x * 8, o.y * 8 + 8);
+      } else art(doorArt(o), o.x * 8, o.y * 8 + SIDE_DOOR_DROP);
+      mark(o.x, o.y, w, h, passable(o) ? 0 : 1);
+    }
+    if (o.type === "thing") {
+      const s = find(o.sprite);
+      if (!s) continue;
+      if (o.sprite === UP) for (let y = o.y - WELL; y < o.y; y++) hwall(o.x - 1, y, 4); // set in the face of a solid block
+      art(o.sprite, o.x * 8, o.y * 8 + o.dy);
+      const c = cellsOf(o, find);
+      if (s.solid) mark(c.x, c.y, c.w, c.h, 1);
+      if (o.sprite === UP || o.sprite === DOWN) mark(c.x, c.y, c.w, c.h, 0);
+    }
+  }
+  outerSides();
+  return { pixels, solid };
+}
+
+const isChest = (o) => o.type === "thing" && (o.sprite === CHEST || o.sprite === CHEST_OPEN);
+/** A door in the west or north wall is stored with the room on its other side. */
+const isShared = (o) => o.type === "door" && ["west", "north"].includes(edgeOf(o));
+/** Things the game may change in a room while it is played. */
+const changes = (r) => r.objects.filter((o) => (o.type === "door" && !passable(o) && !isShared(o)) || o.sprite === CHEST || ITEMS.includes(o.sprite)).length;
+
+/** Bytes for one room: flags, objects, 0. idOf gives a sprite's number. */
+function encodeRoom(room, idOf) {
+  const out = [room.walls ? 0x80 : 0];
+  for (const o of inOrder(room.objects)) {
+    const head = (TYPES.indexOf(o.type) << 5) | o.x;
+    if (o.type === "hwall") out.push(head, o.y << 3, o.len);
+    if (o.type === "vwall") out.push(head, o.y << 3, o.len, o.w ?? 1);
+    if (o.type === "door") out.push(head, (o.y << 3) | (STATES.indexOf(o.state) << 1) | (o.dir === "side" ? 1 : 0));
+    if (o.type === "thing") out.push(head, (o.y << 3) | o.dy, idOf(o.sprite));
+    if (isChest(o)) out.push(o.holds && o.sprite === CHEST ? idOf(o.holds) : 0xff); // open ones too: chests open in place
+    if (o.type === "guard") out.push(head, (o.y << 3) | GUARDS.indexOf(o.kind), o.path.length, ...o.path.flat());
+  }
+  out.push(0);
+  return out;
+}
+const bitsFor = (n) => Math.max(1, Math.ceil(Math.log2(n)));
+const tileBits = (sprites) => bitsFor(numbered(sprites).filter((s) => s.kind === "tile").length);
+
+/**
+ * The same room as it's stored in the game, a stream of bits that load_room in src/castle.asm turns into encodeRoom's bytes.
+ * First whether it has outer walls. Then for each type in turn, a 1 and an object, over and over, then a 0.
+ * An object is x and y in 5 bits each, and then
+ *   walls: length - 1 in 5, and for a block a 0, or a 1 and width - 1 in 5
+ *   doors: state 2, side 1       guards: kind 3, points 4, and for each point: down 1, where to 5
+ *   things: a 0, or a 1 and dy in 3; the tile; and for a chest a 0, or a 1 and what it holds in 3
+ * Doors in the west and north walls are left out: the game finds them in the rooms on the other side.
+ * In front goes a byte: guards * 64 + the number of bytes that follow. A square with no room has just a 0.
+ */
+function packRoom(room, sprites) {
+  const bits = [], tiles = numbered(sprites).filter((s) => s.kind === "tile").map((s) => s.name), size = tileBits(sprites);
+  const put = (v, n) => { while (n--) bits.push((v >> n) & 1); };
+  put(room.walls ? 1 : 0, 1);
+  for (const type of TYPES.slice(1)) {
+    for (const o of room.objects.filter((q) => q.type === type && !isShared(q))) {
+      put(1, 1); put(o.x, 5); put(o.y, 5);
+      if (type.endsWith("wall")) put(o.len - 1, 5);
+      if (type === "vwall") if (o.w > 1) put(32 + o.w - 1, 6); else put(0, 1);
+      if (type === "door") { put(STATES.indexOf(o.state), 2); put(o.dir === "side" ? 1 : 0, 1); }
+      if (type === "thing") {
+        if (o.dy) put(8 + o.dy, 4); else put(0, 1);
+        put(Math.max(0, tiles.indexOf(o.sprite)), size);
+      }
+      if (isChest(o)) if (o.holds && o.sprite === CHEST) put(8 + ITEMS.indexOf(o.holds), 4); else put(0, 1);
+      if (type === "guard") {
+        put(GUARDS.indexOf(o.kind), 3); put(o.path.length, 4);
+        let [x, y] = [o.x, o.y];
+        for (const [a, b] of o.path) {
+          put(b !== y ? 1 : 0, 1); put(b !== y ? b : a, 5);
+          [x, y] = b !== y ? [x, b] : [a, y];
+        }
+      }
+    }
+    put(0, 1);
+  }
+  while (bits.length % 8) bits.push(0);
+  const bytes = Array.from({ length: bits.length / 8 }, (_, i) => parseInt(bits.slice(i * 8, i * 8 + 8).join(""), 2));
+  return [room.objects.filter((o) => o.type === "guard").length * 64 + bytes.length, ...bytes];
+}
+const roomCost = (room, sprites) => packRoom(room, sprites).length;
+
+// ---- how rooms join up ----
+
+const roomAt = (rooms, floor, x, y) => rooms.find((r) => r.floor === floor && r.x === x && r.y === y);
+
+/** The edge a door leads through, or "" for one inside the room. */
+function edgeOf(d) {
+  if (d.dir === "front") return d.y === 0 ? "north" : d.y === ROWS - 1 ? "south" : "";
+  return d.x === 0 ? "west" : d.x === COLS - 1 ? "east" : "";
+}
+const STEP = { north: [0, -1], south: [0, 1], west: [-1, 0], east: [1, 0] };
+const neighbour = (rooms, r, edge) => roomAt(rooms, r.floor, r.x + STEP[edge][0], r.y + STEP[edge][1]);
+
+/** The same door seen from the room on the other side. */
+function mirrored(d) {
+  const e = edgeOf(d);
+  return { ...d, x: e === "west" ? COLS - 1 : e === "east" ? 0 : d.x, y: e === "north" ? ROWS - 1 : e === "south" ? 0 : d.y };
+}
+const samePlace = (a, b) => a.type === "door" && a.dir === b.dir && a.x === b.x && a.y === b.y;
+const otherSide = (rooms, r, d) => neighbour(rooms, r, edgeOf(d))?.objects.find((o) => samePlace(o, mirrored(d)));
+
+const stairsLead = (o) => (o.sprite === UP ? 1 : -1);
+const isStairs = (o) => o.type === "thing" && (o.sprite === UP || o.sprite === DOWN);
+/** The other end of some stairs, in the room above or below: the same column, and in line with the stairwell. */
+const otherEnd = (o) => ({ type: "thing", sprite: o.sprite === UP ? DOWN : UP, x: o.x, y: o.y - UNDER * stairsLead(o), dy: 0 });
+/** The cell where somebody who has taken these stairs steps off: beyond the top step, or at the foot. */
+const landing = (o) => { const e = otherEnd(o); return { x: e.x, y: o.sprite === UP ? e.y - 1 : e.y + 3 }; };
+/** Where stairs fit in a room: up with the whole stairwell, down with a row to step off on to. */
+const stairsFit = (o) => (o.sprite === UP ? o.x >= 1 && o.x <= COLS - 3 && o.y >= WELL && o.y <= ROWS - 5 : o.x <= COLS - 2 && o.y >= 1 && o.y <= ROWS - 3);
+
+/** Feet positions are cells; the figure stands with its feet in the bottom half of the cell. */
+const feetToTop = (y) => y * 8 - 16;
+
+/** Cells along the leg from one patrol point to the next, or null when it isn't straight. */
+function leg([x0, y0], [x1, y1]) {
+  if (x0 !== x1 && y0 !== y1) return null;
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+  return Array.from({ length: n + 1 }, (_, i) => [x0 + Math.sign(x1 - x0) * i, y0 + Math.sign(y1 - y0) * i]);
+}
+
+/** Problems across the whole castle: {room, object, text, fix}. fix is "door", "state" or undefined. */
+function checkRooms(rooms, sprites, floors) {
+  const find = (n) => sprites.find((s) => s.name === n), out = [];
+  for (const n of REQUIRED) if (!find(n)?.inGame) out.push({ text: `The game needs a sprite called ${n}` });
+  const starts = rooms.reduce((n, r) => n + (r.starts?.length ?? 0), 0);
+  if (rooms.length && starts !== PRISONERS) out.push({ text: `Mark ${PRISONERS} places where prisoners start: there are ${starts}` });
+  if (rooms.reduce((n, r) => n + changes(r), 0) > MAX_CHANGES) out.push({ text: `More than ${MAX_CHANGES} shut doors, chests and pickups` });
+  if (rooms.reduce((n, r) => n + r.objects.filter((o) => o.type === "guard").length, 0) > MAX_GUARDS) out.push({ text: `More than ${MAX_GUARDS} guards` });
+  for (const r of rooms) {
+    const add = (object, text, fix) => out.push({ room: r, object, text, fix });
+    const { solid } = renderRoom(r, find);
+    const bare = renderRoom({ ...r, objects: r.objects.filter((o) => o.type.endsWith("wall")) }, find).solid;
+    const at = (map, x, y) => x < 0 || y < 0 || x >= COLS || y >= ROWS || map[y * COLS + x];
+    if (rooms.some((o) => o !== r && roomAt([o], r.floor, r.x, r.y))) add(null, "Another room has the same place on the map");
+    if (r.starts?.some((p) => at(solid, p.x, p.y))) add(null, "A prisoner starts inside something solid");
+    if (r.objects.filter(isShared).length > MAX_SHARED) add(null, `More than ${MAX_SHARED} doors in the west and north walls`);
+    if (r.objects.filter((o) => o.type === "guard").length > 3) add(null, "More than three guards");
+    if (r.name.length > MAX_NAME) add(null, `The name can have ${MAX_NAME} letters at most`);
+    if (roomCost(r, sprites) - 1 > MAX_PACKED || encodeRoom(r, () => 0).length > MAX_UNPACKED) add(null, "Too much in one room");
+    const used = r.objects.filter((o) => o.sprite === CHEST || ITEMS.includes(o.sprite)); // the game knows them by their places
+    for (const o of used) if (used.find((q) => q.x === o.x && q.y === o.y) !== o) add(o, `${o.sprite} is in the same place as another thing to take`);
+    for (const o of r.objects) {
+      const c = cellsOf(o, find);
+      if (o.type === "thing" && !placeable(sprites).some((s) => s.name === o.sprite)) add(o, `${o.sprite} isn't a tile in the game`);
+      if (o.type === "thing" && (c.x + c.w > COLS || c.y + c.h > ROWS)) add(o, `${o.sprite} hangs off the room`);
+      if (o.holds && !(o.sprite === CHEST && ITEMS.includes(o.holds) && find(o.holds)?.inGame)) add(o, `${o.sprite} can't hold ${o.holds}`);
+      if (o.type === "door") {
+        const wall = [];
+        for (let j = 0; j < c.h; j++) for (let i = 0; i < c.w; i++) if (o.y + j < ROWS) wall.push(at(bare, o.x + i, o.y + j));
+        if (!wall.every(Boolean) || (o.dir === "side" && o.y + 4 > ROWS)) add(o, "Door isn't set in a wall");
+        const e = edgeOf(o);
+        if (e) {
+          const next = neighbour(rooms, r, e), twin = next && otherSide(rooms, r, o);
+          if (!next) add(o, `The ${e} door leads nowhere: there's no room there`);
+          else if (!twin) add(o, `The ${e} door has no matching door in ${next.name}`, "door");
+          else if (twin.state !== o.state) add(o, `The ${e} door is ${o.state} here but ${twin.state} in ${next.name}`, "state");
+        }
+      }
+      if (o.type === "thing" && (o.sprite === UP || o.sprite === DOWN)) {
+        const to = r.floor + stairsLead(o), next = roomAt(rooms, to, r.x, r.y), back = o.sprite === UP ? DOWN : UP;
+        if (to < 0 || to >= floors) add(o, `There's no floor ${o.sprite === UP ? "above" : "below"} this one`);
+        else if (!next) add(o, "The stairs lead nowhere: there's no room at this place on that floor");
+        else {
+          const twin = next.objects.find((t) => t.sprite === back), e = otherEnd(o);
+          if (!twin) add(o, `${next.name} has no ${back} to arrive at`, "stairs");
+          else if (o.sprite === UP && (twin.x !== e.x || twin.y !== e.y)) add(o, `The stairs down in ${next.name} aren't right above these`, "line");
+        }
+        if (r.objects.find((t) => t.sprite === o.sprite) !== o) add(o, `Only one ${o.sprite} per room`);
+        if (!stairsFit(o)) add(o, o.sprite === UP ? "There's no room for the stairwell above the stairs" : "There's no room to step off the top of the stairs");
+        const step = o.sprite === UP ? o.y + c.h : o.y - 1;
+        if (at(solid, o.x, step) || at(solid, o.x + 1, step)) add(o, `Something blocks the ${o.sprite === UP ? "foot" : "top"} of the stairs`);
+      }
+      if (o.type === "guard") {
+        const pts = [[o.x, o.y], ...o.path];
+        if (pts.some(([x, y]) => at(solid, x, y))) add(o, `The ${o.kind}'s patrol has a point inside something solid`);
+        for (let i = 1; i < pts.length; i++) {
+          const cells = leg(pts[i - 1], pts[i]);
+          if (!cells) add(o, `The ${o.kind}'s patrol cuts a corner between points ${i} and ${i + 1}`);
+          else if (cells.slice(1, -1).some(([x, y]) => at(solid, x, y))) add(o, `The ${o.kind}'s patrol is blocked between points ${i} and ${i + 1}`);
+          else if (cells.some(([x, y]) => r.objects.some((t) => isStairs(t) && x >= t.x && x < t.x + 2 && y >= t.y && y < t.y + cellsOf(t, find).h))) add(o, `The ${o.kind}'s patrol crosses the stairs between points ${i} and ${i + 1}`);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/** Bring an older file up to date: it had one start for everybody, and archways as well as open doors. */
+function upgrade(doc) {
+  for (const r of doc?.rooms ?? []) {
+    if (r.start) r.starts = [r.start];
+    delete r.start;
+    for (const o of r.objects ?? []) if (o.state === "arch") o.state = "open";
+  }
+  return doc;
+}
+
+const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+/** Faults that would stop the file being used at all. */
+function badRooms(doc) {
+  const out = [];
+  if (!Array.isArray(doc?.rooms)) return ["not a rooms file"];
+  if (doc.prisoners && doc.prisoners.length !== PRISONERS) out.push(`there must be ${PRISONERS} prisoners`);
+  for (const n of doc.prisoners ?? []) if (!m.isShort(n)) out.push(`prisoner ${n}: 1 to ${m.MAX_SHORT} plain letters`);
+  for (const r of doc.rooms) {
+    const bad = (t) => out.push(`${r.name}: ${t}`);
+    if (!int(r.floor, 0, 3) || !int(r.x, 0, MAP_W - 1) || !int(r.y, 0, MAP_H - 1)) bad("bad place on the map");
+    if (r.starts?.some((p) => !int(p.x, 0, COLS - 1) || !int(p.y, 2, ROWS - 1))) bad("bad start");
+    for (const o of r.objects) {
+      const ok = TYPES.indexOf(o.type) > 0 && int(o.x, 0, COLS - 1) && int(o.y, 0, ROWS - 1) && {
+        hwall: () => int(o.len, 1, COLS - o.x), vwall: () => int(o.len, 1, ROWS - o.y) && int(o.w ?? 1, 1, COLS - o.x),
+        door: () => STATES.includes(o.state) && (o.dir === "front" ? o.x < COLS - 1 : o.dir === "side"),
+        thing: () => m.NAME_RE.test(o.sprite) && int(o.dy, 0, 7),
+        guard: () => GUARDS.includes(o.kind) && o.path.length < 16 && o.path.every(([x, y]) => int(x, 0, COLS - 1) && int(y, 0, ROWS - 1)),
+      }[o.type]();
+      if (!ok) bad(`bad ${o.type}`);
+    }
+  }
+  return out;
+}
+
+return { COLS, ROWS, W, H, MAP_W, MAP_H, TYPES, STATES, GUARDS, CAP, BRICK, UP, DOWN, WELL, UNDER, CHEST, CHEST_OPEN, MARK, STONES, GLIDER, BARREL, PUSHED, PRISONERS, NAMES, MAX_NAME, ITEMS, MAX_PACKED, MAX_UNPACKED, MAX_CHANGES, MAX_GUARDS, MAX_SHARED, REQUIRED, SIDE_DOOR_DROP, passable, doorCells, inOrder, numbered, placeable, doorArt, cellsOf, renderRoom, isShared, changes, encodeRoom, tileBits, packRoom, roomCost, roomAt, edgeOf, neighbour, mirrored, otherSide, stairsLead, isStairs, otherEnd, landing, stairsFit, feetToTop, leg, checkRooms, upgrade, badRooms };
+})();
+// ---- tidy.js ----
+const T = (() => {
+// Keeps a room's walls down to as few pieces as will draw the same picture.
+
+const CAP = 1, BRICK = 2, SIZE = R.COLS * R.ROWS;
+
+/** What shows in each cell from walls alone, by the rules of R.renderRoom: 0, CAP or BRICK. */
+function wallMap(room, across, blocks) {
+  const map = new Uint8Array(SIZE);
+  const fill = (x, y, w, h, v) => {
+    for (let j = y; j < Math.min(R.ROWS, y + h); j++) map.fill(v, j * R.COLS + x, j * R.COLS + Math.min(R.COLS, x + w));
+  };
+  const face = (o) => { fill(o.x, o.y, o.len, 1, CAP); fill(o.x, o.y + 1, o.len, 3, BRICK); };
+  if (room.walls) for (const y of [0, R.ROWS - 1]) face({ x: 0, y, len: R.COLS });
+  across.forEach(face);
+  if (room.walls) for (const x of [0, R.COLS - 1]) fill(x, 0, 1, R.ROWS, CAP);
+  for (const o of blocks) fill(o.x, o.y, o.w ?? 1, o.len, CAP);
+  return map;
+}
+const alike = (a, b) => a.every((v, i) => v === b[i]);
+
+/** Take out walls across that can't be seen, join those that run on, and cut off hidden ends. */
+function tidyAcross(room, across, blocks, want) {
+  const fits = (list) => alike(wallMap(room, list, blocks), want);
+  const without = (o) => across.filter((q) => q !== o);
+  for (const o of [...across].sort((a, b) => a.len - b.len)) if (fits(without(o))) across = without(o);
+  const join = () => {
+    for (const a of across) {
+      for (const b of across) {
+        if (a === b || a.y !== b.y || a.len < b.len || a.x > b.x + b.len || b.x > a.x + a.len) continue;
+        const x = Math.min(a.x, b.x), one = { ...a, x, len: Math.max(a.x + a.len, b.x + b.len) - x };
+        for (const at of [a, b]) { // in either's turn to be drawn
+          if (!fits(across.flatMap((o) => (o === at ? [one] : o === a || o === b ? [] : [o])))) continue;
+          across = across.flatMap((o) => (o === at ? [a] : o === a || o === b ? [] : [o]));
+          return Object.assign(a, one);
+        }
+      }
+    }
+    return null;
+  };
+  while (join());
+  for (const o of across) {
+    for (const from of [1, 0]) {
+      while (o.len > 1 && fits(across.map((q) => (q === o ? { ...o, x: o.x + from, len: o.len - 1 } : q)))) { o.x += from; o.len--; }
+    }
+  }
+  return across;
+}
+
+/** Blocks for the cells that need one, found greedily: whichever covers the most, then the next. */
+function blocksFor(need, may) {
+  const left = Uint8Array.from(need), out = [];
+  while (left.includes(1)) {
+    let best = null;
+    for (let y = 0; y < R.ROWS; y++) {
+      for (let x = 0; x < R.COLS; x++) {
+        const count = new Uint8Array(R.COLS); // cells still needed in each column so far
+        for (let h = 1, wide = R.COLS - x; y + h <= R.ROWS && wide; h++) {
+          const row = (y + h - 1) * R.COLS;
+          for (let i = 0, n = 0; i < wide; i++) {
+            if (!may[row + x + i]) { wide = i; break; }
+            n += count[i] += left[row + x + i];
+            const area = (i + 1) * h;
+            if (n && (!best || n > best.n || (n === best.n && area < best.area))) best = { n, area, x, y, w: i + 1, len: h };
+          }
+        }
+      }
+    }
+    for (let j = 0; j < best.len; j++) left.fill(0, (best.y + j) * R.COLS + best.x, (best.y + j) * R.COLS + best.x + best.w);
+    out.push({ x: best.x, y: best.y, len: best.len, w: best.w });
+  }
+  return out;
+}
+/** The blocks as drawn, with those that fit in one rectangle joined, and what the others cover cut off. */
+function joined(blocks, need, may) {
+  let list = blocks.map((b) => ({ x: b.x, y: b.y, len: b.len, w: b.w ?? 1 }));
+  const every = (b, test) => {
+    for (let y = b.y; y < b.y + b.len; y++) for (let x = b.x; x < b.x + b.w; x++) if (!test(y * R.COLS + x)) return false;
+    return true;
+  };
+  const pair = () => {
+    for (const a of list) {
+      for (const b of list) {
+        if (a === b) continue;
+        const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+        const one = { x, y, len: Math.max(a.y + a.len, b.y + b.len) - y, w: Math.max(a.x + a.w, b.x + b.w) - x };
+        if (every(one, (i) => may[i])) { list = [one, ...list.filter((o) => o !== a && o !== b)]; return true; }
+      }
+    }
+    return false;
+  };
+  while (pair());
+  const times = new Uint8Array(SIZE); // blocks over each cell
+  const add = (b, n) => every(b, (i) => { times[i] += n; return true; });
+  list.forEach((b) => add(b, 1));
+  for (const b of [...list].sort((p, q) => p.len * p.w - q.len * q.w)) {
+    const spare = (part) => every(part, (i) => !need[i] || times[i] > 1);
+    for (let cut = true; cut && b.len && b.w;) {
+      cut = [{ ...b, len: 1 }, { ...b, y: b.y + b.len - 1, len: 1 }, { ...b, w: 1 }, { ...b, x: b.x + b.w - 1, w: 1 }].find(spare);
+      if (!cut) break;
+      add(cut, -1);
+      if (cut.w === b.w && cut.len === 1) { b.len--; if (cut.y === b.y) b.y++; } else { b.w--; if (cut.x === b.x) b.x++; }
+    }
+  }
+  return list.filter((b) => b.len && b.w);
+}
+const shared = (a, b) => Math.max(0, Math.min(a.x + (a.w ?? 1), b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.len, b.y + b.len) - Math.max(a.y, b.y));
+
+/**
+ * Tidy a room in place, without changing how it looks or what blocks: join walls into as few as will do, and drop those that
+ * are hidden, second copies of the same thing, and doors with a newer one in the same place. Walls that live on stay the same objects.
+ */
+function tidyRoom(room) {
+  const list = room.objects, door = (o) => o.type === "door" && `${o.dir} ${o.x} ${o.y}`;
+  const kept = list.filter((o, i) => {
+    if (o.type.endsWith("wall")) return false;
+    if (door(o)) return !list.some((q, k) => k > i && door(q) === door(o));
+    const text = JSON.stringify(o);
+    return list.findIndex((q) => JSON.stringify(q) === text) === i;
+  });
+  let across = list.filter((o) => o.type === "hwall"), blocks = list.filter((o) => o.type === "vwall");
+  const want = wallMap(room, across, blocks), may = want.map((v) => +(v === CAP));
+  for (let was = null, now = ""; was !== now; was = now, now = JSON.stringify([across, blocks])) {
+    across = tidyAcross(room, across, blocks, want);
+    const bare = wallMap(room, across, []), spare = [...blocks];
+    const need = want.map((v, i) => +(v !== bare[i])), found = blocksFor(need, may), drawn = joined(blocks, need, may);
+    blocks = (drawn.length < found.length ? drawn : found).map((b) => {
+      const old = spare.reduce((a, o) => (shared(o, b) > (a ? shared(a, b) : 0) ? o : a), null);
+      if (old) spare.splice(spare.indexOf(old), 1);
+      return Object.assign(old ?? { type: "vwall" }, b);
+    });
+  }
+  // Walls across first, in their own order, as one can lie over another
+  room.objects = [...across, ...list.filter((o) => kept.includes(o) || blocks.includes(o)), ...blocks.filter((o) => !list.includes(o))];
+}
+
+return { wallMap, tidyRoom };
+})();
+// ---- roomView.js ----
+const roomView = (() => {
+// The Rooms view. main.js owns the documents, undo and saving; it passes them in as `app`.
+
+function create(app) {
+  const $ = (id) => document.getElementById(id);
+  const { el, picture, say } = app;
+  const edit = (fn) => app.edit(() => { fn(); tidy(); });
+  let loose = false; // pasted, or being moved by keys: tidied once it's let go, or it would join what it passes
+  const editLoose = (fn) => app.edit(() => { fn(); loose = true; });
+  const canvas = $("r-canvas"), EDGE = 16; // pixels of the next rooms shown around this one
+  let floor = 0, mx = 0, my = 0;           // the map square being edited
+  let tool = { type: "select" };
+  let picked = null;                       // index of the selected object in room().objects, or -1 - n for start n
+  let many = [];                           // indexes of several objects selected together
+  let drag = null, hover = null, clip = null, faults = [], zoom = 2;
+
+  const rooms = () => app.rooms();
+  const room = () => R.roomAt(rooms(), floor, mx, my);
+  const find = (n) => app.sprites().find((s) => s.name === n);
+  const object = () => (picked === null || picked < 0 ? null : room()?.objects[picked]);
+  const group = () => many.map((i) => room()?.objects[i]).filter(Boolean);
+  /** All that's selected and can be copied: one object or several. */
+  const chosen = () => (object() ? [object()] : group());
+  const startAt = () => (picked === null || picked >= 0 ? undefined : room()?.starts?.[-1 - picked]);
+  const allStarts = () => rooms().flatMap((r) => r.starts ?? []);
+  const label = (o) => ({ hwall: "Wall across", vwall: "Solid wall", door: "Door",
+    thing: o.sprite, guard: o.kind }[o.type]);
+
+  function go(f, x, y) {
+    settle();
+    if (f !== floor || x !== mx || y !== my) { picked = null; many = []; }
+    [floor, mx, my] = [f, x, y];
+    app.refresh();
+  }
+  /** Open on the prisoner's cell. */
+  function home() {
+    const r = rooms().find((q) => q.starts?.length) ?? rooms()[0];
+    if (r) [floor, mx, my] = [r.floor, r.x, r.y];
+    picked = null;
+  }
+
+  // ---- drawing ----
+
+  function image(r, dark = false) {
+    const c = el("canvas", { width: R.W, height: R.H }), g = c.getContext("2d");
+    const pal = app.rgb(r.floor, dark), px = R.renderRoom(r, find).pixels, d = g.createImageData(R.W, R.H);
+    for (let i = 0; i < px.length; i++) d.data.set([...pal[px[i]], 255], i * 4);
+    g.putImageData(d, 0, 0);
+    return c;
+  }
+  const figure = (g, name, x, y, pal) => {
+    const s = find(name);
+    if (s) app.paint(g, s.rows, x * 8 - ((s.w - 8) >> 1), y * 8 + 8 - s.h, pal, true);
+  };
+  const SIDES = { "r-north": [0, -1], "r-south": [0, 1], "r-west": [-1, 0], "r-east": [1, 0] };
+  const ARROWS = 72; // screen pixels for the arrows on both sides
+  const step = (dx, dy) => { if (mx + dx >= 0 && mx + dx < R.MAP_W && my + dy >= 0 && my + dy < R.MAP_H) go(floor, mx + dx, my + dy); };
+  const GUARD_ART = { guard: "guard_front", officer: "officer_front", dog: "dog_stand" };
+
+  function renderCanvas() {
+    const r = room(), stage = $("r-stage");
+    for (const [id, [dx, dy]] of Object.entries(SIDES)) {
+      const b = $(id), n = R.roomAt(rooms(), floor, mx + dx, my + dy), on = mx + dx >= 0 && my + dy >= 0 && mx + dx < R.MAP_W && my + dy < R.MAP_H;
+      b.style.visibility = on ? "" : "hidden";
+      b.classList.toggle("none", !n);
+      b.title = n ? `Go to ${n.name}` : "Go to the empty square next door";
+      b.setAttribute("aria-label", b.title);
+    }
+    $("r-empty").hidden = !!r;
+    canvas.hidden = !r;
+    if (!r) return;
+    const full = [R.W + EDGE * 2, R.H + EDGE * 2];
+    zoom = Math.max(1, Math.min(6, Math.floor(Math.min((stage.clientWidth - ARROWS) / full[0], (stage.clientHeight - ARROWS) / full[1]) * 2) / 2));
+    canvas.width = full[0] * zoom;
+    canvas.height = full[1] * zoom;
+    const g = canvas.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    g.scale(zoom, zoom);
+    g.translate(EDGE, EDGE);
+    g.globalAlpha = 0.5;
+    for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      const n = R.roomAt(rooms(), floor, mx + dx, my + dy);
+      if (n) g.drawImage(image(n, $("r-dark").checked), dx * R.W, dy * R.H);
+    }
+    g.globalAlpha = 1;
+    g.drawImage(image(r, $("r-dark").checked), 0, 0);
+    const pal = app.colours(floor, $("r-dark").checked);
+    if ($("r-solid").checked) {
+      const { solid } = R.renderRoom(r, find);
+      g.fillStyle = "#ffffff55";
+      solid.forEach((v, i) => v && g.fillRect((i % R.COLS) * 8, (i >> 5) * 8, 8, 8));
+    }
+    if ($("r-grid").checked) {
+      g.fillStyle = "#ffffff20";
+      for (let x = 0; x <= R.COLS; x++) g.fillRect(x * 8, 0, 1 / zoom, R.H);
+      for (let y = 0; y <= R.ROWS; y++) g.fillRect(0, y * 8, R.W, 1 / zoom);
+    }
+    r.objects.forEach((o, i) => {
+      if (o.type !== "guard") return;
+      const pts = [[o.x, o.y], ...o.path];
+      g.strokeStyle = i === picked ? "#fff" : "#ffffff80";
+      g.lineWidth = 1;
+      g.setLineDash([3, 2]);
+      g.beginPath();
+      pts.forEach(([x, y], k) => g[k ? "lineTo" : "moveTo"](x * 8 + 4, y * 8 + 4));
+      g.stroke();
+      g.setLineDash([]);
+      g.fillStyle = "#fff";
+      o.path.forEach(([x, y]) => g.fillRect(x * 8 + 2, y * 8 + 2, 4, 4));
+      figure(g, GUARD_ART[o.kind], o.x, o.y, pal);
+    });
+    for (const p of r.starts ?? []) figure(g, "prisoner_front", p.x, p.y, pal);
+    const box = (c, colour) => {
+      g.lineWidth = 2 / zoom;
+      g.strokeStyle = "#000";
+      g.strokeRect(c.x * 8 - 1 / zoom, c.y * 8 - 1 / zoom, c.w * 8 + 2 / zoom, c.h * 8 + 2 / zoom);
+      g.strokeStyle = colour;
+      g.strokeRect(c.x * 8, c.y * 8, c.w * 8, c.h * 8);
+    };
+    for (const f of faults) if (f.room === r && f.object) box(R.cellsOf(f.object, find), "#ff5a5a");
+    if (startAt()) box({ ...startAt(), w: 1, h: 1 }, "#ffd24a");
+    if (object()) box(R.cellsOf(object(), find), "#ffd24a");
+    for (const o of group()) box(R.cellsOf(o, find), "#ffd24a");
+    if (drag?.band) box(drag.band, "#fff");
+    if (!drag && hover && tool.type !== "select") {
+      const o = draft(hover);
+      if (o) box(tool.type === "start" || tool.type === "point" ? { ...hover, w: 1, h: 1 } : R.cellsOf(o, find), "#7dd3fc");
+    }
+  }
+
+  // ---- map, tools and properties ----
+
+  function renderMap() {
+    $("r-palname").textContent = `Colours: ${app.palettes()[floor].name}`;
+    app.renderPalette($("r-palette"), floor);
+    $("r-floors").replaceChildren(...app.palettes().map((p, i) => {
+      const b = el("button", { textContent: p.name, onclick: () => go(i, mx, my) });
+      b.setAttribute("aria-pressed", i === floor);
+      return b;
+    }));
+    const squares = [];
+    for (let y = 0; y < R.MAP_H; y++) {
+      for (let x = 0; x < R.MAP_W; x++) {
+        const r = R.roomAt(rooms(), floor, x, y);
+        const b = el("button", { className: "square", title: r ? r.name : "Empty: click to choose, then add a room" });
+        b.setAttribute("aria-label", r ? r.name : `Empty square, column ${x + 1}, row ${y + 1}`);
+        b.setAttribute("aria-pressed", x === mx && y === my);
+        if (r) {
+          b.append(image(r));
+          b.draggable = true;
+          b.ondragstart = (e) => e.dataTransfer.setData("text/plain", `room ${floor} ${x} ${y}`);
+          if (faults.some((f) => f.room === r)) b.append(el("span", { className: "badge", textContent: "!" }));
+        }
+        b.onclick = () => go(floor, x, y);
+        b.ondragover = (e) => e.preventDefault();
+        b.ondrop = (e) => {
+          e.preventDefault();
+          const [w, f, fx, fy] = e.dataTransfer.getData("text/plain").split(" ");
+          if (w === "room") moveRoom(+f, +fx, +fy, x, y);
+        };
+        squares.push(b);
+      }
+    }
+    $("r-map").replaceChildren(...squares);
+  }
+  function moveRoom(f, fx, fy, x, y) {
+    settle();
+    edit(() => {
+      const a = R.roomAt(rooms(), f, fx, fy), b = R.roomAt(rooms(), floor, x, y);
+      if (b) Object.assign(b, { floor: f, x: fx, y: fy });
+      Object.assign(a, { floor, x, y });
+      [mx, my] = [x, y];
+      picked = null;
+    });
+  }
+
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function setTool(t) {
+    settle();
+    tool = t;
+    if (t.type !== "select" && t.type !== "point") picked = null;
+    if (t.type !== "select") many = [];
+    renderTools();
+    renderSide();
+    renderCanvas();
+  }
+  function renderTools() {
+    const make = (t, text, art) => {
+      const s = art && find(art);
+      const b = el("button", { className: "item", onclick: () => setTool(t), title: text },
+        el("span", { className: "thumb" }, s ? picture(s.rows, app.fit(s, 36, 30, 2), app.colours(floor)) : ""),
+        el("span", { textContent: text }));
+      b.setAttribute("aria-pressed", same(tool, t));
+      return b;
+    };
+    const things = R.placeable(app.sprites()), groups = [...new Set(things.map((s) => s.group))];
+    $("r-tools").replaceChildren(
+      make({ type: "select" }, "Select and move"),
+      el("h2", { textContent: "Build" }),
+      make({ type: "hwall" }, "Wall across", R.BRICK), make({ type: "vwall" }, "Solid wall", R.CAP),
+      make({ type: "door", state: "open" }, "Door", "door_front_closed"),
+      ...groups.flatMap((n) => [el("h2", { textContent: n }),
+        ...things.filter((s) => s.group === n).map((s) => make({ type: "thing", sprite: s.name }, s.name, s.name))]),
+      el("h2", { textContent: "People" }),
+      ...R.GUARDS.map((k) => make({ type: "guard", kind: k }, k[0].toUpperCase() + k.slice(1), GUARD_ART[k])),
+      make({ type: "start" }, "Prisoner's cell", "prisoner_front"));
+  }
+
+  function field(text, input) { return el("label", { className: "row" }, text, input); }
+  function choice(options, value, set) {
+    const s = el("select", {}, ...options.map(([v, t]) => el("option", { value: v, textContent: t, selected: v === value })));
+    s.onchange = () => edit(() => set(s.value));
+    return s;
+  }
+  function number(value, min, max, set) {
+    const n = el("input", { type: "number", min, max, value });
+    n.onchange = () => edit(() => set(Math.max(min, Math.min(max, Math.round(+n.value || 0)))));
+    return n;
+  }
+
+  function renderSide() {
+    const r = room(), o = object(), box = $("r-props"), kids = [];
+    $("r-room").hidden = !r;
+    if (r) {
+      $("r-name").value = r.name;
+      $("r-walls").checked = r.walls;
+      $("r-bytes").textContent = `${R.roomCost(r, app.sprites())} bytes, ${r.objects.length} objects`;
+    }
+    if (startAt()) {
+      kids.push(el("p", { textContent: `Where prisoner ${allStarts().indexOf(startAt()) + 1} of ${R.PRISONERS} starts` }),
+        el("div", { className: "btns" }, el("button", { textContent: "Delete", onclick: remove })));
+    }
+    $("r-cut").disabled = $("r-copy").disabled = !chosen().length;
+    $("r-paste").disabled = !clip || !r;
+    if (many.length) {
+      kids.push(el("p", { textContent: `${many.length} things. Drag one or use the arrow keys to move them all.` }),
+        el("div", { className: "btns" }, el("button", { textContent: "Delete", onclick: remove })));
+    }
+    if (o) {
+      kids.push(el("p", { textContent: label(o) }));
+      if (o.type === "hwall") kids.push(field("Length", number(o.len, 1, R.COLS - o.x, (v) => { o.len = v; })));
+      if (o.type === "vwall") {
+        kids.push(field("Width", number(o.w ?? 1, 1, R.COLS - o.x, (v) => { o.w = v; })),
+          field("Height", number(o.len, 1, R.ROWS - o.y, (v) => { o.len = v; })));
+      }
+      if (o.type === "door") {
+        kids.push(field("Door", choice([["open", "Open"], ["closed", "Closed"], ["locked", "Locked"]], o.state,
+          (v) => { setState(r, o, v); })));
+        if (R.edgeOf(o)) kids.push(el("p", { className: "muted", textContent: "Leads to the next room. Changing it changes the other side too." }));
+      }
+      if (o.type === "thing") {
+        kids.push(field("Pixels down", number(o.dy, 0, 7, (v) => { o.dy = v; })));
+        if (o.sprite === R.CHEST) {
+          kids.push(field("Holds", choice([["", "Nothing"], ...R.ITEMS.map((n) => [n, n.slice(5)])], o.holds ?? "",
+            (v) => { if (v) o.holds = v; else delete o.holds; })));
+        }
+      }
+      if (o.type === "guard") {
+        kids.push(field("Kind", choice(R.GUARDS.map((k) => [k, k]), o.kind, (v) => { o.kind = v; })));
+        const last = o.path.at(-1), loops = last && last[0] === o.x && last[1] === o.y;
+        kids.push(el("p", { className: "muted", textContent: !last ? "Stands still. Add points to make a patrol."
+          : loops ? `Walks round ${o.path.length} legs.` : "Walks to the last point and back. End on the first point to go round instead." }));
+        const add = el("button", { textContent: "Add points", onclick: () => setTool(tool.type === "point" ? { type: "select" } : { type: "point" }) });
+        add.setAttribute("aria-pressed", tool.type === "point");
+        kids.push(el("div", { className: "btns" }, add,
+          el("button", { textContent: "Remove last point", disabled: !last, onclick: () => edit(() => o.path.pop()) })));
+      }
+      kids.push(el("div", { className: "btns" }, el("button", { textContent: "Delete", onclick: remove })));
+    }
+    if (!kids.length) kids.push(el("p", { className: "muted", textContent: "Nothing. Click a thing, or drag a rectangle round several. Shift-click adds one or takes it away." }));
+    box.replaceChildren(...kids);
+
+    $("r-faults").replaceChildren(...(faults.length ? faults.map((f) => {
+      const line = el("li", {}, el("button", { className: "link", textContent: (f.room ? `${f.room.name}: ` : "") + f.text, onclick: () => {
+        if (!f.room) return;
+        settle();
+        [floor, mx, my] = [f.room.floor, f.room.x, f.room.y];
+        picked = f.room.objects.includes(f.object) ? f.room.objects.indexOf(f.object) : null;
+        many = [];
+        tool = { type: "select" };
+        app.refresh();
+      } }));
+      if (f.fix) line.append(" ", el("button", { textContent: ({ door: "Add it", stairs: "Add them", line: "Move those", state: "Match them" })[f.fix], onclick: () => edit(() => mend(f)) }));
+      return line;
+    }) : [el("li", { className: "muted", textContent: rooms().length ? "No problems found" : "No rooms yet" })]));
+    $("r-fault-count").textContent = faults.length || "";
+  }
+
+  function setState(r, o, state) {
+    const twin = R.edgeOf(o) && R.otherSide(rooms(), r, o);
+    o.state = state;
+    if (twin) twin.state = state;
+  }
+  function mend(f) {
+    if (f.fix === "stairs" || f.fix === "line") {
+      const next = R.roomAt(rooms(), f.room.floor + R.stairsLead(f.object), f.room.x, f.room.y), end = R.otherEnd(f.object);
+      const there = next.objects.find((t) => t.sprite === end.sprite);
+      if (there) Object.assign(there, end);
+      else next.objects.push(end);
+      return;
+    }
+    if (f.fix === "state") return setState(f.room, f.object, f.object.state);
+    R.neighbour(rooms(), f.room, R.edgeOf(f.object)).objects.push(R.mirrored(f.object));
+  }
+
+  function refresh() {
+    faults = R.checkRooms(rooms(), app.sprites(), app.palettes().length);
+    if (picked >= 0 && picked !== null && !object()) picked = null;
+    if (picked < 0 && !startAt()) picked = null;
+    if (group().length !== many.length) many = [];
+    renderMap();
+    renderTools();
+    renderSide();
+    renderCanvas();
+  }
+
+  // ---- placing and moving ----
+
+  function cellAt(e) {
+    const b = canvas.getBoundingClientRect(), px = (e.clientX - b.left) / b.width, py = (e.clientY - b.top) / b.height;
+    const x = Math.floor((px * (R.W + EDGE * 2) - EDGE) / 8), y = Math.floor((py * (R.H + EDGE * 2) - EDGE) / 8);
+    return { x: Math.max(0, Math.min(R.COLS - 1, x)), y: Math.max(0, Math.min(R.ROWS - 1, y)) };
+  }
+
+  /** The wall under a cell, outer walls included, so doors and stairs can snap to it. */
+  function wallAt({ x, y }) {
+    const r = room(), all = r.objects.filter((o) => o.type.endsWith("wall"));
+    if (r.walls) {
+      all.push({ type: "vwall", x: 0, y: 0, len: R.ROWS }, { type: "vwall", x: R.COLS - 1, y: 0, len: R.ROWS },
+        { type: "hwall", x: 0, y: 0, len: R.COLS }, { type: "hwall", x: 0, y: R.ROWS - 1, len: R.COLS });
+    }
+    const hit = (o) => { const c = R.cellsOf(o); return x >= c.x && y >= c.y && x < c.x + c.w && y < c.y + c.h; };
+    return all.find((o) => o.type === "vwall" && hit(o)) ?? all.find(hit);
+  }
+
+  /** What the current tool would place at a cell. */
+  function draft(c) {
+    const t = tool.type;
+    if (t === "hwall") return { type: t, ...c, len: 1 };
+    if (t === "vwall") return { type: t, ...c, len: 1, w: 1 };
+    if (t === "guard") return { type: t, kind: tool.kind, ...c, path: [] };
+    if (t === "start" || t === "point") return c;
+    if (t === "door") {
+      const w = wallAt(c);
+      if (!w) return null;
+      const lo = (v, a, len, n) => Math.max(a, Math.min(a + len - n, v));
+      return w.type === "hwall" ? { type: t, dir: "front", state: tool.state, x: Math.min(lo(c.x, w.x, w.len, 2), R.COLS - 2), y: w.y }
+        : { type: t, dir: "side", state: tool.state, x: c.x, y: Math.max(0, lo(c.y - 1, w.y, w.len, 4)) };
+    }
+    const s = find(tool.sprite);
+    if (!s) return null;
+    const o = { type: "thing", sprite: tool.sprite, ...c, dy: 0 }, w = wallAt(c);
+    if (w?.type === "hwall" && tool.sprite === R.UP) o.y = w.y + 1;
+    if (w?.type === "hwall" && s.h === 8 && c.y === w.y + 1) o.dy = 4; // hang small pictures a little below the cap
+    return inRoom(o);
+  }
+  /** Keep an object's cells on the room. Front doors may run off the bottom: that's a door in the south wall. */
+  function inRoom(o) {
+    const c = R.cellsOf(o, find), offBottom = o.type === "hwall" || (o.type === "door" && o.dir === "front");
+    o.x = Math.max(0, Math.min(R.COLS - c.w, o.x));
+    o.y = Math.max(0, Math.min(R.ROWS - (offBottom ? 1 : c.h), o.y));
+    if (o.sprite === R.UP) { // with its stairwell and a row to step on from
+      o.x = Math.max(1, Math.min(R.COLS - 3, o.x));
+      o.y = Math.max(R.WELL, Math.min(R.ROWS - 5, o.y));
+    }
+    return o;
+  }
+
+  /** Join walls and drop what's hidden or doubled, keeping hold of what was selected. */
+  function tidy() {
+    const r = room(), held = chosen().map((o) => ({ o, text: JSON.stringify(o), c: R.cellsOf(o, find) }));
+    loose = false;
+    if (!r) return;
+    T.tidyRoom(r);
+    const over = ({ o, c }, i) => { // cells in common, the same kind of wall first
+      const p = r.objects[i], q = R.cellsOf(p, find);
+      const n = Math.max(0, Math.min(c.x + c.w, q.x + q.w) - Math.max(c.x, q.x)) * Math.max(0, Math.min(c.y + c.h, q.y + q.h) - Math.max(c.y, q.y));
+      return n && (p.type === o.type ? n + R.COLS * R.ROWS : n);
+    };
+    const now = held.map((h) => {
+      const i = r.objects.indexOf(h.o);
+      if (i >= 0) return i;
+      if (!h.o.type.endsWith("wall")) return r.objects.findIndex((q) => JSON.stringify(q) === h.text);
+      return r.objects.reduce((best, q, k) => (q.type.endsWith("wall") && over(h, k) > (best < 0 ? 0 : over(h, best)) ? k : best), -1);
+    });
+    if (held.length) pick([...new Set(now)].filter((i) => i >= 0));
+  }
+
+  /** Tidy what was left loose. It needs no undo step of its own: undoing goes back to before it was moved. */
+  function settle() {
+    if (!loose) return;
+    const held = () => JSON.stringify(chosen()), was = held();
+    tidy();
+    if (chosen().length && held() !== was) pick([]); // it has joined something, and Delete would take that too
+    app.refresh();
+  }
+
+  function place(o) {
+    room().objects.push(o);
+    picked = room().objects.length - 1;
+    many = [];
+  }
+  function remove() {
+    if (picked === null && !many.length) return;
+    edit(() => {
+      if (many.length) {
+        room().objects = room().objects.filter((_, i) => !many.includes(i));
+        many = [];
+      } else if (picked < 0) room().starts.splice(-1 - picked, 1);
+      else room().objects.splice(picked, 1);
+      picked = null;
+      if (tool.type === "point") tool = { type: "select" };
+    });
+  }
+
+  function hitTest(c) {
+    const r = room(), over = (q) => c.x >= q.x && c.y >= q.y && c.x < q.x + q.w && c.y < q.y + q.h;
+    const n = (r.starts ?? []).findIndex((p) => over({ x: p.x, y: p.y - 2, w: 1, h: 3 }));
+    if (n >= 0) return -1 - n;
+    const order = R.inOrder(r.objects).reverse();
+    const o = order.find((q) => over(q.type === "guard" ? { x: q.x, y: q.y - 2, w: 1, h: 3 } : R.cellsOf(q, find)));
+    return o ? r.objects.indexOf(o) : null;
+  }
+
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  canvas.addEventListener("pointerdown", (e) => {
+    if (drag || e.button !== 0 || !room()) return;
+    document.activeElement?.blur();
+    const c = cellAt(e), r = room();
+    if (!e.shiftKey && !(tool.type === "select" && [...many, picked].includes(hitTest(c)))) settle();
+    if (tool.type === "point") {
+      const o = object();
+      if (!o) return setTool({ type: "select" });
+      if (o.path.length >= 15) return say("A patrol can have 15 points at most", true);
+      const [lx, ly] = o.path.at(-1) ?? [o.x, o.y];
+      const p = Math.abs(c.x - lx) >= Math.abs(c.y - ly) ? [c.x, ly] : [lx, c.y]; // legs run straight
+      return p[0] === lx && p[1] === ly ? undefined : edit(() => o.path.push(p));
+    }
+    canvas.setPointerCapture(e.pointerId);
+    drag = { before: app.snapshot(), c, kind: "" };
+    if (tool.type === "select") {
+      const o = object(), k = o?.type === "guard" ? o.path.findIndex(([x, y]) => x === c.x && y === c.y) : -1;
+      if (k >= 0) Object.assign(drag, { kind: "point", k });
+      else {
+        const hit = hitTest(c);
+        if (e.shiftKey) {
+          const all = new Set(picked >= 0 && picked !== null ? [picked] : many);
+          if (hit >= 0 && hit !== null && !all.delete(hit)) all.add(hit);
+          pick([...all]);
+        } else if (many.includes(hit)) Object.assign(drag, { kind: "group", was: structuredClone(group()) });
+        else {
+          picked = hit;
+          many = [];
+          if (hit === null) drag.kind = "band";
+        }
+        if (picked !== null && !drag.kind && !e.shiftKey) Object.assign(drag, { kind: "move", was: structuredClone(startAt() ?? object()) });
+      }
+    } else if (tool.type === "start") {
+      if (allStarts().length >= R.PRISONERS) say(`All ${R.PRISONERS} prisoners have a place. Drag one to move it`, true);
+      else {
+        (r.starts ??= []).push({ x: c.x, y: Math.max(2, c.y) });
+        picked = -r.starts.length;
+      }
+    } else {
+      const o = draft(c);
+      if (o) {
+        place(o);
+        if (o.type.endsWith("wall")) drag.kind = "wall";
+      } else say("Doors go in a wall: click on one", true);
+    }
+    renderSide();
+    renderCanvas();
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!room()) return;
+    const c = cellAt(e);
+    hover = c;
+    $("r-readout").textContent = `column ${c.x}  row ${c.y}`;
+    if (!drag) return renderCanvas();
+    const o = object(), dx = c.x - drag.c.x, dy = c.y - drag.c.y;
+    if (drag.kind === "wall") {
+      if (o.type === "hwall") Object.assign(o, { x: Math.min(c.x, drag.c.x), len: Math.abs(dx) + 1 });
+      else Object.assign(o, { x: Math.min(c.x, drag.c.x), y: Math.min(c.y, drag.c.y), w: Math.abs(dx) + 1, len: Math.abs(dy) + 1 });
+    }
+    if (drag.kind === "band") drag.band = { x: Math.min(c.x, drag.c.x), y: Math.min(c.y, drag.c.y), w: Math.abs(dx) + 1, h: Math.abs(dy) + 1 };
+    if (drag.kind === "group") shiftAll(group(), drag.was, dx, dy);
+    if (drag.kind === "point") o.path[drag.k] = [c.x, c.y];
+    if (drag.kind === "move") {
+      const w = drag.was;
+      if (picked < 0) Object.assign(startAt(), { x: clamp(w.x + dx, R.COLS - 1), y: Math.max(2, clamp(w.y + dy, R.ROWS - 1)) });
+      else shift(o, w, dx, dy);
+    }
+    renderCanvas();
+  });
+  const clamp = (v, hi) => Math.max(0, Math.min(hi, v));
+  function shift(o, from, dx, dy) {
+    Object.assign(o, inRoom({ ...structuredClone(from), x: from.x + dx, y: from.y + dy }));
+    if (o.type === "guard") o.path = from.path.map(([x, y]) => [clamp(x + o.x - from.x, R.COLS - 1), clamp(y + o.y - from.y, R.ROWS - 1)]);
+  }
+  /** Move several together, no further than all of them can go. */
+  function shiftAll(list, from, dx, dy) {
+    for (const o of from) {
+      const n = inRoom({ ...structuredClone(o), x: o.x + dx, y: o.y + dy });
+      if (Math.abs(n.x - o.x) < Math.abs(dx)) dx = n.x - o.x;
+      if (Math.abs(n.y - o.y) < Math.abs(dy)) dy = n.y - o.y;
+    }
+    list.forEach((o, i) => shift(o, from[i], dx, dy));
+  }
+  /** Select these objects, by index. */
+  function pick(list) {
+    many = list.length > 1 ? list : [];
+    picked = list.length === 1 ? list[0] : null;
+  }
+  function copy() {
+    if (!chosen().length) return;
+    clip = { from: room(), objects: structuredClone(chosen()) };
+    renderSide();
+    say(`Copied ${clip.objects.length === 1 ? "1 thing" : clip.objects.length + " things"}. Paste puts ${clip.objects.length === 1 ? "it" : "them"} in this room or another`);
+  }
+  function cut() { copy(); if (chosen().length) remove(); }
+  function paste() {
+    if (!clip || !room()) return;
+    settle();
+    editLoose(() => {
+      const list = structuredClone(clip.objects), at = room().objects.length;
+      if (clip.from === room()) shiftAll(list, clip.objects, 1, 1); // or it would hide the ones it came from
+      room().objects.push(...list);
+      tool = { type: "select" };
+      pick(list.map((_, i) => at + i));
+    });
+  }
+  const end = () => {
+    if (!drag) return;
+    const { before, band } = drag;
+    drag = null;
+    if (band) {
+      const inside = (q) => q.x >= band.x && q.y >= band.y && q.x + q.w <= band.x + band.w && Math.min(R.ROWS, q.y + q.h) <= band.y + band.h;
+      pick(room().objects.flatMap((o, i) => (inside(R.cellsOf(o, find)) ? [i] : [])));
+    }
+    if (before.json === app.snapshot().json) return refresh(); // app.refresh would wipe a message saying why not
+    tidy();
+    app.record(before);
+    app.refresh();
+  };
+  canvas.addEventListener("pointerup", end);
+  canvas.addEventListener("pointercancel", end);
+  canvas.addEventListener("pointerleave", () => { hover = null; if (!drag && room()) renderCanvas(); });
+
+  // ---- wiring ----
+
+  for (const id of ["r-dark", "r-solid", "r-grid"]) $(id).onchange = renderCanvas;
+  $("r-name").onchange = () => edit(() => { room().name = $("r-name").value.trim().slice(0, R.MAX_NAME) || "Room"; });
+  $("r-walls").onchange = () => edit(() => { room().walls = $("r-walls").checked; });
+  $("r-add").onclick = () => edit(() => {
+    rooms().push({ name: `Room ${rooms().length + 1}`, floor, x: mx, y: my, walls: true, objects: [] });
+  });
+  $("r-copy").onclick = copy;
+  $("r-cut").onclick = cut;
+  $("r-paste").onclick = paste;
+  for (const [id, d] of Object.entries(SIDES)) $(id).onclick = () => step(...d);
+  $("r-delete").onclick = () => {
+    const r = room();
+    edit(() => { rooms().splice(rooms().indexOf(r), 1); picked = null; });
+    say(`Deleted ${r.name}. Undo brings it back`);
+  };
+
+  function key(k, ctrl) {
+    const o = object(), r = room();
+    const nudge = (dx, dy) => () => {
+      if (picked === null && !many.length) return step(dx, dy); // nothing to move, so go next door
+      if (many.length) editLoose(() => shiftAll(group(), structuredClone(group()), dx, dy));
+      else if (o) editLoose(() => shift(o, structuredClone(o), dx, dy));
+      else if (startAt()) edit(() => { const p = startAt(); Object.assign(p, { x: clamp(p.x + dx, R.COLS - 1), y: Math.max(2, clamp(p.y + dy, R.ROWS - 1)) }); });
+    };
+    if (ctrl) return r && { c: copy, x: cut, v: paste, a: () => { tool = { type: "select" }; pick(r.objects.map((_, i) => i)); app.refresh(); } }[k];
+    if (!r && !k.startsWith("arrow")) return null;
+    return { delete: remove, backspace: remove, escape: () => { picked = null; many = []; setTool({ type: "select" }); },
+      s: () => setTool({ type: "select" }),
+      arrowleft: nudge(-1, 0), arrowright: nudge(1, 0), arrowup: nudge(0, -1), arrowdown: nudge(0, 1) }[k];
+  }
+
+  return { refresh, renderCanvas, settle, key, home, busy: () => !!drag, faultCount: () => faults.length,
+    where: () => ({ floor, mx, my, picked }), restore: (w) => { ({ floor, mx, my, picked } = w); many = []; } };
+}
+
+return { create };
+})();
+// ---- main.js ----
+
+const $ = (id) => document.getElementById(id);
+const VIEWS = ["graphics", "rooms", "gameplay"];
+const UPDATES_PER_SECOND = 25; // the game's target rate
+
+let doc, castle;       // graphics.json and rooms.json
+let saved = {};        // both as last saved
+let view = "graphics", roomsUi;
+let cur = "";          // selected sprite's name
+let animIndex = 0;
+let tool = "pencil", colour = 3, floor = 1; // Main: the source art's colours
+let sel = null;        // {x, y, w, h} on the current sprite
+let clip = null;       // copied rows
+let float = null;      // {rows, at, block, base}: the selection as last moved or pasted, and what is beneath it
+let undo = [], redo = [];
+let playing = true, mockup = null;
+
+const sprite = () => doc.sprites.find((s) => s.name === cur);
+const byName = (n) => doc.sprites.find((s) => s.name === n);
+const anim = () => doc.anims[animIndex];
+const el = (t, props = {}, ...kids) => {
+  const e = Object.assign(document.createElement(t), props);
+  e.append(...kids);
+  return e;
+};
+
+// ---- colours and drawing ----
+
+const css = (n) => `rgb(${m.BBC_COLOURS[n].slice(1).join(",")})`;
+function colours(dark = false, f = floor) {
+  const c = doc.palettes[f].colours;
+  return (dark ? m.darkened(c) : c).map(css);
+}
+
+function paint(ctx, rows, x, y, pal, transparent = false) {
+  rows.forEach((r, j) => {
+    for (let i = 0; i < r.length; i++) {
+      if (transparent && r[i] === "0") continue;
+      ctx.fillStyle = pal[r[i]];
+      ctx.fillRect(x + i, y + j, 1, 1);
+    }
+  });
+}
+
+function picture(rows, scale, pal = colours()) {
+  const c = el("canvas", { width: rows[0].length, height: rows.length });
+  c.style.width = rows[0].length * scale + "px";
+  paint(c.getContext("2d"), rows, 0, 0, pal);
+  return c;
+}
+
+const fit = (s, w, h, max) => Math.max(0.5, Math.min(max, Math.floor(Math.min(w / s.w, h / s.h))));
+
+// ---- history ----
+
+const state = () => JSON.stringify({ sprites: doc.sprites, anims: doc.anims, palettes: doc.palettes, prisoners: castle.prisoners, rooms: castle.rooms });
+const snapshot = () => ({ json: state(), cur, animIndex, view, where: roomsUi.where() });
+const texts = () => ({ graphics: JSON.stringify(doc), rooms: JSON.stringify(castle) });
+
+function record(before) {
+  if (before.json === state()) return;
+  undo.push(before);
+  if (undo.length > 200) undo.shift();
+  redo = [];
+}
+
+function edit(fn) {
+  const before = snapshot();
+  fn();
+  record(before);
+  refresh();
+}
+
+function travel(from, to) {
+  if (!from.length || drag || roomsUi.busy()) return;
+  to.push(snapshot());
+  const s = from.pop();
+  const { rooms, prisoners, ...graphics } = JSON.parse(s.json);
+  Object.assign(doc, graphics);
+  castle.prisoners = prisoners;
+  castle.rooms = rooms;
+  view = s.view;
+  roomsUi.restore(s.where);
+  cur = s.cur;
+  animIndex = s.animIndex;
+  sel = null;
+  refresh();
+}
+
+// ---- status and saving ----
+
+let statusTimer;
+function say(text, bad = false) {
+  clearTimeout(statusTimer);
+  $("status").textContent = text;
+  $("status").classList.toggle("bad", bad);
+  if (text) statusTimer = setTimeout(showDirty, bad ? 8000 : 4000);
+}
+const dirty = () => { const t = texts(); return t.graphics !== saved.graphics || t.rooms !== saved.rooms; };
+function showDirty() {
+  clearTimeout(statusTimer);
+  $("status").classList.remove("bad");
+  $("status").textContent = dirty() ? "Unsaved changes" : "All changes saved";
+}
+
+/** Start editing a document just read from disk. */
+function adopt({ graphics: d, rooms }) {
+  rooms ??= { format: "castle-rooms", version: 1, budget: 1700, prisoners: null, rooms: [] };
+  rooms.prisoners ??= [...R.NAMES];
+  R.upgrade(rooms);
+  const bad = [...m.problems(d), ...R.badRooms(rooms)];
+  if (bad.length) throw new Error(bad.slice(0, 3).join("; "));
+  doc = d;
+  castle = rooms;
+  saved = texts();
+  undo = [];
+  redo = [];
+  sel = null;
+  cur = byName(cur) ? cur : doc.sprites[0].name;
+  animIndex = Math.min(animIndex, Math.max(0, doc.anims.length - 1));
+  roomsUi.home();
+}
+
+let saving = false;
+async function save(force = false) {
+  if (saving || drag || roomsUi.busy()) return;
+  roomsUi.settle();
+  const bad = [...m.problems(doc), ...R.badRooms(castle)];
+  if (bad.length) return say(`Not saved. ${bad[0]}`, true);
+  saving = true;
+  try {
+    const now = texts(), docs = {};
+    if (now.graphics !== saved.graphics) docs.graphics = JSON.parse(now.graphics);
+    if (now.rooms !== saved.rooms) docs.rooms = JSON.parse(now.rooms);
+    if (!(await io.saveDocs(docs, force))) return $("dlg-conflict").showModal();
+    saved = now;
+    say("Saved");
+  } catch (e) {
+    say(`Not saved: ${e.message}`, true);
+  } finally {
+    saving = false;
+  }
+}
+
+// ---- panels ----
+
+function refresh() {
+  document.body.dataset.view = view;
+  for (const v of VIEWS) $("view-" + v).setAttribute("aria-pressed", v === view);
+  if (view === "graphics") {
+    renderList();
+    renderCanvas();
+    renderSide();
+    renderAnim();
+  }
+  if (view === "gameplay") renderNames();
+  roomsUi.refresh();
+  renderBudget();
+  $("undo").disabled = !undo.length;
+  $("redo").disabled = !redo.length;
+  showDirty();
+}
+
+// In the game's order, which is what gives each his talent (see src/castle.asm)
+const TALENTS = ["Picks locks without a key, and opens chests faster", "Officers must get closer to see through his disguise",
+  "Digs twice as fast, and is heard less", "Needs one glider part fewer", "Runs silently, and dogs don't bark at him"];
+/** The Gameplay view: what the prisoners and floors are called. */
+function renderNames() {
+  const named = (art, name, set, note) => {
+    const box = el("input", { value: name, maxLength: m.MAX_SHORT, spellcheck: false, autocomplete: "off" });
+    box.setAttribute("aria-label", note);
+    box.onchange = () => {
+      const v = box.value.trim();
+      if (m.isShort(v)) return edit(() => set(v));
+      box.value = name;
+      say(`A name needs 1 to ${m.MAX_SHORT} plain letters`, true);
+    };
+    return el("label", { className: "named" }, art, box, el("span", { className: "muted", textContent: note }));
+  };
+  const figure = byName("prisoner_front");
+  $("n-prisoners").replaceChildren(...castle.prisoners.map((n, i) =>
+    named(el("span", {}, figure ? picture(figure.rows, 2) : ""), n, (v) => { castle.prisoners[i] = v; }, TALENTS[i])));
+  $("n-floors").replaceChildren(...doc.palettes.map((p, i) => {
+    const blobs = [3, 1, 2].map((k) => { const b = el("span", { className: "blob" }); b.style.background = css(p.colours[k]); return b; });
+    return named(el("span", {}, ...blobs), p.name, (v) => { p.name = v; }, ["The lowest floor", "Above that", "Above that", "The top"][i] ?? "");
+  }).reverse()); // the top one at the top
+}
+
+function renderBudget() {
+  for (const kind of ["sprite", "tile"]) {
+    const used = m.kindCost(doc.sprites, kind);
+    const max = doc.budgets[kind], box = $("budget-" + kind);
+    box.classList.toggle("over", used > max);
+    box.replaceChildren(`${kind === "sprite" ? "Sprites" : "Tiles"} ${used} / ${max} bytes `,
+      el("meter", { min: 0, max, high: max * 0.97, optimum: 0, value: used }));
+  }
+  const used = castle.rooms.reduce((n, r) => n + R.roomCost(r, doc.sprites), 0), box = $("budget-rooms");
+  box.classList.toggle("over", used > castle.budget);
+  box.replaceChildren(`${castle.rooms.length} rooms ${used} / ${castle.budget} bytes `,
+    el("meter", { min: 0, max: castle.budget, high: castle.budget * 0.97, optimum: 0, value: used }));
+}
+
+let listCur = "";
+const folded = new Set(); // groups of sprites shut up in the list
+function renderList() {
+  const nav = $("list"), groups = [...new Set(doc.sprites.map((s) => s.group))];
+  const top = nav.scrollTop;
+  if (listCur !== cur) folded.delete(sprite().group); // chosen from somewhere else
+  nav.replaceChildren(...groups.flatMap((g) => {
+    const items = doc.sprites.filter((s) => s.group === g);
+    const total = items.filter((s) => s.inGame).reduce((n, s) => n + m.storedCost(s), 0);
+    const shut = folded.has(g);
+    const fold = el("button", { className: "fold", title: shut ? "Show these sprites" : "Hide these sprites" }, el("i", { textContent: shut ? "▸" : "▾" }), g);
+    fold.setAttribute("aria-expanded", !shut);
+    fold.dataset.group = g;
+    fold.onclick = () => {
+      if (!folded.delete(g)) folded.add(g);
+      renderList();
+      [...nav.querySelectorAll(".fold")].find((b) => b.dataset.group === g).focus();
+    };
+    return [el("h2", {}, fold, el("span", { textContent: `${total} bytes` })), ...(shut ? [] : items).map((s) => {
+      const b = el("button", { className: "item" + (s.inGame ? "" : " out"), title: s.name },
+        el("span", { className: "thumb" }, picture(s.rows, fit(s, 36, 30, 2))), el("span", { textContent: s.name }));
+      b.setAttribute("aria-pressed", s.name === cur);
+      b.onclick = () => select(s.name);
+      return b;
+    })];
+  }));
+  nav.scrollTop = top;
+  if (listCur !== cur) nav.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
+  listCur = cur;
+  $("groups").replaceChildren(...groups.map((g) => el("option", { value: g })));
+}
+
+function select(name) {
+  cur = name;
+  sel = null;
+  refresh();
+}
+
+/** The colours of floor F, in BOX: a row of the Beeb's eight, dark to bright, for each. Both views have them. */
+function renderPalette(box, f) {
+  const c = doc.palettes[f].colours, order = m.BBC_COLOURS.map((_, n) => n).sort((a, b) => m.BRIGHTNESS[a] - m.BRIGHTNESS[b]);
+  box.replaceChildren(...[["Light", 3], ["Solid", 1], ["Shadow", 2]].map(([name, i]) => {
+    const set = (n) => {
+      edit(() => { c[i] = n; });
+      box.querySelector(`[data-pick="${i} ${n}"]`).focus();
+    };
+    return el("div", { className: "colours" }, el("span", {}, name), ...order.map((n) => {
+      const b = el("button", { className: "chip", title: m.BBC_COLOURS[n][0], onclick: () => set(n) });
+      b.style.background = css(n);
+      b.dataset.pick = `${i} ${n}`;
+      b.setAttribute("aria-label", `${name}: ${m.BBC_COLOURS[n][0]}`);
+      b.setAttribute("aria-pressed", c[i] === n);
+      return b;
+    }));
+  }));
+  const [, solid, shadow, light] = c.map((n) => m.BRIGHTNESS[n]);
+  if (!(shadow < solid && solid < light)) {
+    box.append(el("p", { className: "muted", textContent: "The shading only works when the shadow is the darkest and the light the brightest. "
+      + "From dark to bright: blue, red, magenta, green, cyan, yellow, white." }));
+  }
+}
+
+function renderSide() {
+  const s = sprite();
+  $("floor").replaceChildren(...doc.palettes.map((p, i) => el("option", { value: i, textContent: p.name, selected: i === floor })));
+  const k = fit(s, 100, 80, 3);
+  const looks = [["Lights on", false], ["Lights off", true]];
+  $("looks").replaceChildren(...looks.map(([name, dark]) =>
+    el("figure", {}, el("div", {}, picture(s.rows, k, colours(dark))), el("figcaption", { textContent: name }))));
+  if (s.kind === "tile" && s.w <= 16 && s.h <= 16) {
+    const row = s.rows.map((r) => r.repeat(Math.ceil(32 / s.w)));
+    const rows = Array(Math.ceil(24 / s.h)).fill(row).flat();
+    $("looks").append(el("figure", {}, el("div", {}, picture(rows, 3)), el("figcaption", { textContent: "Repeated" })));
+  }
+  renderPalette($("palette"), floor);
+  $("p-name").value = s.name;
+  $("p-group").value = s.group;
+  $("p-kind").value = s.kind;
+  $("p-w").value = s.w;
+  $("p-h").value = s.h;
+  $("p-game").checked = s.inGame;
+  $("p-solid").checked = !!s.solid;
+  $("p-solid").disabled = s.kind !== "tile";
+  $("p-bytes").textContent = `${m.storedCost(s)} bytes${s.inGame ? "" : ", not counted"}`;
+  $("restore").disabled = !s.source || !mockup;
+  $("del").disabled = doc.sprites.length < 2;
+}
+
+// ---- the big canvas ----
+
+const canvas = $("canvas");
+let drag = null, ghost = "";
+
+function renderTools() {
+  document.querySelectorAll("[data-tool]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tool === tool));
+  const names = doc.palettes[floor].colours.map((c) => m.BBC_COLOURS[c][0]);
+  $("colours").replaceChildren(...colours().map((c, i) => {
+    const b = el("button", { className: "swatch", textContent: i, title: `${names[i]} (${i})` });
+    b.style.background = c;
+    b.setAttribute("aria-label", names[i]);
+    b.setAttribute("aria-pressed", i === colour);
+    b.onclick = () => { colour = i; renderTools(); };
+    return b;
+  }));
+  const s = sprite();
+  if (!byName(ghost)) ghost = "";
+  const groups = [s.group, ...new Set(doc.sprites.map((o) => o.group))].filter((g, i, a) => a.indexOf(g) === i); // this one's first
+  $("ghost").replaceChildren(el("option", { value: "", textContent: "none" }), ...groups.map((g) => el("optgroup", { label: g },
+    ...doc.sprites.filter((o) => o.group === g).map((o) => el("option", { value: o.name, textContent: o.name, selected: o.name === ghost })))));
+  $("paste").disabled = !clip;
+}
+
+const GAP = 4; // pixels between the sprite and its ghost
+let zoom = 1, top = 0; // screen pixels to one of the sprite's, and where its first line is on the canvas
+function renderCanvas() {
+  renderTools();
+  const s = sprite(), g = byName(ghost), stage = $("stage");
+  const w = s.w + (g ? GAP + g.w : 0), h = Math.max(s.h, g?.h ?? 0); // both stand on the same line
+  const z = zoom = Math.max(4, Math.min(28, Math.floor(Math.min((stage.clientWidth - 24) / w, (stage.clientHeight - 12) / h))));
+  top = h - s.h;
+  canvas.width = w * z;
+  canvas.height = h * z;
+  const c = canvas.getContext("2d"), pal = colours();
+  c.save();
+  c.scale(z, z);
+  if (g) paint(c, g.rows, s.w + GAP, h - g.h, pal);
+  c.translate(0, top);
+  paint(c, s.rows, 0, 0, pal);
+  c.restore();
+  c.translate(0, top * z);
+  for (let x = 0; x <= s.w; x++) {
+    c.fillStyle = x % 4 ? "#ffffff1c" : "#ffffff66"; // brighter every byte
+    c.fillRect(Math.min(x * z, s.w * z - 1), 0, 1, s.h * z);
+  }
+  for (let y = 0; y <= s.h; y++) {
+    c.fillStyle = y % 8 ? "#ffffff1c" : "#ffffff66"; // brighter every character row
+    c.fillRect(0, Math.min(y * z, s.h * z - 1), s.w * z, 1);
+  }
+  if (sel) {
+    c.lineWidth = 2;
+    c.strokeStyle = "#000";
+    c.strokeRect(sel.x * z + 1, sel.y * z + 1, sel.w * z - 2, sel.h * z - 2);
+    c.setLineDash([5, 5]);
+    c.strokeStyle = "#fff";
+    c.strokeRect(sel.x * z + 1, sel.y * z + 1, sel.w * z - 2, sel.h * z - 2);
+  }
+}
+
+function pixelAt(e, clamp = false) {
+  const s = sprite(), r = canvas.getBoundingClientRect();
+  let x = Math.floor((e.clientX - r.left) / zoom), y = Math.floor((e.clientY - r.top) / zoom) - top;
+  if (clamp) {
+    x = Math.max(0, Math.min(s.w - 1, x));
+    y = Math.max(0, Math.min(s.h - 1, y));
+  }
+  return [x, y];
+}
+const inside = (x, y) => sel && x >= sel.x && y >= sel.y && x < sel.x + sel.w && y < sel.y + sel.h;
+const without = (rows, q) => m.paste(rows, m.blank(q.w, q.h), q.x, q.y);
+/** The selection picked up, and what's left without it: what it was last put down on, or black. */
+function lift(s) {
+  const { block, base } = float?.rows === s.rows && float.at === sel ? float : { block: m.crop(s.rows, sel.x, sel.y, sel.w, sel.h), base: without(s.rows, sel) };
+  return { from: { ...sel }, block, base };
+}
+
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+canvas.addEventListener("pointerdown", (e) => {
+  if (drag || (e.button !== 0 && e.button !== 2)) return;
+  document.activeElement?.blur();
+  const s = sprite(), g = byName(ghost), [px, py] = pixelAt(e), [x, y] = pixelAt(e, true);
+  const out = px !== x || py !== y; // on the ghost, or beside it
+  if (e.altKey) {
+    const p = out ? g?.rows[py + top - Math.max(s.h, g.h) + g.h]?.[px - s.w - GAP] : s.rows[y][x];
+    if (p !== undefined) colour = +p;
+    return renderTools();
+  }
+  if (out && tool !== "select") return;
+  canvas.setPointerCapture(e.pointerId);
+  const ink = e.button === 2 ? 0 : colour;
+  drag = { before: snapshot(), tool, x, y, lx: x, ly: y, ink, base: s.rows };
+  if (tool === "pencil" || tool === "line") s.rows = m.setPixels(s.rows, [[x, y]], ink);
+  if (tool === "fill") s.rows = m.fill(s.rows, x, y, ink);
+  if (tool === "select") {
+    if (inside(x, y)) {
+      Object.assign(drag, { tool: "move" }, lift(s));
+    } else sel = null;
+  }
+  renderCanvas();
+});
+canvas.addEventListener("pointermove", (e) => {
+  const s = sprite();
+  if (!drag) {
+    const [x, y] = pixelAt(e, true), b = x & ~3;
+    const hex = m.encodeByte(s.rows[y].slice(b, b + 4)).toString(16).toUpperCase().padStart(2, "0");
+    $("readout").textContent = `x ${x}  y ${y}  byte &${hex}   ·   ` + (tool !== "select" ? "right-click draws black, Alt-click picks a colour"
+      : sel ? `${sel.w} × ${sel.h} selected: drag it or use the arrows to move it, Ctrl+C copies, Ctrl+V pastes, Delete clears, Esc lets go` : "drag out a rectangle, or Ctrl+A for all");
+    return;
+  }
+  const [x, y] = pixelAt(e, drag.tool !== "pencil");
+  if (drag.tool === "pencil") s.rows = m.setPixels(s.rows, m.linePoints(drag.lx, drag.ly, x, y), drag.ink);
+  if (drag.tool === "line") s.rows = m.setPixels(drag.base, m.linePoints(drag.x, drag.y, x, y), drag.ink);
+  if (drag.tool === "select" && (sel || x !== drag.x || y !== drag.y)) {
+    sel = { x: Math.min(x, drag.x), y: Math.min(y, drag.y), w: Math.abs(x - drag.x) + 1, h: Math.abs(y - drag.y) + 1 };
+  }
+  if (drag.tool === "move") moveTo(s, drag, x - drag.x, y - drag.y);
+  drag.lx = x;
+  drag.ly = y;
+  renderCanvas();
+});
+function moveTo(s, d, dx, dy) {
+  // The marquee stays on the sprite; keep at least its own size inside.
+  const x = Math.max(0, Math.min(s.w - d.from.w, d.from.x + dx)), y = Math.max(0, Math.min(s.h - d.from.h, d.from.y + dy));
+  sel = { ...d.from, x, y };
+  s.rows = m.paste(d.base, d.block, x, y);
+  float = { rows: s.rows, at: sel, block: d.block, base: d.base };
+}
+const endDrag = () => {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  record(d.before);
+  refresh();
+};
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
+
+/** Apply a same-size change to the selection, or to the whole sprite. */
+function change(fn) {
+  edit(() => {
+    const s = sprite();
+    s.rows = sel ? m.paste(s.rows, fn(m.crop(s.rows, sel.x, sel.y, sel.w, sel.h)), sel.x, sel.y) : fn(s.rows);
+  });
+}
+function arrow(dx, dy) {
+  if (!sel) return change((r) => m.nudge(r, dx, dy));
+  edit(() => {
+    const s = sprite();
+    moveTo(s, lift(s), dx, dy);
+  });
+}
+function copy() {
+  const s = sprite();
+  clip = sel ? m.crop(s.rows, sel.x, sel.y, sel.w, sel.h) : s.rows;
+  renderTools();
+  say(`Copied ${clip[0].length} × ${clip.length} pixels. Paste puts them on this sprite or another`);
+}
+/** Clear the selection, back to what it was put down on if it has just been moved or pasted, or the whole sprite. */
+function erase() {
+  if (!sel) return change((r) => m.blank(r[0].length, r.length));
+  edit(() => { const s = sprite(); s.rows = lift(s).base; });
+}
+function cut() {
+  copy();
+  const text = $("status").textContent;
+  erase();
+  say(text.replace("Copied", "Cut"));
+}
+function selectAll() {
+  tool = "select";
+  sel = { x: 0, y: 0, w: sprite().w, h: sprite().h };
+  renderCanvas();
+}
+function pasteClip() {
+  if (!clip) return;
+  edit(() => {
+    const s = sprite();
+    const w = Math.min(clip[0].length, s.w), h = Math.min(clip.length, s.h);
+    const x = Math.min(sel?.x ?? 0, s.w - w), y = Math.min(sel?.y ?? 0, s.h - h);
+    const base = s.rows, block = m.crop(clip, 0, 0, w, h);
+    s.rows = m.paste(base, block, x, y);
+    sel = { x, y, w, h };
+    float = { rows: s.rows, at: sel, block, base };
+    tool = "select";
+  });
+}
+
+// ---- sprite actions ----
+
+function freeName(base) {
+  base = base.slice(0, 28);
+  let n = base;
+  for (let i = 2; byName(n); i++) n = `${base}_${i}`;
+  return n;
+}
+function insert(s) {
+  edit(() => {
+    const at = doc.sprites.findLastIndex((o) => o.group === s.group);
+    doc.sprites.splice(at < 0 ? doc.sprites.length : at + 1, 0, s);
+    cur = s.name;
+    sel = null;
+  });
+}
+function rename() {
+  const to = $("p-name").value.trim(), from = cur;
+  if (to === from) return;
+  if (!m.NAME_RE.test(to)) {
+    say("Names use a-z, 0-9 and _, start with a letter, and are 32 characters at most", true);
+  } else if (byName(to)) say(`${to} already exists`, true);
+  else {
+    return edit(() => {
+      sprite().name = to;
+      for (const a of doc.anims) for (const f of a.frames) if (f.sprite === from) f.sprite = to;
+      for (const r of castle.rooms) for (const o of r.objects) if (o.sprite === from) o.sprite = to;
+      if (ghost === from) ghost = to;
+      cur = to;
+    });
+  }
+  $("p-name").value = from;
+}
+function setSize() {
+  const w = Math.max(4, Math.min(m.MAX_W, Math.ceil((+$("p-w").value || 4) / 4) * 4));
+  const h = Math.max(1, Math.min(m.MAX_H, Math.round(+$("p-h").value || 1)));
+  edit(() => {
+    const s = sprite();
+    s.rows = m.resize(s.rows, w, h);
+    s.w = w;
+    s.h = h;
+    sel = null;
+  });
+}
+
+// ---- animation ----
+
+function renderAnim() {
+  const a = anim();
+  $("anim").replaceChildren(...doc.anims.map((o, i) => el("option", { value: i, textContent: o.name, selected: i === animIndex })));
+  for (const id of ["a-hold", "a-dx", "a-add", "a-rename", "a-del"]) $(id).disabled = !a;
+  $("a-hold").value = a?.hold ?? "";
+  $("a-dx").value = a?.dx ?? "";
+  $("frames").replaceChildren(...(a?.frames ?? []).map((f, i) => {
+    const s = byName(f.sprite);
+    const btn = (text, label, fn, off = false) => {
+      const b = el("button", { textContent: text, title: label, disabled: off, onclick: () => edit(fn) });
+      b.setAttribute("aria-label", label);
+      return b;
+    };
+    const pic = el("div", {}, picture(f.flip ? m.flipH(s.rows) : s.rows, fit(s, 72, 48, 2)));
+    pic.style.cursor = "pointer";
+    pic.title = `Edit ${f.sprite}`;
+    pic.onclick = () => select(f.sprite);
+    const swapWith = (j) => () => { [a.frames[i], a.frames[j]] = [a.frames[j], a.frames[i]]; };
+    return el("div", { className: "frame" }, pic, el("div", {},
+      btn("‹", "Move earlier", swapWith(i - 1), i === 0), btn("↔", "Mirror this frame", () => { f.flip = !f.flip; }),
+      btn("×", "Remove frame", () => { a.frames.splice(i, 1); }), btn("›", "Move later", swapWith(i + 1), i === a.frames.length - 1)));
+  }));
+}
+
+let updates = 0, lastTime = 0, owed = 0;
+function tick(now) {
+  requestAnimationFrame(tick);
+  if (playing) owed = Math.min(5, owed + ((now - lastTime) * UPDATES_PER_SECOND) / 1000);
+  lastTime = now;
+  updates += Math.floor(owed);
+  owed %= 1;
+  const a = anim(), left = $("a-left").checked;
+  for (const id of ["lane-lit", "lane-dark"]) {
+    const cv = $(id), c = cv.getContext("2d");
+    c.clearRect(0, 0, cv.width, cv.height);
+    if (!a?.frames.length) continue;
+    const f = a.frames[Math.floor(updates / a.hold) % a.frames.length], s = byName(f.sprite);
+    if (!s) continue;
+    const rows = f.flip !== left ? m.flipH(s.rows) : s.rows;
+    const span = cv.width + s.w, walked = (updates * a.dx) % span;
+    const x = !a.dx ? (cv.width - s.w) >> 1 : left ? cv.width - walked : walked - s.w;
+    paint(c, rows, x, cv.height - 4 - s.h, colours(id === "lane-dark"), true);
+  }
+}
+
+function askText(label, value = "") {
+  const d = $("dlg-text");
+  $("t-label").textContent = label;
+  $("t-value").value = value;
+  d.returnValue = "";
+  d.showModal();
+  $("t-value").select();
+  return new Promise((done) => d.addEventListener("close",
+    () => done(d.returnValue === "ok" ? $("t-value").value.trim() : ""), { once: true }));
+}
+
+// ---- PNG import ----
+
+let sheet = null, box = null, boxStart = null;
+
+async function readImage(blob) {
+  const bmp = await createImageBitmap(blob);
+  const c = el("canvas", { width: bmp.width, height: bmp.height });
+  const g = c.getContext("2d");
+  g.drawImage(bmp, 0, 0);
+  return { canvas: c, pixels: g.getImageData(0, 0, c.width, c.height) };
+}
+function renderSheet() {
+  const z = +$("i-zoom").value, c = $("i-canvas"), g = c.getContext("2d");
+  c.width = sheet.canvas.width * z;
+  c.height = sheet.canvas.height * z;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(sheet.canvas, 0, 0, c.width, c.height);
+  if (box) {
+    g.strokeStyle = "#fff";
+    g.strokeRect(box.x * z - 0.5, box.y * z - 0.5, box.w * z + 1, box.h * z + 1);
+  }
+  const ok = box && box.w <= m.MAX_W && box.h <= m.MAX_H;
+  $("i-add").disabled = !ok;
+  $("i-info").textContent = !box ? "Nothing selected"
+    : `${box.w} × ${box.h} at ${box.x}, ${box.y}${ok ? "" : `. Too big: the limit is ${m.MAX_W} × ${m.MAX_H}`}`;
+}
+const sheetAt = (e) => {
+  const c = $("i-canvas"), r = c.getBoundingClientRect(), { width: w, height: h } = sheet.canvas;
+  return [Math.max(0, Math.min(w - 1, Math.floor(((e.clientX - r.left) / r.width) * w))),
+    Math.max(0, Math.min(h - 1, Math.floor(((e.clientY - r.top) / r.height) * h)))];
+};
+$("i-canvas").onpointerdown = (e) => {
+  $("i-canvas").setPointerCapture(e.pointerId);
+  boxStart = sheetAt(e);
+  box = null;
+  renderSheet();
+};
+$("i-canvas").onpointermove = (e) => {
+  if (!boxStart) return;
+  const [x, y] = sheetAt(e), [a, b] = boxStart;
+  box = { x: Math.min(a, x), y: Math.min(b, y), w: Math.abs(x - a) + 1, h: Math.abs(y - b) + 1 };
+  renderSheet();
+};
+$("i-canvas").onpointerup = $("i-canvas").onpointercancel = () => { boxStart = null; };
+$("i-zoom").onchange = renderSheet;
+$("i-file").onchange = async () => {
+  const f = $("i-file").files[0];
+  if (!f) return;
+  try {
+    sheet = await readImage(f);
+    box = null;
+    renderSheet();
+  } catch {
+    $("i-info").textContent = "That file isn't a readable image";
+  }
+};
+$("i-add").onclick = () => {
+  const name = $("i-name").value.trim();
+  if (!m.NAME_RE.test(name)) {
+    $("i-info").textContent = "Names use a-z, 0-9 and _, and start with a letter";
+    return;
+  }
+  const rows = m.cutImage(sheet.pixels, box);
+  const s = { name: freeName(name), kind: "sprite", group: "Imported", w: rows[0].length, h: rows.length, inGame: true };
+  if (sheet === mockup) s.source = { ...box, flip: false };
+  insert({ ...s, rows });
+  $("i-info").textContent = `Added ${s.name}`;
+};
+$("i-close").onclick = () => $("dlg-import").close();
+$("import").onclick = () => {
+  sheet ??= mockup;
+  if (!sheet) return say("castlewolf_beeb.png could not be read", true);
+  $("dlg-import").showModal();
+  renderSheet();
+};
+
+// ---- wiring ----
+
+$("undo").onclick = () => travel(undo, redo);
+$("redo").onclick = () => travel(redo, undo);
+$("save").onclick = () => save();
+document.querySelectorAll("[data-tool]").forEach((b) => { b.onclick = () => setTool(b.dataset.tool); });
+function setTool(t) {
+  tool = t;
+  if (t !== "select") sel = null;
+  renderCanvas();
+}
+$("cut").onclick = cut;
+$("copy").onclick = copy;
+$("paste").onclick = pasteClip;
+$("fliph").onclick = () => change(m.flipH);
+$("flipv").onclick = () => change(m.flipV);
+$("ghost").onchange = () => { ghost = $("ghost").value; renderCanvas(); };
+$("floor").onchange = () => { floor = +$("floor").value; refresh(); };
+$("p-name").onchange = rename;
+$("p-group").onchange = () => edit(() => { sprite().group = $("p-group").value.trim() || "Other"; });
+$("p-kind").onchange = () => edit(() => { sprite().kind = $("p-kind").value; });
+$("p-game").onchange = () => edit(() => { sprite().inGame = $("p-game").checked; });
+$("p-solid").onchange = () => edit(() => {
+  if ($("p-solid").checked) sprite().solid = true;
+  else delete sprite().solid;
+});
+$("p-w").onchange = $("p-h").onchange = setSize;
+$("new").onclick = () => {
+  const { w, h, kind, group } = sprite();
+  insert({ name: freeName("new_sprite"), kind, group, w, h, inGame: true, rows: m.blank(w, h) });
+};
+$("dup").onclick = () => {
+  const s = structuredClone(sprite());
+  delete s.source;
+  insert({ ...s, name: freeName(s.name + "_copy") });
+};
+$("del").onclick = () => {
+  const gone = cur, used = castle.rooms.filter((r) => r.objects.some((o) => o.sprite === gone)).length;
+  edit(() => {
+    for (const r of castle.rooms) r.objects = r.objects.filter((o) => o.sprite !== gone);
+    const i = doc.sprites.findIndex((s) => s.name === gone);
+    doc.sprites.splice(i, 1);
+    for (const a of doc.anims) a.frames = a.frames.filter((f) => f.sprite !== gone);
+    cur = doc.sprites[Math.min(i, doc.sprites.length - 1)].name;
+    sel = null;
+  });
+  say(`Deleted ${gone}${used ? `, and from ${used} room${used > 1 ? "s" : ""}` : ""}. Undo brings it back`);
+};
+$("restore").onclick = () => edit(() => {
+  const s = sprite(), rows = m.cutImage(mockup.pixels, s.source);
+  s.rows = m.resize(rows, s.w, s.h);
+  sel = null;
+});
+
+$("anim").onchange = () => { animIndex = +$("anim").value; updates = 0; renderAnim(); };
+$("a-hold").onchange = () => edit(() => { anim().hold = Math.max(1, Math.min(50, Math.round(+$("a-hold").value || 1))); });
+$("a-dx").onchange = () => edit(() => { anim().dx = Math.max(0, Math.min(8, Math.round(+$("a-dx").value || 0))); });
+$("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; };
+$("a-add").onclick = () => edit(() => { anim().frames.push({ sprite: cur, flip: false }); });
+$("a-new").onclick = async () => {
+  const name = await askText("Animation name");
+  if (!name) return;
+  edit(() => {
+    doc.anims.push({ name, hold: 4, dx: 0, frames: [{ sprite: cur, flip: false }] });
+    animIndex = doc.anims.length - 1;
+  });
+};
+$("a-rename").onclick = async () => {
+  const a = anim(), name = await askText("Animation name", a.name);
+  if (name) edit(() => { a.name = name; });
+};
+$("a-del").onclick = () => {
+  const { name } = anim();
+  edit(() => {
+    doc.anims.splice(animIndex, 1);
+    animIndex = Math.max(0, Math.min(animIndex, doc.anims.length - 1));
+  });
+  say(`Deleted ${name}. Undo brings it back`);
+};
+
+$("c-mine").onclick = () => { $("dlg-conflict").close(); save(true); };
+$("c-theirs").onclick = async () => {
+  $("dlg-conflict").close();
+  try {
+    adopt(await io.reloadDocs());
+    refresh();
+  } catch (e) {
+    say(`Couldn't load it: ${e.message}`, true);
+  }
+};
+$("c-cancel").onclick = () => $("dlg-conflict").close();
+
+document.addEventListener("keydown", (e) => {
+  if (!doc || document.querySelector("dialog[open]")) return;
+  const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && k === "s") {
+    e.preventDefault();
+    document.activeElement?.blur(); // commits a half-typed field first
+    return save();
+  }
+  if (e.target.matches("input, select")) return;
+  const history = ctrl && { z: () => (e.shiftKey ? travel(redo, undo) : travel(undo, redo)), y: () => travel(redo, undo) }[k];
+  const act = history || (view === "gameplay" ? null : view === "rooms" ? roomsUi.key(k, ctrl) : ctrl
+    ? { a: selectAll, c: copy, x: cut, v: pasteClip }[k]
+    : { p: () => setTool("pencil"), l: () => setTool("line"), f: () => setTool("fill"), s: () => setTool("select"),
+        h: () => change(m.flipH), v: () => change(m.flipV),
+        delete: () => sel && erase(), escape: () => { sel = null; renderCanvas(); },
+        arrowleft: () => arrow(-1, 0), arrowright: () => arrow(1, 0), arrowup: () => arrow(0, -1), arrowdown: () => arrow(0, 1),
+        0: () => pick(0), 1: () => pick(1), 2: () => pick(2), 3: () => pick(3) }[k]);
+  if (!act) return;
+  e.preventDefault();
+  if (!drag && !roomsUi.busy()) act();
+});
+function pick(n) { colour = n; renderTools(); }
+
+window.addEventListener("beforeunload", (e) => { if (doc && dirty()) e.preventDefault(); });
+new ResizeObserver(() => doc && view === "graphics" && renderCanvas()).observe($("stage"));
+new ResizeObserver(() => doc && view === "rooms" && roomsUi.renderCanvas()).observe($("r-stage"));
+for (const v of VIEWS) $("view-" + v).onclick = () => { view = v; refresh(); };
+
+roomsUi = roomView.create({
+  el, picture, fit, paint, edit, say, snapshot, record, refresh,
+  sprites: () => doc.sprites, rooms: () => castle.rooms, palettes: () => doc.palettes,
+  colours: (f, dark) => colours(dark, f),
+  renderPalette,
+  rgb: (f, dark) => (dark ? m.darkened(doc.palettes[f].colours) : doc.palettes[f].colours).map((n) => m.BBC_COLOURS[n].slice(1)),
+});
+
+// ---- opening the project folder ----
+
+async function start(dir) {
+  adopt(await io.openProject(dir));
+  mockup = await io.mockupFile().then(readImage).catch(() => null);
+  document.body.classList.remove("closed");
+  refresh();
+  requestAnimationFrame(tick);
+}
+
+const remembered = await io.storedProject();
+function showGate(stored) {
+  $("g-text").textContent = stored
+    ? `The browser needs your permission to read and write the ${stored.name} folder.`
+    : "Choose the Castle folder, the one that contains castlewolf_beeb.png. The editor saves to the assets folder inside it.";
+  $("g-ok").textContent = stored ? `Allow ${stored.name}` : "Open Castle folder…";
+  $("g-other").hidden = !stored;
+  if (!$("dlg-gate").open) $("dlg-gate").showModal();
+}
+async function pass(getDir) {
+  $("g-error").textContent = "";
+  try {
+    const dir = await getDir();
+    if (!dir) return;
+    await start(dir);
+    $("dlg-gate").close();
+  } catch (e) {
+    $("g-error").textContent = e.message;
+  }
+}
+$("g-ok").onclick = () => pass(async () => {
+  if (!remembered) return io.pickProject();
+  if (await io.askPermission(remembered)) return remembered;
+  throw new Error("Permission wasn't given");
+});
+$("g-other").onclick = () => pass(io.pickProject);
+$("dlg-gate").oncancel = (e) => e.preventDefault(); // nothing to show until a folder is open
+
+if (remembered && (await io.isAllowed(remembered))) {
+  await start(remembered).catch((e) => {
+    showGate(remembered);
+    $("g-error").textContent = e.message;
+  });
+} else showGate(remembered);
+</script>
+</body>
+</html>
