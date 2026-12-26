@@ -27,6 +27,26 @@ export const BARREL = "barrel"; // may have food in it
 export const PUSHED = ["chest_closed", "fuse_box", "main_gate", STONES, GLIDER, BARREL]; // used by walking against them
 export const PRISONERS = 5; // and as many places to start
 export const NAMES = ["Thief", "Actor", "Miner", "Pilot", "Mouse"]; // until the file has its own
+/**
+ * How long things take and the like: key, the program's name for it, what it's called here, the usual, least and most, and
+ * how many of the program's units there are to one of these. The program does 25 updates a second, and 8 to each step of a dig.
+ */
+export const TUNING = [
+  ["hearts", "HEARTS", "Hearts to begin with", 3, 1, 3, 1],
+  ["react", "REACT_TIME", "A guard takes to react", 0.5, 0.1, 10, 25],
+  ["aim", "AIM_TIME", "A guard takes to aim", 0.5, 0.1, 10, 25],
+  ["rest", "REST_TIME", "And before he shoots again", 1.4, 0.1, 10, 25],
+  ["sleep", "SLEEP_SECS", "A guard is out cold for", 45, 1, 250, 1],
+  ["alarm", "ALARM_SECS", "The alarm lasts", 30, 1, 250, 1],
+  ["dark", "DARK_SECS", "The lights stay out for", 40, 1, 250, 1],
+  ["mend", "MEND_SECS", "Or, with a guard in the room", 8, 1, 250, 1],
+  ["pick", "PICK_TIME", "The thief takes to pick a lock", 3, 0.2, 10, 25],
+  ["chest", "FUMBLE", "Everyone else takes to open a chest", 3, 0.2, 10, 25],
+  ["dig", "DIG_TIME", "Digging out takes, or half for the miner", 29, 1, 80, 25 / 8],
+];
+export const tuned = (doc, key) => doc.tuning?.[key] ?? TUNING.find((t) => t[0] === key)[3];
+/** What the program calls each, and its value there. */
+export const tuningConstants = (doc) => TUNING.map(([key, name, , , , , per]) => [name, Math.floor(tuned(doc, key) * per + 1e-6)]);
 export const MAX_NAME = 16; // letters in a room's name, which shows in the status line over the prisoner's and floor's
 /** Pickups, in the order the game keeps them. */
 export const ITEMS = ["item_key", "item_papers", "item_pistol", "item_bullets", "item_spade", "item_glider", "item_uniform", "item_food"];
@@ -325,6 +345,10 @@ export function badRooms(doc) {
   if (!Array.isArray(doc?.rooms)) return ["not a rooms file"];
   if (doc.prisoners && doc.prisoners.length !== PRISONERS) out.push(`there must be ${PRISONERS} prisoners`);
   for (const n of doc.prisoners ?? []) if (!m.isShort(n)) out.push(`prisoner ${n}: 1 to ${m.MAX_SHORT} plain letters`);
+  for (const [key, , label, , least, most] of TUNING) {
+    const v = tuned(doc, key);
+    if (typeof v !== "number" || !(v >= least && v <= most)) out.push(`${label}: ${least} to ${most}`);
+  }
   for (const r of doc.rooms) {
     const bad = (t) => out.push(`${r.name}: ${t}`);
     if (!int(r.floor, 0, 3) || !int(r.x, 0, MAP_W - 1) || !int(r.y, 0, MAP_H - 1)) bad("bad place on the map");

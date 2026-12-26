@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 
 export const ROOT = fileURLToPath(new URL("../", import.meta.url));
 export const LOAD = 0x1900, SCREEN = 0x5000, FRAME = 40000; // cycles of a 2 MHz 6502 in a 50 Hz frame
+/** What the OS puts on the stack beyond what's done here: 15 bytes in a call for a sound, and up to 9 more in an interrupt. */
+const OS_STACK = 24;
 export const KEYS = { X: 0xbd, Z: 0x9e, K: 0xb9, O: 0xc9, SHIFT: 0xff, P: 0xc8, ESCAPE: 0x8f };
 
 // Opcode -> [operation, addressing, cycles]; + marks one more cycle across a page
@@ -37,7 +39,11 @@ def("BCC", "90rel2"); def("BCS", "b0rel2"); def("BNE", "d0rel2"); def("BEQ", "f0
 export class Cpu {
   constructor(mem) { Object.assign(this, { mem, a: 0, x: 0, y: 0, sp: 0xff, pc: 0, n: 0, v: 0, z: 0, c: 0, i: 0, cycles: 0 }); }
   flags(v) { this.n = v >> 7; this.z = v === 0 ? 1 : 0; return v; }
-  push(v) { this.mem[0x100 + this.sp] = v; this.sp = (this.sp - 1) & 255; }
+  push(v) {
+    if (0x100 + this.sp < this.lowest) throw new Error(`The stack is too deep, at ${this.pc.toString(16)}`);
+    this.mem[0x100 + this.sp] = v;
+    this.sp = (this.sp - 1) & 255;
+  }
   pull() { this.sp = (this.sp + 1) & 255; return this.mem[0x100 + this.sp]; }
   step() {
     const m = this.mem, at = this.pc, op = OPS[m[at]];
@@ -147,6 +153,7 @@ export class Beeb {
     this.mem = new Uint8Array(0x10000).fill(0xa5); // whatever was there before
     this.mem.set(code, LOAD);
     this.cpu = new Cpu(this.mem);
+    this.cpu.lowest = sym.STACK + OS_STACK; // there is code below STACK
     this.held = new Set();
     this.sounds = [];
     this.chip = []; // what the music tells the sound chip: [frame, byte]

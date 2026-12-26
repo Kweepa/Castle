@@ -58,7 +58,7 @@ const fit = (s, w, h, max) => Math.max(0.5, Math.min(max, Math.floor(Math.min(w 
 
 // ---- history ----
 
-const state = () => JSON.stringify({ sprites: doc.sprites, anims: doc.anims, palettes: doc.palettes, prisoners: castle.prisoners, rooms: castle.rooms });
+const state = () => JSON.stringify({ sprites: doc.sprites, anims: doc.anims, palettes: doc.palettes, prisoners: castle.prisoners, tuning: castle.tuning, rooms: castle.rooms });
 const snapshot = () => ({ json: state(), cur, animIndex, view, where: roomsUi.where() });
 const texts = () => ({ graphics: JSON.stringify(doc), rooms: JSON.stringify(castle) });
 
@@ -80,9 +80,10 @@ function travel(from, to) {
   if (!from.length || drag || roomsUi.busy()) return;
   to.push(snapshot());
   const s = from.pop();
-  const { rooms, prisoners, ...graphics } = JSON.parse(s.json);
+  const { rooms, prisoners, tuning, ...graphics } = JSON.parse(s.json);
   Object.assign(doc, graphics);
   castle.prisoners = prisoners;
+  if (tuning) castle.tuning = tuning; else delete castle.tuning;
   castle.rooms = rooms;
   view = s.view;
   roomsUi.restore(s.where);
@@ -169,7 +170,7 @@ function refresh() {
 // In the game's order, which is what gives each his talent (see src/castle.asm)
 const TALENTS = ["Picks locks without a key, and opens chests faster", "Officers must get closer to see through his disguise",
   "Digs twice as fast, and is heard less", "Needs one glider part fewer", "Runs silently, and dogs don't bark at him"];
-/** The Gameplay view: what the prisoners and floors are called. */
+/** The Gameplay view: what the prisoners and floors are called, and how long things take. */
 function renderNames() {
   const named = (art, name, set, note) => {
     const box = el("input", { value: name, maxLength: m.MAX_SHORT, spellcheck: false, autocomplete: "off" });
@@ -189,6 +190,24 @@ function renderNames() {
     const blobs = [3, 1, 2].map((k) => { const b = el("span", { className: "blob" }); b.style.background = css(p.colours[k]); return b; });
     return named(el("span", {}, ...blobs), p.name, (v) => { p.name = v; }, ["The lowest floor", "Above that", "Above that", "The top"][i] ?? "");
   }).reverse()); // the top one at the top
+  $("n-tuning").replaceChildren(...R.TUNING.map(([key, , label, usual, least, most, per]) => {
+    const now = R.tuned(castle, key), whole = Number.isInteger(per) && per === 1;
+    const box = el("input", { type: "number", min: least, max: most, step: whole ? 1 : 0.1, value: now });
+    box.onchange = () => {
+      const v = Math.round(Number(box.value) * 10) / 10;
+      if (box.value !== "" && v >= least && v <= most && (!whole || Number.isInteger(v))) {
+        return edit(() => {
+          castle.tuning = { ...castle.tuning, [key]: v };
+          if (v === usual) delete castle.tuning[key];
+          if (!Object.keys(castle.tuning).length) delete castle.tuning;
+        });
+      }
+      box.value = now;
+      say(`${label}: ${whole ? "a whole number, " : ""}${least} to ${most}`, true);
+    };
+    return el("label", { className: "tuned" }, el("span", { textContent: label }), box,
+      el("span", { className: "muted", textContent: `${key === "hearts" ? "" : "seconds"}${now === usual ? "" : ` (was ${usual})`}` }));
+  }));
 }
 
 function renderBudget() {

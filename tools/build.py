@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build castle.ssd, a bootable disc for a Model B, from src/ and the editor's files in assets/.
+"""Build castle.ssd, a bootable disc for a Model B, and castle.uef, a tape, from src/ and the files in assets/.
 
     python tools/build.py [--rooms FILE] [--out FOLDER]
 
@@ -17,11 +17,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mkssd import SsdFile, write_ssd  # noqa: E402
+from mkuef import write_uef  # noqa: E402
+from title import write_source  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ACME = os.environ.get("ACME", r"C:\app\acme\acme.exe")
 LOAD = 0x1900
 SCREEN = 0x5000
+BASIC = 0x0E00
 
 
 def run(*cmd: object) -> None:
@@ -44,6 +47,19 @@ def build(out: Path, rooms: Path, graphics: Path = ROOT / "assets" / "graphics.j
     return symbols(out / "castle.sym")
 
 
+def build_title(out: Path, start: int, png: Path = ROOT / "assets" / "title.png") -> dict[str, int]:
+    """Assemble the title picture and loader into out/title.bin and return the symbols. start is where the game does."""
+    out.mkdir(parents=True, exist_ok=True)
+    write_source(png, out / "title.dat")
+    run(ACME, "-f", "plain", f"-DGAME={start}", "-I", out, "-o", out / "title.bin", "--symbollist", out / "title.sym", ROOT / "src" / "title.asm")
+    return symbols(out / "title.sym")
+
+
+def basic(*lines: bytes) -> bytes:
+    """A BASIC program of lines with no keywords in them."""
+    return b"".join(b"\r" + (n * 10).to_bytes(2, "big") + bytes([len(t) + 4]) + t for n, t in enumerate(lines, 1)) + b"\r\xff"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rooms", type=Path, default=ROOT / "assets" / "rooms.json")
@@ -51,12 +67,20 @@ def main() -> int:
     a = ap.parse_args()
     sym = build(a.out.resolve(), a.rooms.resolve())
     code = (a.out / "castle.bin").read_bytes()
-    ssd = a.out / "castle.ssd"
-    write_ssd(ssd, [SsdFile("!BOOT", b"*RUN CASTLE\r"), SsdFile("CASTLE", code, LOAD, sym["init"])], title="CASTLE", boot_opt=3)
-    low = sum(sym[f"low{n}_end"] - sym[f"LOW{n}"] for n in ("", 2, 3, 4))
+    pic = build_title(a.out.resolve(), sym["init"])
+    if LOAD + len(code) > pic["PICTURE"]:
+        sys.exit("The game would load over the title picture")
+    files = [SsdFile("TITLE", (a.out / "title.bin").read_bytes(), LOAD, pic["start"]), SsdFile("GAME", code, LOAD, sym["init"])]
+    ssd, uef = a.out / "castle.ssd", a.out / "castle.uef"
+    write_ssd(ssd, [SsdFile("!BOOT", b"*RUN TITLE\r"), *files], title="CASTLE", boot_opt=3)
+    # From tape, CHAIN"" runs the first file, which runs the next
+    secs = write_uef(uef, [SsdFile("CASTLE", basic(b"*RUN TITLE"), BASIC, 0x8023), *files])
+    low = sum(sym[f"low{n}_end"] - sym[f"LOW{n}"] for n in ("", 2, 3, 4, 5))
     print(f"code {sym['code_end'] - LOAD + low}, graphics {sym['data_rooms'] - sym['code_end']}, "
-          f"rooms {sym['data_end'] - sym['data_rooms']} bytes; {SCREEN - sym['low_code']} free below the screen, {LOAD - sym['low_end']}, {0xd00 - sym['low2_end']}, {0x3e0 - sym['low4_end']} and {0xd9f - sym["low3_end"]} in the low code")
+          f"rooms {sym['data_end'] - sym['data_rooms']} bytes; {SCREEN - sym['low_code']} free below the screen, {LOAD - sym['low_end']}, {0xd00 - sym['low2_end']}, {0x3e0 - sym['low4_end']}, {0xd9f - sym["low3_end"]} and {sym['STACK'] - sym['low5_end']} in the low code")
+    print(f"title {len(files[0].data)} bytes; {pic['PICTURE'] - LOAD - len(code)} between the game and the picture as it loads")
     print(f"Wrote {ssd}")
+    print(f"Wrote {uef}, {secs / 60:.1f} minutes of tape")
     return 0
 
 

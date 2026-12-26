@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Boot build/castle.ssd in BeebEm as a Model B.
+"""Boot build/castle.ssd in BeebEm as a Model B, or load a tape, which takes 4 minutes as it did then.
 
-    python tools/run_beeb.py [disc.ssd]
+    python tools/run_beeb.py [disc.ssd or tape.uef]
 
 Uses a private copy of BeebEm's data folder, as da8m does, so your own BeebEm settings aren't touched.
 Set BEEBEM if BeebEm isn't at C:\\app\\BeebEm\\BeebEm.exe.
@@ -38,7 +38,9 @@ def data_dir(prefs: dict[str, str]) -> Path:
 def launch(ssd: Path, extra: dict[str, str] | None = None) -> subprocess.Popen:
     data = str(data_dir({**PREFS, **(extra or {})}))
     # BeebEm 4.23 skips the token after "-CustomData <dir>", so the folder is given twice
-    return subprocess.Popen([str(BEEBEM), "-CustomData", data, data, str(ssd)], cwd=str(BEEBEM.parent))
+    # For a tape, type *TAPE and CHAIN"": \s and \S are SHIFT down and up
+    typed = ["-KbdCmd", r"OSCLI\s2\STAPE\s2\S\nCH.\s22\S\n"] if ssd.suffix.lower() == ".uef" else []
+    return subprocess.Popen([str(BEEBEM), "-CustomData", data, data, *typed, str(ssd)], cwd=str(BEEBEM.parent))
 
 
 def main() -> int:

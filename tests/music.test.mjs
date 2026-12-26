@@ -98,10 +98,18 @@ test("going into rooms and playing the game leave the tune alone", () => {
 test("the effects keep to the other channels, and the music takes little of each frame", () => {
   const b = play(1, 2000);
   assert.ok(b.longest < FRAME / 25, `${b.longest} cycles`);
-  for (let i = 0; i < 10; i++) {
+  const effects = Object.keys(b.sym).filter((k) => /^S_[A-Z]+$/.test(k));
+  assert.equal(effects.length, 11);
+  for (const name of effects) {
     b.sounds = [];
-    b.call("sfx", { a: i });
-    assert.ok((b.sounds[0][0] & 15) < 2, `effect ${i}`);
+    b.call("sfx", { a: b.sym[name] });
+    assert.ok(b.sounds.length > 0 && b.sounds.length <= 5, `${name} fits the OS's buffer`);
+    b.sounds.forEach(([channel, , loud, , pitch, , length], i) => {
+      assert.equal(channel & 0xee, 0, name);
+      assert.equal(channel & 1, b.sounds[0][0] & 1, `${name} is all on one channel`);
+      assert.equal(channel >> 4, i ? 0 : 1, `${name}: only its start interrupts`);
+      assert.ok(loud >= 0xf1 && (channel & 1 || pitch < 8) && length > 0, name);
+    });
   }
 });
 

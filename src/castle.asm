@@ -38,6 +38,8 @@ CORNERS = 16
 LOW    = $1500		; and up to $18ff, more code moved there by init
 
 FIG_H  = 24
+LOW5   = FIGURE + FIG_H * 2	; and up to STACK, some small routines
+STACK  = $01b0		; the lowest the stack may go: 80 bytes, of which the OS may want 36
 FEET   = 20		; feet are the bottom 4 lines of the figure
 MAX_X  = 248
 MAX_Y  = (ROWS - 3) * 8
@@ -47,7 +49,6 @@ BLUE   = $f0
 YELLOW = $ff
 PRISONERS = 5
 LIST_ROW = 4		; the first prisoner on the selection screen, then every 4 rows
-HEARTS = 3
 
 THIEF = 0
 ACTOR  = 1
@@ -64,14 +65,7 @@ RETURN = 4		; back along the trail
 HELD   = 5
 AIM    = 6
 
-; What he takes longer over: updates, 25 a second
-PICK_TIME = 75
-FUMBLE = 75		; everyone but the thief with a chest
-SLEEP_SECS = 45
-ALARM_SECS = 30
-DARK_SECS = 40		; until somebody mends the fuse
-MEND_SECS = 8		; until a guard who's in the room goes to
-DIG_TIME = 90		; in eighths of a second or so, half that for the miner
+; How long things take is set in the editor, under Gameplay: see TUNING in editor/js/rooms.js
 PARTS_NEEDED = 3	; for the glider, or 2 for the pilot
 
 ; Where a guard is on his patrol when the prisoner walks in: see station. In strides of a cell, which take 16 updates
@@ -490,38 +484,6 @@ unlight:
 
 !zone unpacking
 ; ---- finding a room and unpacking it ----
-
-; Find room X among the packed ones, at ptr. A = its first byte, and Z is set if there's no such room.
-; t2 = the number of guards in the rooms before it
-find_room:
-	lda #<packed_rooms
-	sta ptr
-	lda #>packed_rooms
-	sta ptr + 1
-	ldy #0
-	sty t2
--	lda (ptr),y
-	dex
-	bmi +
-	pha
-	and #63
-	sec
-	adc ptr
-	sta ptr
-	bcc ++
-	inc ptr + 1
-++	pla
-	asl
-	rol
-	rol
-	and #3
-	clc
-	adc t2
-	sta t2
-	bne -
-	beq -
-+	tay
-	rts
 
 ; Unpack this square's room into ROOM, with what has been opened or taken. packRoom in editor/js/rooms.js
 ; explains the bits, and encodeRoom what they become
@@ -2011,8 +1973,7 @@ cosh:
 	clc
 	beq +
 	stx victim
-	lda #S_THUMP
-	jsr sfx
+	jsr thump
 	ldx victim
 	jsr strip
 	sec
@@ -2199,13 +2160,7 @@ take:
 	clc
 	adc .amount,x
 	jsr nine
-	sta kit,x
-	cpx #2
-	bne .got
-	lda shots		; a pistol comes loaded
-	adc #5
-	jsr nine
-	sta shots
+	sta kit,x		; a pistol comes empty
 .got	inc kit_dirty
 	lda t3
 	clc
@@ -2422,7 +2377,7 @@ touching:
 	lda papers
 	beq +
 	lda #T_GATE
-	jmp ending
+	jmp escaped
 +	lda #T_PAPERS
 	jsr say
 	jmp raise_alarm
@@ -2499,8 +2454,7 @@ touching:
 	lda tick
 	and #7
 	bne .dug
-	lda #S_THUMP
-	jsr sfx
+	jsr thump
 	inc dug
 	lda #112		; how far off it's heard
 	ldx who
@@ -2513,7 +2467,7 @@ touching:
 	cmp #DIG_TIME
 	bcc .dug
 	lda #T_TUNNEL
-.out	jmp ending
+.out	jmp escaped
 .dug	rts
 
 ; Open the door at ptr
@@ -2643,7 +2597,7 @@ chase:
 	jsr face_prisoner
 	lda #AIM
 	sta g_state,x
-	lda #12
+	lda #AIM_TIME
 	sta g_time,x
 	rts
 .blind	lda s_kind,x
@@ -2765,8 +2719,7 @@ held:
 	lda ady
 	cmp #11
 	bcs +
-	lda #S_THUMP
-	jsr sfx
+	jsr thump
 	ldx cur
 	jmp strip
 +	dec g_time,x
@@ -2789,7 +2742,7 @@ aim:
 	sta s_pose,x
 	dec g_time,x
 	bne .on3
-	lda #35
+	lda #REST_TIME
 	sta g_cool,x
 	lda #CHASE
 	sta g_state,x
@@ -2801,7 +2754,7 @@ alert:
 	jsr set_out
 	lda #NOTICE
 	sta g_state,x
-	lda #12
+	lda #REACT_TIME
 	sta g_time,x
 	jsr target_prisoner
 	lda g_why,x
@@ -2845,95 +2798,6 @@ push_corner:
 +	rts
 ++	lda #$ff
 	sta g_trail,x
-	rts
-trail_at:
-	lda #0
-	sta pic
-	txa
-	clc
-	adc #>PICS
-	sta pic + 1
-	lda g_trail,x
-	asl
-	adc #TRAIL
-	tay
-	rts
-
-; Carry set if guard X has seen the prisoner and is after him
-engaged:
-	lda g_state,x
-	beq .no
-	cmp #AIM
-	beq .yes
-	cmp #SEARCH
-	bcs .no
-	lda g_why,x
-	bne .no
-.yes	sec
-	rts
-.no	clc
-	rts
-
-; adx, ady, sdx, sdy: from guard X to the prisoner
-near:
-	ldy #0
-	lda px
-	sec
-	sbc s_x,x
-	bcs +
-	eor #$ff
-	adc #1
-	ldy #$80
-+	sta adx
-	sty sdx
-	ldy #0
-	lda py
-	sec
-	sbc s_y,x
-	bcs +
-	eor #$ff
-	adc #1
-	ldy #$80
-+	sta ady
-	sty sdy
-	rts
-
-; A = the longer
-distance:
-	lda adx
-	cmp ady
-	bcs +
-	lda ady
-+	rts
-
-; Carry set if guard X could hit the prisoner by firing straight. Call near first
-in_line:
-	lda ady
-	cmp #7
-	bcc +
-	lda adx
-	cmp #6
-	bcc +
-	clc
-	rts
-+	sec
-	rts
-
-face_prisoner:
-	jsr near
-	lda adx
-	cmp ady
-	bcc +
-	lda sdx
-	sta s_left,x
-	lda #2
-	sta s_face,x
-	rts
-+	lda sdy
-	asl
-	lda #0
-	rol
-	sta s_face,x
 	rts
 
 ; Can guard X see him, and would he care?
@@ -3488,8 +3352,7 @@ bullets:
 +
 	jsr lay_down
 	jsr settle
-	lda #S_THUMP
-	jsr sfx
+	jsr thump
 	jmp .done
 ; Carry set if bullet X is on figure Y
 .hits	lda b_x,x
@@ -3512,8 +3375,7 @@ bullets:
 	rts
 
 hurt:
-	lda #S_THUMP
-	jsr sfx
+	jsr thump
 	inc kit_dirty
 	dec health
 	bne +
@@ -4188,6 +4050,43 @@ m_channel:	!byte $80, $a0
 code_end:
 !source "data.asm"
 
+; What each sound is made of. Channel (+ $10 to interrupt, without which it follows the one before), - loudness, pitch, length
+; in twentieths of a second. Channels 0 and 1 only: 2 and 3 are the music's. No more than 5 to a sound, or the OS waits
+sounds:
+S_SHOT = * - sounds
+	!byte $10, <-15, 6, 2
+	!byte $00, <-9, 6, 3
+S_TAKE = * - sounds
+	!byte $11, <-10, 130, 1
+	!byte $01, <-10, 150, 2
+S_DOOR = * - sounds
+	!byte $10, <-8, 2, 1
+	!byte $00, <-10, 6, 2
+S_HALT = * - sounds
+	!byte $11, <-13, 200, 2
+	!byte $01, <-13, 184, 3
+S_THUMP = * - sounds
+	!byte $10, <-13, 5, 2
+S_CAUGHT = * - sounds
+	!byte $11, <-13, 60, 4
+	!byte $01, <-13, 40, 4
+	!byte $01, <-13, 20, 10
+S_ALARM = * - sounds
+	!byte $11, <-9, 180, 4
+	!byte $01, <-9, 152, 4
+S_TICK = * - sounds
+	!byte $11, <-6, 90, 1
+S_CLICK = * - sounds
+	!byte $11, <-6, 30, 1
+S_BARK = * - sounds
+	!byte $10, <-12, 4, 3
+S_FREE = * - sounds
+	!byte $11, <-12, 101, 3
+	!byte $01, <-12, 117, 3
+	!byte $01, <-12, 129, 3
+	!byte $01, <-12, 149, 10
+	!byte $10		; the end
+
 !if * > SCREEN { !error "The program runs into the screen by ", * - SCREEN, " bytes" }
 ; From here on it may load over the screen: init moves some of it down, and is itself done with before that's used
 low_code:
@@ -4277,6 +4176,12 @@ died:
 	bne ending
 .others	jmp choose
 
+; Out! A = how
+escaped:
+	pha
+	lda #S_FREE
+	jsr sfx
+	pla
 ; The game's over: A = the reason
 ending:
 	ldx #$ff
@@ -5077,45 +4982,62 @@ blow_on:
 	sta (dst),y
 	rts
 !zone sound
-; Sound A
+thump:
+	lda #S_THUMP
+; Make sound A, stopping the one before
 sfx:
-	asl
-	asl
 	tax
-	lda sounds,x
-	sta .block
-	lda sounds + 1,x
-	sta .block + 2
-	lda sounds + 2,x
-	sta .block + 4
-	lda sounds + 3,x
-	sta .block + 6
+.next	ldy #0
+-	lda sounds,x
+	sta .block,y
+	inx
+	iny
+	iny
+	cpy #8
+	bne -
+	stx .on + 1
 	lda #7
 	ldx #<.block
 	ldy #>.block
-	jmp OSWORD
+	jsr OSWORD
+.on	ldx #0
+	lda sounds,x
+	and #$10
+	beq .next		; this one follows it
+	rts
 .block	!word $10, $fff1, 0, 0
-S_SHOT = 0
-S_TAKE = 1
-S_DOOR = 2
-S_HALT = 3
-S_THUMP = 4
-S_CAUGHT = 5
-S_ALARM = 6
-S_TICK = 7
-S_CLICK = 8
-S_BARK = 9
-; channel (+ $10 to interrupt), - loudness, pitch, length. 0 and 1 only: 2 and 3 are the music's
-sounds:	!byte $10, <-15, 6, 4
-	!byte $11, <-10, 150, 2
-	!byte $10, <-8, 2, 2
-	!byte $11, <-13, 200, 4
-	!byte $10, <-13, 5, 2
-	!byte $11, <-13, 20, 14
-	!byte $11, <-9, 180, 6
-	!byte $11, <-6, 90, 1
-	!byte $11, <-6, 30, 1
-	!byte $10, <-12, 4, 3
+
+; Find room X among the packed ones, at ptr. A = its first byte, and Z is set if there's no such room.
+; t2 = the number of guards in the rooms before it
+find_room:
+	lda #<packed_rooms
+	sta ptr
+	lda #>packed_rooms
+	sta ptr + 1
+	ldy #0
+	sty t2
+-	lda (ptr),y
+	dex
+	bmi +
+	pha
+	and #63
+	sec
+	adc ptr
+	sta ptr
+	bcc ++
+	inc ptr + 1
+++	pla
+	asl
+	rol
+	rol
+	and #3
+	clc
+	adc t2
+	sta t2
+	bne -
+	beq -
++	tay
+	rts
 
 !zone setup
 ; ---- setting up ----
@@ -5320,6 +5242,105 @@ m_play:	clc
 low4_end:
 }
 !if low4_end > $03e0 { !error "Too much in the fourth low code by ", low4_end - $03e0, " bytes" }
+
+; Under the stack. The tests see that it never gets near
+low5_code:
+!pseudopc LOW5 {
+!zone small
+; Where guard X's trail goes on: pic, and Y along it
+trail_at:
+	lda #0
+	sta pic
+	txa
+	clc
+	adc #>PICS
+	sta pic + 1
+	lda g_trail,x
+	asl
+	adc #TRAIL
+	tay
+	rts
+
+; Carry set if guard X has seen the prisoner and is after him
+engaged:
+	lda g_state,x
+	beq .no
+	cmp #AIM
+	beq .yes
+	cmp #SEARCH
+	bcs .no
+	lda g_why,x
+	bne .no
+.yes	sec
+	rts
+.no	clc
+	rts
+
+; adx, ady, sdx, sdy: from guard X to the prisoner
+near:
+	ldy #0
+	lda px
+	sec
+	sbc s_x,x
+	bcs +
+	eor #$ff
+	adc #1
+	ldy #$80
++	sta adx
+	sty sdx
+	ldy #0
+	lda py
+	sec
+	sbc s_y,x
+	bcs +
+	eor #$ff
+	adc #1
+	ldy #$80
++	sta ady
+	sty sdy
+	rts
+
+; A = the longer
+distance:
+	lda adx
+	cmp ady
+	bcs +
+	lda ady
++	rts
+
+; Carry set if guard X could hit the prisoner by firing straight. Call near first
+in_line:
+	lda ady
+	cmp #7
+	bcc +
+	lda adx
+	cmp #6
+	bcc +
+	clc
+	rts
++	sec
+	rts
+
+face_prisoner:
+	jsr near
+	lda adx
+	cmp ady
+	bcc +
+	lda sdx
+	sta s_left,x
+	lda #2
+	sta s_face,x
+	rts
++	lda sdy
+	asl
+	lda #0
+	rol
+	sta s_face,x
+	rts
+
+low5_end:
+}
+!if low5_end > STACK { !error "Too much under the stack by ", low5_end - STACK, " bytes" }
 !zone init
 ; ---- the program starts here ----
 
@@ -5352,6 +5373,11 @@ init:
 	ldx #low4_end - LOW4
 -	lda low4_code - 1,x
 	sta LOW4 - 1,x
+	dex
+	bne -
+	ldx #low5_end - LOW5
+-	lda low5_code - 1,x
+	sta LOW5 - 1,x
 	dex
 	bne -
 	stx floor		; the music goes by this

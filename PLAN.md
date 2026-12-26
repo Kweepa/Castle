@@ -4,19 +4,24 @@ A one-load, flip-screen escape game for a standard 32K BBC Model B, in Mode 1. Y
 explore four floors of a castle, and get out by one of three routes. Part arcade shooter (Cybertron
 Mission), part stealth game (Castle Wolfenstein): about 60% stealth, 40% action. Tense, with dry humour.
 
-Status: **phases 1 to 4 built, with a round of changes to phase 4 awaiting review** (plan approved 24 December 2026).
+Status: **all five phases built, with phase 5 awaiting review** (plan approved 24 December 2026).
 
 Run `run-editor.bat` for the graphics, room and gameplay editor. It bundles `editor/` into one standalone `editor/index.html` and
 opens it from disk; there is no server. The page asks for access to this folder and saves to
 `assets/graphics.json` and `assets/rooms.json`. Each floor's colours can be changed in both views. Edit `page.html`, `styles.css` and `js/`, not the generated `index.html`. 
 
 The names of the prisoners and floors, 5 letters at most, are in the editor's Gameplay view, and each room's in the Rooms view. Every
-other word the game shows is in `assets/text.txt`, to edit by hand.
+other word the game shows is in `assets/text.txt`, to edit by hand. The Gameplay view also has the tuning: how long guards take to
+react, how long the alarm lasts, and so on.
+
+The title picture is `assets/title.png`, 320 x 104 in black and three of the Beeb's colours, to edit in any paint program.
+`python tools/draw_title.py "NAME"` draws one like the first with another name in the big letters, if that file isn't there.
 
 The four tunes are in `assets/music.txt`, one for each floor, with notes on how to write them. `node tools/listen.mjs` writes them
 as WAV files to `build/music`, as the sound chip would play them.
 
-Run `run-beeb.bat` to build `build/castle.ssd` and boot it in BeebEm as a Model B.
+Run `run-beeb.bat` to build `build/castle.ssd` and boot it in BeebEm as a Model B. It also builds `build/castle.uef`, a tape:
+`CHAIN""` loads it in 4 minutes, and `python tools/run_beeb.py build/castle.uef` does so in BeebEm.
 
 Run `node --test tests/*.test.mjs` for all the tests (about half a minute). They run the real program on a simulated 6502
 (`tests/beeb.mjs`): rooms against the editor pixel for pixel, each behaviour of guards, guns, clothes and light, a robot
@@ -62,6 +67,7 @@ never required. The game never says what the talents are: the player finds out. 
 - **Pushing:** walk against a thing to use it: doors, chests, barrels, the fuse box, the main gate, the loose stones, the glider.
 - **Barrels** take as long to search as chests. One in 8 has food, chosen by chance and by the barrel's place. When some is
   eaten the choice is made afresh, so searching the same empty barrel again is no use and nothing has to be remembered.
+- **Pistols** are empty when found. There are three: in the Ice house, the Guardroom and the Armoury, none of them near the cells.
 - **Digging** wants the spade and takes 29 seconds (the Miner 14). It can be done in bits, and by more than one prisoner. Guards
   within 14 cells hear it (5 for the Miner). **The glider** wants 3 parts (2 for the Pilot).
 - **Hold-ups:** aim at a guard who hasn't seen you and his hands go up for 4 seconds. Touch him to take his uniform and
@@ -126,13 +132,12 @@ The castle is a maze. Each floor is a winding tree of rooms with dead ends, and 
 
 | Use | Bytes |
 |---|---|
-| Code | 9136 |
+| Code | 9082 |
 | Graphics, music, text and tables | 4944 |
 | Rooms | 1846 |
-| Free below the screen | 154 |
+| Free below the screen | 268 |
 
-The sprite limit is 1820. The editor's three limits together allow about 255 bytes more, which is more than is free, so near the
-end it's the build that has the last word.
+The sprite limit is 1820. The editor's three limits together allow 252 bytes more, which leaves 16.
 
 **How it's kept small**
 
@@ -148,6 +153,8 @@ end it's the build that has the last word.
 - Code also goes in the operating system's spare pages, &0A00-&0CFF and &1500-&18FF, and in the disc system's
   &0D00-&0D9E, which starts with an RTI in case the drive still interrupts. Set-up code runs once from where the
   screen will be.
+- Page 1 is shared: figures are put together at &0100-&012F, 128 bytes of the guards' small routines are at &0130-&01AF, and the
+  stack has the 80 above. The game takes 36 at most, with the music. Every test fails if it would leave the OS too little.
 - The game remembers what's been opened or taken by its place in the room, 128 at most. The castle uses 119.
 - A door between two rooms is stored once, in the room to its west or north, and counts once. At most 6 in a room's own
   west and north walls together.
@@ -156,7 +163,10 @@ end it's the build that has the last word.
 - Pictures that are the same are stored once.
 
 **Still in reserve.** The furniture could be unpacked by Exomizer while a room is drawn. Tightening the code should also give
-something. A tape or disc loader can show the title screen before the game loads, at no cost to the game.
+something.
+
+**The loader** (`src/title.asm`) is the same on disc and tape. It unpacks the picture into the bottom of a Mode 1 screen 15 rows high,
+above everything the game loads over, and moves its last part to page &0C to load the game and wait for P. It costs the game nothing.
 
 If memory runs out, cut the dogs first, then some rooms.
 
@@ -199,7 +209,7 @@ screen plays the Vault's. All four are original.
 
 - The music has sound channels 2 and 3. Channel 1 is kept for the effects, and so is 0, the noise.
 - It's played from the OS's interrupt at the start of each frame, straight to the sound chip, so it stays steady however busy the game is.
-  The effects still go through the OS.
+  The effects still go through the OS. Each is up to 5 notes, which the OS plays one after the other.
 - A note takes a byte, and passages that come back are stored once (`tools/music.mjs`): 553 notes take 438 bytes, tables and all.
   The player takes 352, 96 of them in the cassette system's workspace, &0380-&03DF. Its variables are in sound buffers 2 and 3.
 - The lowest note the chip can play is B2.
@@ -246,7 +256,9 @@ Each phase ends with something to try before the next one starts.
    aim for. The point to change the design if it isn't working.
 4. **Full castle.** All floors, items and escape routes, the Miner and Pilot, and a check that each route
    can be completed. Built, with dogs.
-5. **Finish.** Title screen, sound, tuning, disc and tape versions. The music is done.
+5. **Finish.** Title screen, sound, tuning, disc and tape versions. Built. Measured with a prisoner who walks blindly across each
+   guarded room: he gets through about 90% of the time on the lower two floors and 98% on the upper two, so the castle gets easier
+   on the way up. Quicker guards make it all harder but don't change that: it's the patrols.
 
 Tools: ACME, `mkssd.py` (from `da8m`), BeebEm in Model B mode, and `py65` for automated tests that compare
 Beeb-drawn rooms with the editor's.

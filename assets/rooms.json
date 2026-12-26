@@ -254,7 +254,7 @@
      "x": 2,
      "y": 5,
      "dy": 0,
-     "holds": "item_bullets"
+     "holds": "item_food"
     },
     {
      "type": "door",
@@ -373,7 +373,7 @@
      "x": 7,
      "y": 8,
      "dy": 0,
-     "holds": "item_bullets"
+     "holds": "item_food"
     },
     {
      "type": "thing",
@@ -565,7 +565,7 @@
     },
     {
      "type": "thing",
-     "sprite": "item_bullets",
+     "sprite": "item_food",
      "x": 3,
      "y": 6,
      "dy": 0
@@ -726,7 +726,7 @@
      "x": 2,
      "y": 5,
      "dy": 0,
-     "holds": "item_pistol"
+     "holds": "item_food"
     },
     {
      "type": "door",
@@ -2111,7 +2111,7 @@
      "x": 28,
      "y": 5,
      "dy": 0,
-     "holds": "item_food"
+     "holds": "item_pistol"
     },
     {
      "type": "thing",
@@ -2452,7 +2452,7 @@
     },
     {
      "type": "thing",
-     "sprite": "item_food",
+     "sprite": "item_bullets",
      "x": 3,
      "y": 6,
      "dy": 0
@@ -4102,7 +4102,7 @@
      "x": 28,
      "y": 13,
      "dy": 0,
-     "holds": "item_food"
+     "holds": "item_bullets"
     },
     {
      "type": "guard",
@@ -4946,7 +4946,7 @@
      "x": 3,
      "y": 5,
      "dy": 0,
-     "holds": "item_food"
+     "holds": "item_bullets"
     },
     {
      "type": "guard",

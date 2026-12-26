@@ -336,9 +336,9 @@ test("doors: shut ones open, locked ones want a key or the thief's patience", ()
 test("chests take a while, less for the thief", () => {
   const time = (who) => {
     const b = start(who);
-    visit(b, "Crypt", 5, 5);
-    const n = hold(b, "Z", () => b.get("kit", GUN) === 1, 120);
-    assert.equal(b.get("kit", SHOTS), 6);
+    visit(b, "Guardroom", 27, 5);
+    const n = hold(b, "X", () => b.get("kit", GUN) === 1, 120);
+    assert.equal(b.get("kit", SHOTS), 0, "it's empty");
     assert.equal(message(b), "A pistol");
     b.update();
     checkBackground(b);
@@ -574,23 +574,23 @@ test("a dog outpaces a walk but not a run, can't be knocked out or held up, and 
 
 test("what's opened or taken stays so, until a new game", () => {
   const b = start(MINER), bytes = () => Buffer.from(b.mem.slice(b.sym.ROOM, b.sym.ROOM + 150)).toString("hex");
-  const places = { Barracks: [26, 20], Crypt: [5, 5], Courtyard: [29, 13], "Main gate": [1, 13] }, was = {}, left = {};
+  const places = { Barracks: [26, 20], Guardroom: [27, 5], Courtyard: [29, 13], "Main gate": [1, 13] }, was = {}, left = {};
   const look = (into) => { for (const [n, at] of Object.entries(places)) { visit(b, n, ...at); into[n] = bytes(); checkBackground(b); } };
   look(was);
   visit(b, "Barracks", 26, 20);
   hold(b, "X", () => b.get("kit", KEYS) === 1, 30);
   left.Barracks = bytes();
-  visit(b, "Crypt", 5, 5);
-  hold(b, "Z", () => b.get("kit", GUN) === 1, 120);
-  left.Crypt = bytes();
+  visit(b, "Guardroom", 27, 5);
+  hold(b, "X", () => b.get("kit", GUN) === 1, 120);
+  left.Guardroom = bytes();
   visit(b, "Courtyard", 29, 13);
   hold(b, "X", () => { left.Courtyard = roomName(b) === "Courtyard" ? bytes() : left.Courtyard; return roomName(b) === "Main gate"; }, 60);
   left["Main gate"] = bytes();
-  const now = {};
+  const now = {}, size = (n) => 2 * R.encodeRoom(P.rooms.find((r) => r.name === n), () => 0).length; // the last room's is left after it
   look(now);
   for (const n in places) {
-    assert.notEqual(now[n].slice(0, 100), was[n].slice(0, 100), `${n} has changed`);
-    assert.equal(now[n].slice(0, 100), left[n].slice(0, 100), `${n} is as he left it`);
+    assert.notEqual(now[n].slice(0, size(n)), was[n].slice(0, size(n)), `${n} has changed`);
+    assert.equal(now[n].slice(0, size(n)), left[n].slice(0, size(n)), `${n} is as he left it`);
   }
   b.held = new Set(["ESCAPE"]);
   b.to("choosing_who");
@@ -599,7 +599,7 @@ test("what's opened or taken stays so, until a new game", () => {
   b.begin(MINER);
   const again = {};
   look(again);
-  for (const n in places) assert.equal(again[n].slice(0, 100), was[n].slice(0, 100), `${n} is put back`);
+  for (const n in places) assert.equal(again[n].slice(0, size(n)), was[n].slice(0, size(n)), `${n} is put back`);
 });
 
 test("an officer who follows and comes home again is still only one officer", () => {
