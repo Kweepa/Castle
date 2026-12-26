@@ -33,6 +33,56 @@ export const TALENTS = ["Picks locks, quick search, hits hard", "More convincing
 export const MAX_TALENT = 36;
 export const isTalent = (t) => typeof t === "string" && t.length <= MAX_TALENT && /^[!-Z_a-z]([ -Z_a-z]*[!-Z_a-z])?$/.test(t);
 /**
+ * The page of instructions the loader shows once, in teletext: a title, then up to 18 lines. A line with a | in it starts
+ * yellow, and each | is a space that swaps to white or back. Other lines are cyan. Teletext has its own ideas about # and _
+ */
+export const GUIDE = ["HOW TO ESCAPE",
+  "You are locked in a castle. Get out by",
+  "the main gate, under the wall, or over",
+  "the rooftops. Each way needs some kit.",
+  "",
+  "Z X   |left, right     |O K|up, down",
+  "SHIFT |run, but the guards may hear",
+  "P     |fire, or hold it to aim",
+  "ESCAPE|start again",
+  "",
+  "Walk into things to use or search them.",
+  "Behind a guard, P may knock him out.",
+  "Aim before he sees you: he'll give up.",
+  "A uniform fools guards, but not dogs,",
+  "nor officers up close. Fuse boxes put",
+  "the lights out, and hide you.",
+  "",
+  "If caught, you lose your kit. If shot,",
+  "the next prisoner has to try."];
+export const GUIDE_LINES = 18;
+export const GUIDE_WIDTH = 39;
+export const GUIDE_TITLE = 32;
+/** What's wrong with a page of instructions, if anything. */
+export function badGuide(lines) {
+  if (!Array.isArray(lines) || lines.some((l) => typeof l !== "string")) return ["the instructions aren't lines of text"];
+  const out = [], [title = "", ...rest] = lines;
+  if (title.length < 1 || title.length > GUIDE_TITLE || title.includes("|")) out.push(`instructions: the title needs 1 to ${GUIDE_TITLE} letters`);
+  if (rest.length > GUIDE_LINES) out.push(`instructions: ${rest.length} lines after the title, and there's room for ${GUIDE_LINES}`);
+  lines.forEach((l, i) => {
+    if (i && l.length > GUIDE_WIDTH) out.push(`instructions, line ${i + 1}: ${l.length} letters, and there's room for ${GUIDE_WIDTH}`);
+    const odd = l.match(/[^ !"$-Za-z|]/u);
+    if (odd) out.push(`instructions, line ${i + 1}: teletext has no ${odd[0]}`);
+  });
+  return out;
+}
+/** That page as teletext, 25 rows of 40 codes, with what to press at the bottom. */
+export function guidePage(lines, press) {
+  const row = (codes) => [...codes, ...Array(40).fill(32)].slice(0, 40), chars = (t) => [...t].map((c) => c.charCodeAt(0));
+  const [title, ...rest] = lines, bar = row([129, 157, 131, 141, ...chars(" ".repeat(Math.max(0, 16 - (title.length >> 1))) + title)]); // yellow on red, double height
+  const body = rest.map((l) => {
+    let white = false;
+    return row([l.includes("|") ? 131 : 134, ...[...l].map((c) => (c === "|" ? ((white = !white) ? 135 : 131) : c.charCodeAt(0)))]);
+  });
+  while (body.length < GUIDE_LINES) body.push(row([]));
+  return [row([]), bar, bar, row([]), ...body, row([]), row([...chars(" ".repeat(((40 - press.length) >> 1) - 1)), 134, ...chars(press)]), row([])].flat();
+}
+/**
  * How long things take and the like: key, the program's name for it, what it's called here, the usual, least and most,
  * how many of the program's units there are to one of these, and what these are. The program does 25 updates a second, and
  * 8 to each step of a dig. Its dice are the OS's timer, which goes from 39 down to 0.
@@ -360,6 +410,7 @@ export function badRooms(doc) {
   if (doc.prisoners && doc.prisoners.length !== PRISONERS) out.push(`there must be ${PRISONERS} prisoners`);
   if (doc.talents && doc.talents.length !== PRISONERS) out.push(`there must be ${PRISONERS} descriptions of prisoners`);
   for (const t of doc.talents ?? []) if (!isTalent(t)) out.push(`description ${t}: 1 to ${MAX_TALENT} plain letters`);
+  if (doc.guide) out.push(...badGuide(doc.guide));
   for (const n of doc.prisoners ?? []) if (!m.isShort(n)) out.push(`prisoner ${n}: 1 to ${m.MAX_SHORT} plain letters`);
   for (const [key, , label, , least, most] of TUNING) {
     const v = tuned(doc, key);

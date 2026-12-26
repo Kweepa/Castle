@@ -49,9 +49,9 @@ def build(out: Path, rooms: Path, graphics: Path = ROOT / "assets" / "graphics.j
 
 
 def build_title(out: Path, start: int, png: Path = ROOT / "assets" / "title.png") -> dict[str, int]:
-    """Assemble the title picture and loader into out/title.bin and return the symbols. start is where the game does."""
+    """Assemble the title picture, instructions and loader into out/title.bin and return the symbols. start is where the game does."""
     out.mkdir(parents=True, exist_ok=True)
-    write_source(png, out / "title.dat")
+    write_source(png, out / "guide.bin", out / "title.dat")
     run(ACME, "-f", "plain", f"-DGAME={start}", "-I", out, "-o", out / "title.bin", "--symbollist", out / "title.sym", ROOT / "src" / "title.asm")
     return symbols(out / "title.sym")
 

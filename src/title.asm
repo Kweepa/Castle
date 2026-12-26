@@ -1,5 +1,5 @@
-; The title picture, shown while the game loads, from disc or tape alike.
-; tools/build.py assembles this with title.dat: assets/title.png, packed by tools/title.py.
+; The title picture, shown while the game loads, and a page of instructions after it, from disc or tape alike.
+; tools/build.py assembles this with title.dat: assets/title.png and the instructions, packed by tools/title.py.
 ; It's a MODE 1 screen cut to its bottom 15 rows, above where the game goes. The last 2 rows are left for words,
 ; which the OS can print too: "Rewind tape", for one.
 !cpu 6502
@@ -16,6 +16,8 @@ LAST    = $0c00		; where the last part goes, out of the game's way: 1 page of ch
 src = $70
 dst = $72
 from = $74
+GUIDE  = $0400		; the instructions wait here, where BASIC was and the game makes its tables: 4 pages
+MODE7  = $7c00
 
 * = $1900
 start:
@@ -37,6 +39,17 @@ start:
 	sta CRTC + 1
 	dex
 	bpl -
+	ldx #<packed
+	ldy #>packed
+	lda #<PICTURE
+	sta dst
+	lda #>PICTURE
+	jsr unpack
+	ldx #<packed_guide
+	ldy #>packed_guide
+	lda #<GUIDE
+	sta dst
+	lda #>GUIDE
 	jsr unpack
 	ldx #0
 -	lda last_code,x
@@ -45,15 +58,10 @@ start:
 	bne -
 	jmp LAST
 
-; Unpack the picture: 1 to 127, that many bytes to copy; 128 or more, copy 3 to 130 from the distance that follows; 0, the end
+; Unpack from YX to dst, of which A is the high byte: 1 to 127, that many bytes to copy; 128 or more, copy 3 to 130 from the distance that follows; 0, the end
 unpack:
-	lda #<packed
-	sta src
-	lda #>packed
-	sta src + 1
-	lda #<PICTURE
-	sta dst
-	lda #>PICTURE
+	stx src
+	sty src + 1
 	sta dst + 1
 .next	jsr byte
 	tax
@@ -123,16 +131,39 @@ last_code:
 	ldx #words_end - words
 	ldy #ready_end - words
 	jsr say
-	ldx #0			; press P, and let go
--	jsr is_down
+	jsr press_p
+	lda #22			; the instructions, in MODE 7
+	jsr OSWRCH
+	lda #7
+	jsr OSWRCH
+	lda #10			; no cursor
+	sta CRTC
+	lda #$20
+	sta CRTC + 1
+	ldx #0
+-	lda GUIDE,x
+	sta MODE7,x
+	lda GUIDE + $100,x
+	sta MODE7 + $100,x
+	lda GUIDE + $200,x
+	sta MODE7 + $200,x
+	lda GUIDE + $300,x
+	sta MODE7 + $300,x
+	inx
 	bne -
--	jsr is_down
-	beq -
+	jsr press_p
 	lda #15			; and forget it was pressed
 	ldx #1
 	jsr OSBYTE
 	jmp GAME		; build.py says where: only disc systems fill in the block
 
+; Wait until P is pressed and let go
+press_p:
+-	jsr is_down
+	bne -
+-	jsr is_down
+	beq -
+	rts
 ; Z set if P is down
 is_down:
 	lda #129

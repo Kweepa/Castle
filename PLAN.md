@@ -18,7 +18,8 @@ react, how long the alarm lasts, and so on.
 The title picture is `assets/title.png`, 320 x 104 in black and three of the Beeb's colours, to edit in any paint program. The
 name is there, in `assets/text.txt`, and in `tools/build.py` for the disc and tape. The folder and files are still called Castle.
 
-Once the game has loaded there's a title screen in teletext, and so is the choice of prisoner that follows it. ESCAPE and the end of a game come
+Once the game has loaded, P leads from the picture to a page of instructions in teletext. It shows only once, and its words are in the editor's
+Gameplay view, saved in `assets/rooms.json`. P again leads to the title screen, also in teletext, and so is the choice of prisoner that follows it. ESCAPE and the end of a game come
 back to the title. MODE 7's screen is the last 1K of the game's.
 
 The five tunes are in `assets/music.txt`, one for each floor and one for the title, with notes on how to write them. `node tools/listen.mjs` writes them
@@ -183,7 +184,9 @@ sprites, tiles and rooms to `build/memory.json`, and the editor shows what's lef
 something.
 
 **The loader** (`src/title.asm`) is the same on disc and tape. It unpacks the picture into the bottom of a Mode 1 screen 15 rows high,
-above everything the game loads over, and moves its last part to page &0C to load the game and wait for P. It costs the game nothing.
+above everything the game loads over, and moves its last part to page &0C to load the game and wait for P. The instructions are unpacked before
+the game loads to &0400-&07FF, which was BASIC's and is where the game then makes its tables, and copied to the MODE 7 screen when they're wanted.
+None of this costs the game anything.
 
 If memory runs out, cut the dogs first, then some rooms.
 

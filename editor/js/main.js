@@ -58,7 +58,7 @@ const fit = (s, w, h, max) => Math.max(0.5, Math.min(max, Math.floor(Math.min(w 
 
 // ---- history ----
 
-const state = () => JSON.stringify({ sprites: doc.sprites, anims: doc.anims, palettes: doc.palettes, prisoners: castle.prisoners, talents: castle.talents, tuning: castle.tuning, rooms: castle.rooms });
+const state = () => JSON.stringify({ sprites: doc.sprites, anims: doc.anims, palettes: doc.palettes, prisoners: castle.prisoners, talents: castle.talents, guide: castle.guide, tuning: castle.tuning, rooms: castle.rooms });
 const snapshot = () => ({ json: state(), cur, animIndex, view, where: roomsUi.where() });
 const texts = () => ({ graphics: JSON.stringify(doc), rooms: JSON.stringify(castle) });
 
@@ -80,10 +80,11 @@ function travel(from, to) {
   if (!from.length || drag || roomsUi.busy()) return;
   to.push(snapshot());
   const s = from.pop();
-  const { rooms, prisoners, talents, tuning, ...graphics } = JSON.parse(s.json);
+  const { rooms, prisoners, talents, guide, tuning, ...graphics } = JSON.parse(s.json);
   Object.assign(doc, graphics);
   castle.prisoners = prisoners;
   castle.talents = talents;
+  castle.guide = guide;
   if (tuning) castle.tuning = tuning; else delete castle.tuning;
   castle.rooms = rooms;
   view = s.view;
@@ -115,6 +116,7 @@ function adopt({ graphics: d, rooms }) {
   rooms ??= { format: "castle-rooms", version: 1, prisoners: null, rooms: [] };
   rooms.prisoners ??= [...R.NAMES];
   rooms.talents ??= [...R.TALENTS];
+  rooms.guide ??= [...R.GUIDE];
   delete d.budgets; // there used to be a limit for each
   delete rooms.budget;
   R.upgrade(rooms);
@@ -165,7 +167,7 @@ function refresh() {
     renderSide();
     renderAnim();
   }
-  if (view === "gameplay") renderNames();
+  if (view === "gameplay") { renderNames(); renderGuide(); }
   roomsUi.refresh();
   renderBudget();
   $("undo").disabled = !undo.length;
@@ -226,6 +228,43 @@ function renderNames() {
       el("span", { className: "muted", textContent: `${unit}${now === usual ? "" : ` (was ${usual})`}` }));
   }));
 }
+
+// ---- the instructions ----
+
+const guideLines = () => $("n-guide").value.split(/\r?\n/).map((l) => l.trimEnd());
+/** The page as the Beeb would show it, and what's wrong with it. */
+function showGuide(lines) {
+  while (lines.length > 1 && !lines.at(-1)) lines.pop();
+  const bad = R.badGuide(lines), page = R.guidePage(lines, "Press P"), rows = [];
+  $("n-guide-bad").textContent = bad[0] ?? "";
+  for (let y = 0; y < 25; y++) {
+    const codes = page.slice(y * 40, y * 40 + 40), tall = codes[3] === 141, row = el("div", { className: tall ? "tall" : "" });
+    if (tall && page[(y - 1) * 40 + 3] === 141) continue; // its lower half
+    let colour = 7;
+    for (const c of codes) {
+      if (c > 128 && c < 136) colour = c - 128;
+      const s = el("span", { textContent: c < 128 ? String.fromCharCode(c) : " " });
+      s.style.color = css(colour);
+      row.append(s);
+    }
+    rows.push(row);
+  }
+  $("n-guide-page").replaceChildren(...rows);
+  return !bad.length;
+}
+function renderGuide() {
+  const box = $("n-guide");
+  const now = JSON.stringify(castle.guide);
+  if (box.dataset.was !== now) box.value = castle.guide.join("\n"); // or leave what can't be used yet to be put right
+  box.dataset.was = now;
+  showGuide(guideLines());
+}
+$("n-guide").oninput = () => showGuide(guideLines());
+$("n-guide").onchange = () => {
+  const lines = guideLines();
+  if (showGuide(lines)) return edit(() => { castle.guide = lines; });
+  say("The instructions need putting right before they can be saved", true);
+};
 
 let space = null; // for sprites, tiles and rooms together, by the last build
 function renderBudget() {
@@ -797,7 +836,7 @@ document.addEventListener("keydown", (e) => {
     document.activeElement?.blur(); // commits a half-typed field first
     return save();
   }
-  if (e.target.matches("input, select")) return;
+  if (e.target.matches("input, select, textarea")) return;
   const history = ctrl && { z: () => (e.shiftKey ? travel(redo, undo) : travel(undo, redo)), y: () => travel(redo, undo) }[k];
   const act = history || (view === "gameplay" ? null : view === "rooms" ? roomsUi.key(k, ctrl) : ctrl
     ? { a: selectAll, c: copy, x: cut, v: pasteClip }[k]

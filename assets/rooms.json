@@ -6885,5 +6885,26 @@
   "pick": 5,
   "bullet": 8,
   "rest": 1.2
- }
+ },
+ "guide": [
+  "Instructions",
+  "You are locked in a castle. Get out by",
+  "the main gate, under the wall, or over",
+  "the rooftops. Each way needs some kit.",
+  "",
+  "Z X   |left, right     |O K|up, down",
+  "SHIFT |run, but the guards may hear",
+  "P     |fire, or hold it to aim",
+  "ESCAPE|start again",
+  "",
+  "Walk into things to use or search them.",
+  "Behind a guard, P may knock him out.",
+  "Aim before he sees you: he'll give up.",
+  "A uniform fools guards, but not dogs,",
+  "nor officers up close. Fuse boxes put",
+  "the lights out, and hide you.",
+  "",
+  "If caught, you lose your kit. If shot,",
+  "the next prisoner has to try."
+ ]
 }

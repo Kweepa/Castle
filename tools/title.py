@@ -95,10 +95,13 @@ def unpack(data: bytes) -> bytes:
     return bytes(out)
 
 
-def write_source(png: Path, out: Path) -> None:
+def write_source(png: Path, guide: Path, out: Path) -> None:
+    """The picture and the page of instructions, packed, as source for src/title.asm."""
     data, (solid, shadow, light) = picture(png)
-    packed = pack(data)
-    assert unpack(packed) == data
-    lines = [f"SOLID = {solid}", f"SHADOW = {shadow}", f"LIGHT = {light}", "packed:"]
-    lines += ["\t!byte " + ",".join(f"${b:02x}" for b in packed[i:i + 24]) for i in range(0, len(packed), 24)]
+    lines = [f"SOLID = {solid}", f"SHADOW = {shadow}", f"LIGHT = {light}"]
+    for name, plain in (("packed", data), ("packed_guide", guide.read_bytes().ljust(1024))):
+        packed = pack(plain)
+        assert unpack(packed) == plain
+        lines.append(name + ":")
+        lines += ["\t!byte " + ",".join(f"${b:02x}" for b in packed[i:i + 24]) for i in range(0, len(packed), 24)]
     out.write_text("\n".join(lines) + "\n")

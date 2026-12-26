@@ -1,6 +1,7 @@
 // node tools/export.mjs graphics.json rooms.json out.asm [--unchecked]
-// Turns the editor's files into ACME data, using the editor's own encoder.
+// Turns the editor's files into ACME data, using the editor's own encoder, and writes guide.bin beside it.
 import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import * as m from "../editor/js/model.js";
 import * as R from "../editor/js/rooms.js";
 import { artCost } from "../editor/js/rooms.js";
@@ -87,6 +88,7 @@ const odd = said.filter(([k, t]) => !/^[A-Z]\w*$/.test(k) || !(k.startsWith("TAL
 if (odd.length) die(odd.map(([k, t]) => `"${t}" (${k}) needs to be 1 to ${k.startsWith("TALENT") ? R.MAX_TALENT : 30} plain letters`));
 const screens = words.findIndex(([k]) => k === "TITLE"), long = words.slice(0, screens).filter(([, t]) => t.length > R.MAX_NAME);
 if (long.length) die(long.map(([k, t]) => `"${t}" (${k}) can have ${R.MAX_NAME} letters, to fit in the status line`));
+writeFileSync(join(dirname(outPath), "guide.bin"), Buffer.from(R.guidePage(castle.guide ?? R.GUIDE, words.find(([k]) => k === "PRESS")[1]))); // for the loader
 data("floor_col", gfx.palettes.map((p) => R.COLS - p.name.length)); // at the right of the status line
 const texts = packTexts(said.map(([, t]) => t));
 data("letters", texts.letters);

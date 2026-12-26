@@ -98,7 +98,14 @@ dialog::backdrop { background: #000a; }
 body.closed > :is(header, main, footer) { visibility: hidden; }
 #dlg-gate { max-width: 420px; }
 body:not([data-view="graphics"]) .g-only, body:not([data-view="rooms"]) .r-only, body:not([data-view="gameplay"]) .n-only { display: none; }
-#gameplay { grid-template: minmax(0, 1fr) / 430px 320px 420px; gap: 30px; padding: 20px; overflow-y: auto; }
+#gameplay { grid-template: auto auto / 430px 320px 420px; align-content: start; gap: 30px; padding: 20px; overflow-y: auto; }
+#n-guide-section { grid-column: 1 / -1; }
+.guide { display: flex; flex-wrap: wrap; gap: 20px; font: 15px/18px Consolas, "Courier New", monospace; }
+.guide textarea { font: inherit; color: var(--text); background: var(--btn); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; resize: none; }
+#n-guide-page { background: #000; padding: 8px 12px; white-space: pre; }
+#n-guide-page > div { height: 18px; }
+#n-guide-page > .tall { height: 36px; background: #f00; }
+#n-guide-page > .tall span { display: inline-block; transform: scaleY(2); transform-origin: top; }
 .named { display: grid; grid-template-columns: 34px 90px minmax(0, 1fr); align-items: center; gap: 12px; margin: 8px 0; min-height: 50px; }
 .tuned { display: grid; grid-template-columns: minmax(0, 1fr) 70px 110px; align-items: center; gap: 12px; margin: 8px 0; }
 .named > input { width: 90px; }
