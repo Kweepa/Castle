@@ -48,7 +48,7 @@ test("72 random rooms match the editor", () => {
     if (type === "guard" && ++guards < 4) return { type, kind: pick(R.GUARDS), x, y, path: [[x, 9], [x, 3], [7, 3], [7, 12]].slice(0, rnd(5)) };
     if (type === "door") {
       const dir = pick(["front", "side"]);
-      return { type, dir, state: pick(R.STATES), x: dir === "front" ? Math.min(x, 30) : x, y: dir === "front" ? y : Math.min(y, 19) };
+      return { type, dir, state: pick(R.STATES), x: dir === "front" ? Math.min(x, 30) : x, y: dir === "front" ? y : Math.min(y, R.ROWS - 3) };
     }
     const s = pick(tiles);
     if (s.name === R.UP) return { type: "thing", sprite: s.name, x: 1 + (x % 29), y: 2 + (y % 17), dy: 0 };

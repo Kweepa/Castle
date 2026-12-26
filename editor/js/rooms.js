@@ -52,13 +52,14 @@ export const TUNING = [
   ["pick", "PICK_TIME", "The thief takes to pick a lock", 3, 0.2, 10, 25],
   ["chest", "FUMBLE", "Everyone else takes to search", 3, 0.2, 10, 25],
   ["dig", "DIG_TIME", "Digging out takes, or half for the miner", 29, 1, 80, 25 / 8],
+  ["parts", "PARTS_NEEDED", "The glider needs", 3, 2, 9, 1, "parts, and one fewer for the pilot"],
 ];
 export const tuned = (doc, key) => doc.tuning?.[key] ?? TUNING.find((t) => t[0] === key)[3];
 /** What the program calls each, and its value there. */
 export const tuningConstants = (doc) => TUNING.map(([key, name, , , , , per]) => [name, Math.floor(tuned(doc, key) * per + 1e-6)]);
 export const MAX_NAME = 16; // letters in a room's name, which shows in the status line over the prisoner's and floor's
 /** Pickups, in the order the game keeps them. */
-export const ITEMS = ["item_key", "item_papers", "item_pistol", "item_bullets", "item_spade", "item_glider", "item_uniform", "item_food"];
+export const ITEMS = ["item_key", "item_papers", "item_pistol", "item_bullets", "item_spade", "item_glider", "item_crowbar", "item_uniform", "item_food"];
 export const MAX_PACKED = 63; // bytes for one room in the program
 export const MAX_UNPACKED = 156; // and once unpacked
 /** What the sprites, tiles and rooms take of the game's memory, which they share with everything else. */
@@ -68,10 +69,9 @@ export const MAX_GUARDS = 64; // in the castle, dogs and officers included
 export const MAX_SHARED = 6; // doors in the west and north walls together
 export const REQUIRED = [CAP, BRICK, UP, DOWN, "door_front_closed", "door_side_closed", "prisoner_side", "prisoner_front", "prisoner_back", CHEST, CHEST_OPEN, "fuse_box", "main_gate",
   "item_kit", "hud_heart", "hud_alarm", MARK, STONES, GLIDER, "dog_stand", "dog_run_a", "dog_run_b", "prisoner_fallen", "guard_fallen", "officer_fallen", "longjohns_fallen", "guard_hands_up", ...ITEMS];
-export const SIDE_DOOR_DROP = 3; // pixels from the top of a side doorway to its door
 
 export const passable = (door) => door.state === "open";
-export const doorCells = (d) => (d.dir === "front" ? { w: 2, h: 4 } : { w: 1, h: 4 });
+export const doorCells = (d) => (d.dir === "front" ? { w: 2, h: 4 } : { w: 1, h: 3 });
 
 /** Drawing order: across walls, blocks of wall (vwall: len down, and w across if more than 1), doors, things, guards; otherwise as placed. */
 export const inOrder = (objects) => TYPES.slice(1).flatMap((t) => objects.filter((o) => o.type === t));
@@ -79,8 +79,9 @@ export const inOrder = (objects) => TYPES.slice(1).flatMap((t) => objects.filter
 /** Sprites given a number in the game: all but the two wall cells, which are stored separately. */
 export function numbered(sprites) {
   const used = sprites.filter((s) => s.inGame && s.name !== CAP && s.name !== BRICK);
-  // Tiles together, so that rooms can count from the first, and those the game stores packed at the end
-  return [...used.filter((s) => s.kind !== "tile"), ...used.filter((s) => s.kind === "tile" && !isPacked(s)), ...used.filter(isPacked)];
+  // Figures first, as the game works out where those are and how big. Then tiles together, so that rooms can count from
+  // the first, and those the game stores packed at the end
+  return [...used.filter(m.isFigure), ...used.filter((s) => s.kind !== "tile" && !m.isFigure(s)), ...used.filter((s) => s.kind === "tile" && !isPacked(s)), ...used.filter(isPacked)];
 }
 /** Sprites that can be put in a room as things. */
 export const placeable = (sprites) => numbered(sprites).filter((s) => s.kind === "tile" && !s.name.startsWith("door_"));
@@ -147,7 +148,7 @@ export function renderRoom(room, find) {
       } else if (front) {
         cells(CAP, o.x, o.y, w);
         art(doorArt(o), o.x * 8, o.y * 8 + 8);
-      } else art(doorArt(o), o.x * 8, o.y * 8 + SIDE_DOOR_DROP);
+      } else art(doorArt(o), o.x * 8, o.y * 8);
       mark(o.x, o.y, w, h, passable(o) ? 0 : 1);
     }
     if (o.type === "thing") {
@@ -194,7 +195,7 @@ export const tileBits = (sprites) => bitsFor(numbered(sprites).filter((s) => s.k
  * An object is x and y in 5 bits each, and then
  *   walls: length - 1 in 5, and for a block a 0, or a 1 and width - 1 in 5
  *   doors: state 2, side 1       guards: kind 3, points 4, and for each point: down 1, where to 5
- *   things: a 0, or a 1 and dy in 3; the tile; and for a chest a 0, or a 1 and what it holds in 3
+ *   things: a 0, or a 1 and dy in 3; the tile; and for a chest a 0, or a 1 and what it holds in 4
  * Doors in the west and north walls are left out: the game finds them in the rooms on the other side.
  * In front goes a byte: guards * 64 + the number of bytes that follow. A square with no room has just a 0.
  */
@@ -212,7 +213,7 @@ export function packRoom(room, sprites) {
         if (o.dy) put(8 + o.dy, 4); else put(0, 1);
         put(Math.max(0, tiles.indexOf(o.sprite)), size);
       }
-      if (isChest(o)) if (o.holds && o.sprite === CHEST) put(8 + ITEMS.indexOf(o.holds), 4); else put(0, 1);
+      if (isChest(o)) if (o.holds && o.sprite === CHEST) put(16 + ITEMS.indexOf(o.holds), 5); else put(0, 1);
       if (type === "guard") {
         put(GUARDS.indexOf(o.kind), 3); put(o.path.length, 4);
         let [x, y] = [o.x, o.y];
@@ -269,12 +270,14 @@ export function leg([x0, y0], [x1, y1]) {
   return Array.from({ length: n + 1 }, (_, i) => [x0 + Math.sign(x1 - x0) * i, y0 + Math.sign(y1 - y0) * i]);
 }
 
-/** Problems across the whole castle: {room, object, text, fix}. fix is "door", "state" or undefined. */
-export function checkRooms(rooms, sprites, floors) {
+/** Problems across the whole castle: {room, object, text, fix}. fix is "door", "state" or undefined. parts: how many the glider needs. */
+export function checkRooms(rooms, sprites, floors, parts = 0) {
   const find = (n) => sprites.find((s) => s.name === n), out = [];
   for (const n of REQUIRED) if (!find(n)?.inGame) out.push({ text: `The game needs a sprite called ${n}` });
   const starts = rooms.reduce((n, r) => n + (r.starts?.length ?? 0), 0);
   if (rooms.length && starts !== PRISONERS) out.push({ text: `Mark ${PRISONERS} places where prisoners start: there are ${starts}` });
+  const about = rooms.flatMap((r) => r.objects).filter((o) => o.sprite === "item_glider" || o.holds === "item_glider").length;
+  if (about < parts) out.push({ text: `The glider needs ${parts} parts and the castle has ${about}: put some more in, or change the number under Gameplay` });
   if (rooms.reduce((n, r) => n + changes(r), 0) > MAX_CHANGES) out.push({ text: `More than ${MAX_CHANGES} shut doors, chests and pickups` });
   if (rooms.reduce((n, r) => n + r.objects.filter((o) => o.type === "guard").length, 0) > MAX_GUARDS) out.push({ text: `More than ${MAX_GUARDS} guards` });
   for (const r of rooms) {
@@ -298,7 +301,7 @@ export function checkRooms(rooms, sprites, floors) {
       if (o.type === "door") {
         const wall = [];
         for (let j = 0; j < c.h; j++) for (let i = 0; i < c.w; i++) if (o.y + j < ROWS) wall.push(at(bare, o.x + i, o.y + j));
-        if (!wall.every(Boolean) || (o.dir === "side" && o.y + 4 > ROWS)) add(o, "Door isn't set in a wall");
+        if (!wall.every(Boolean) || (o.dir === "side" && o.y + c.h > ROWS)) add(o, "Door isn't set in a wall");
         const e = edgeOf(o);
         if (e) {
           const next = neighbour(rooms, r, e), twin = next && otherSide(rooms, r, o);

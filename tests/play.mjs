@@ -11,7 +11,7 @@ export const { rooms } = json("assets/rooms.json");
 export const find = (n) => sprites.find((s) => s.name === n);
 export const spriteId = (n) => R.numbered(sprites).findIndex((s) => s.name === n);
 export const [PATROL, NOTICE, CHASE, SEARCH, RETURN, HELD, AIM] = [0, 1, 2, 3, 4, 5, 6];
-export const [KEYS, PAPERS, GUN, SHOTS, SPADE, PARTS] = [0, 1, 2, 3, 4, 5];
+export const [KEYS, PAPERS, GUN, SHOTS, SPADE, PARTS, CROWBAR] = [0, 1, 2, 3, 4, 5, 6];
 const square = (r) => (r.floor * R.MAP_H + r.y) * R.MAP_W + r.x; // which is also its number in the game
 export const roomName = (b) => rooms.find((r) => square(r) === b.get("room")).name;
 

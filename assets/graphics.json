@@ -2383,6 +2383,24 @@
    ]
   },
   {
+   "name": "item_crowbar",
+   "kind": "tile",
+   "group": "Items",
+   "w": 8,
+   "h": 8,
+   "inGame": true,
+   "rows": [
+    "00000000",
+    "00003330",
+    "00013003",
+    "00010003",
+    "00100000",
+    "00100000",
+    "01000000",
+    "31000000"
+   ]
+  },
+  {
    "name": "item_uniform",
    "kind": "tile",
    "group": "Items",

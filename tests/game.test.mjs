@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { darkened } from "../editor/js/model.js";
 import { FRAME } from "./beeb.mjs";
 import * as P from "./play.mjs";
-const { R, post, visit, face, hold, wait, tap, message, checkBackground, game, spriteId, roomName, PATROL, NOTICE, CHASE, SEARCH, RETURN, HELD, AIM, KEYS, PAPERS, GUN, SHOTS, SPADE, PARTS } = P;
+const { R, post, visit, face, hold, wait, tap, message, checkBackground, game, spriteId, roomName, PATROL, NOTICE, CHASE, SEARCH, RETURN, HELD, AIM, KEYS, PAPERS, GUN, SHOTS, SPADE, PARTS, CROWBAR } = P;
 
 // One game, put back to the start for each test
 const first = game("game");
@@ -85,6 +85,35 @@ test("after a long enough chase a guard shoots, if he sees him in line and isn't
   assert.ok(again < REST_TIME + 10, `and again after his rest: ${again}`);
 });
 
+test("a dog that sees him over the end of a wall comes round it, not down to be stuck behind it", () => {
+  const chase = (room, dog, man, axis) => {
+    const b = start();
+    visit(b, room, ...man);
+    post(b, 1, 5, ...dog, dog[0] > man[0] ? "left" : "right");
+    b.set("g_axis", axis, 1);
+    const at = b.get("room");
+    let saw = false;
+    for (let i = 0; i < 200; i++) {
+      b.update();
+      saw ||= b.get("g_sees", 1);
+      if (!saw && i > 4) return "unseen";
+      if (b.get("room") !== at) return "caught";
+      if (state(b) === SEARCH) return `lost him at ${b.get("s_x", 1) / 8},${(b.get("s_y", 1) + 16) / 8}`;
+    }
+    return "still at it";
+  };
+  for (const axis of [0, 1]) assert.equal(chase("Ice house", [22, 7], [16, 14], axis), "caught", `starting ${axis ? "down" : "across"}`);
+  // And two places picked at random in every room
+  let seed = 3, seen = 0;
+  const any = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed >>> 8) % n; };
+  for (const r of P.rooms) {
+    const { solid } = R.renderRoom(r, P.find), spot = () => { for (;;) { const x = 1 + any(30), y = 3 + any(19); if (!solid[y * 32 + x]) return [x, y]; } };
+    const dog = spot(), man = spot(), end = chase(r.name, dog, man, any(2));
+    if (end !== "unseen") { seen++; assert.equal(end, "caught", `${r.name}, from ${dog} to ${man}`); }
+  }
+  assert.ok(seen > 10, `${seen}`);
+});
+
 test("he drops a crumb every 4 updates that he's on the move", () => {
   const b = start();
   visit(b, "Cells", 5, 18);
@@ -120,8 +149,8 @@ test("losing sight, a guard goes to where he last saw him, then crumb by crumb u
   post(s, 1, 2, 5, 18, "right");
   hold(s, "", () => state(s) === CHASE, 60);
   for (let i = 0; i < 30; i++) s.update("X");
-  assert.equal(s.get("g_crumb", 1), s.get("crumb_n"));
-  assert.ok(Math.abs(s.get("g_gx", 1) - s.get("px")) <= 2);
+  assert.ok(s.get("crumb_n") - s.get("g_crumb", 1) <= 1); // he looks every third update
+  assert.ok(Math.abs(s.get("g_gx", 1) - s.get("px")) <= 6);
 });
 
 test("he loses a trail that's 32 crumbs old, and noises leave none", () => {
@@ -143,7 +172,7 @@ test("losing sight, he looks about and goes back to his patrol", () => {
   assert.equal(b.get("s_kind", 1) + b.get("s_kind", 2) + b.get("s_kind", 3), 2);
   const s = [1, 2, 3].find((i) => b.get("s_kind", i));
   hold(b, "", () => state(b, s) === CHASE, 900);
-  b.set("px", 8); b.set("py", 40); // gone, as far as he knows
+  b.set("px", 28 * 8); b.set("py", 24); // gone, to a corner he never looks into
   b.set("uniform", 1);
   hold(b, "", () => state(b, s) === SEARCH, 300);
   hold(b, "", () => state(b, s) === RETURN, 100);
@@ -570,6 +599,7 @@ test("barrels take as long to search, and one in 8 has food", () => {
   const search = (who, luck, health, n = 120) => {
     const b = start(who);
     visit(b, "Wine cellar", 28, 17);
+    b.set("kit", 1, CROWBAR);
     b.set("luck", luck); b.set("health", health);
     let took = 0;
     for (let i = 1; i <= n; i++) { b.update("O"); if (!took && ["Food", "Empty"].includes(message(b))) took = i; }
@@ -586,6 +616,44 @@ test("barrels take as long to search, and one in 8 has food", () => {
   }
 });
 
+test("barrels want a crowbar, which isn't used up", () => {
+  const b = start();
+  visit(b, "Boiler room", 30, 7);
+  hold(b, "O Z", () => b.get("kit", CROWBAR) === 1, 30);
+  assert.equal(message(b), "A crowbar");
+  b.update();
+  checkBackground(b);
+  visit(b, "Wine cellar", 28, 17);
+  hold(b, "O", () => ["Food", "Empty"].includes(message(b)), 120);
+  assert.equal(b.get("kit", CROWBAR), 1);
+  for (let luck = 0; luck < 8; luck++) {
+    const c = start();
+    visit(c, "Wine cellar", 28, 17);
+    c.set("health", 1); c.set("luck", luck);
+    for (let i = 0; i < 120; i++) { c.update("O"); assert.notEqual(message(c), "Searching"); }
+    assert.deepEqual([message(c), c.get("health"), c.get("luck")], ["Needs a crowbar", 1, luck]);
+  }
+});
+
+test("six bags keep all that was in them, each its own", () => {
+  const b = start(), had = [];
+  for (let n = 0; n < 6; n++) {
+    visit(b, "Cells", 4 + 3 * n, 18);
+    had.push(Array.from({ length: 7 }, (_, i) => 1 + (n * 3 + i * 5) % 9));
+    had[n].forEach((v, i) => b.set("kit", v, i));
+    b.call("drop_kit");
+    for (let i = 0; i < 7; i++) assert.equal(b.get("kit", i), 0);
+  }
+  for (let n = 0; n < 6; n++) {
+    b.set("px", 200); b.set("py", 24);
+    const slot = [0, 1, 2, 3, 4, 5].find((i) => b.get("d_ox", i) === 4 + 3 * n);
+    b.call("take_bundle", { x: slot });
+    assert.deepEqual(Array.from({ length: 7 }, (_, i) => b.get("kit", i)), had[n], `bag ${n}`);
+    for (let i = 0; i < 7; i++) b.set("kit", 0, i);
+  }
+  assert.deepEqual(Array.from({ length: 6 }, (_, i) => b.get("d_room", i)), [0, 0, 0, 0, 0, 0]);
+});
+
 test("picking things up", () => {
   const b = start();
   visit(b, "Barracks", 26, 20);
@@ -600,6 +668,18 @@ test("picking things up", () => {
   hold(b, "Z", () => b.get("health") === 2, 20);
   b.update();
   checkBackground(b);
+});
+
+test("bullets come in twos, lying about or in a chest", () => {
+  for (const [name, x, y, keys] of [["Coal cellar", 20, 7, "Z"], ["Sewer", 5, 20, "Z"], ["Cistern", 5, 20, "Z"], ["Catacombs", 25, 5, "X"]]) {
+    const b = start();
+    visit(b, name, x, y);
+    b.set("kit", 3, SHOTS);
+    hold(b, keys, () => b.get("kit", SHOTS) !== 3, 120);
+    assert.deepEqual([b.get("kit", SHOTS), message(b)], [5, "Bullets"], name);
+    b.update();
+    checkBackground(b);
+  }
 });
 
 test("officers follow from room to room; guards don't", () => {
@@ -730,8 +810,9 @@ test("digging is heard, but the miner's only close by", () => {
   }
 });
 
-test("the glider wants three parts, or two for the pilot", () => {
-  for (const [who, parts, flies] of [[ACTOR, 2, false], [ACTOR, 3, true], [PILOT, 1, false], [PILOT, 2, true], [PILOT, 3, true]]) {
+test("the glider wants as many parts as the editor says, or one fewer for the pilot", () => {
+  const all = start().sym.PARTS_NEEDED;
+  for (const [who, parts, flies] of [[ACTOR, all - 1, false], [ACTOR, all, true], [PILOT, all - 2, false], [PILOT, all - 1, true], [PILOT, all, true]]) {
     const b = start(who);
     visit(b, "Launch platform", 15, 14);
     b.set("kit", parts, PARTS);
@@ -944,13 +1025,14 @@ test("one status line: hearts, kit packed together, alarm, who and where, with r
   b.set("kit", 0, KEYS); b.set("kit_dirty", 1); b.update();
   assert.equal(left(), before);
   const line = () => { b.set("msg", 0); b.set("msg_t", 1); b.update(); b.update(); const p = b.pixels(192); return Array.from({ length: 32 }, (_, c) => Array.from({ length: 64 }, (_, i) => p[(184 + (i >> 3)) * 256 + c * 8 + (i & 7)]).some(Boolean) ? "#" : ".").join(""); };
-  assert.equal(line(), "###..................#####.#####");
+  assert.equal(line(), "##...................#####.#####");
+  assert.equal(b.text(23, 1, 2).text, String(b.get("health")), "a heart, and how many");
   assert.deepEqual([b.text(23, 21, 26), b.text(23, 27)], [{ text: "Mouse", ink: 3 }, { text: "Vault", ink: 1 }]);
-  [9, 1, 1, 9, 1, 9, 1].forEach((n, i) => b.set("kit", n, i));
+  [9, 1, 1, 9, 1, 9, 1, 1].forEach((n, i) => b.set("kit", n, i));
   b.set("alarm", 30); b.set("kit_dirty", 1);
   const full = new Set([line(), ...Array.from({ length: 15 }, () => { b.update(); return line(); })]);
-  assert.deepEqual([...full].sort(), ["###.###########......#####.#####", "###.##########.......#####.#####"], "the alarm's icon flashes");
-  assert.deepEqual([5, 9, 12].map((c) => b.text(23, c, c + 1).text), ["9", "9", "9"]);
+  assert.deepEqual([...full].sort(), ["##.############......#####.#####", "##.###########.......#####.#####"], "the alarm's icon flashes");
+  assert.deepEqual([4, 8, 11].map((c) => b.text(23, c, c + 1).text), ["9", "9", "9"]);
 });
 
 test("every room says its name", () => {
@@ -966,6 +1048,23 @@ test("every room says its name", () => {
   assert.ok(slowest < 20 * FRAME);
 });
 
+test("a room's name stays up for 10 seconds, or until there's something else to say, which stays for 2", () => {
+  const stays = (b) => { // updates until the prisoner and floor are back
+    const was = message(b);
+    for (let i = 1; i < 400; i++) { b.update(); if (b.get("msg") > 127) return i; assert.equal(message(b), was); }
+  };
+  const b = start();
+  visit(b, "Cells", 4, 10);
+  assert.ok(Math.abs(stays(b) - 250) <= 1);
+  assert.deepEqual([b.text(23, 21, 26).text, b.text(23, 27).text], ["Thief", "Vault"]);
+  visit(b, "Cells", 4, 10);
+  wait(b, 20);
+  b.call("say", { a: b.sym.T_LOCKED });
+  assert.equal(message(b), "Locked");
+  b.cpu.sp = 0xff; b.cpu.pc = b.sym.main; b.to("read_keys");
+  assert.ok(Math.abs(stays(b) - 50) <= 1);
+});
+
 test("the status line shows a uniform only when he has one", () => {
   const b = game("uniform icon");
   visit(b, "Cells", 4, 10);
@@ -975,7 +1074,7 @@ test("the status line shows a uniform only when he has one", () => {
     wait(b, 60);
     b.update();
     const p = b.pixels(192);
-    return Array.from({ length: 64 }, (_, i) => p[(23 * 8 + (i >> 3)) * 256 + 4 * 8 + (i & 7)]).filter(Boolean).length;
+    return Array.from({ length: 64 }, (_, i) => p[(23 * 8 + (i >> 3)) * 256 + 3 * 8 + (i & 7)]).filter(Boolean).length;
   };
   assert.equal(icon(0), 0);
   assert.ok(icon(1) > 20);

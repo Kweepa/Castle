@@ -70,7 +70,6 @@ HELD   = 5
 AIM    = 6
 
 ; How long things take is set in the editor, under Gameplay: see TUNING in editor/js/rooms.js
-PARTS_NEEDED = 3	; for the glider, or 2 for the pilot
 
 ; Where a guard is on his patrol when the prisoner walks in: see station. In strides of a cell, which take 16 updates
 UNSEEN = 5		; how long he shouldn't see the prisoner for, if he can help it
@@ -246,6 +245,12 @@ crumb_y = crumb_x + CRUMBS
 door_n = $13c0		; doors this room shares with the ones to its west and north
 door_x = $13c1		; 6 of them, as in ROOM
 door_y = $13c7
+b_x = $13cd
+b_y = $13d1
+b_dx = $13d5
+b_dy = $13d9
+b_lo = $13dd
+b_hi = $13e1
 it_x = $13f0		; pickups in this room
 it_y = $13f8
 it_spr = $1400
@@ -255,13 +260,9 @@ fuse_x = $1418
 d_room = $1419		; kit dropped by prisoners: room + 1, or 0 when unused
 d_ox = $141f
 d_y = $1425
-d_kit = $142b
-b_x = $144f
-b_y = $1453
-b_dx = $1457
-b_dy = $145b
-b_lo = $145f
-b_hi = $1463
+d_kit = $142b		; 7 each
+kit = $1455		; keys, papers, pistol, bullets, spade, glider parts, crowbar
+uniform = kit + 7	; next, as show_kit goes along them all
 dead = $1467
 dark = $146c		; floors with the power cut
 dark_s = $1470
@@ -271,10 +272,8 @@ g_leg = $147c
 g_dir = $1480
 g_cool = $1484
 g_dist = $1488
-kit = $148c		; keys, papers, pistol, bullets, spade, glider parts
 dug = $14b9
 range = $14ba
-uniform = kit + 6	; next, as show_kit goes along them all
 entry_y = $1493
 gi2 = $1494
 lx1 = $1495
@@ -304,6 +303,7 @@ gun = kit + 2
 shots = kit + 3
 spade = kit + 4
 parts = kit + 5
+crowbar = kit + 6
 }
 
 * = $1900
@@ -646,7 +646,7 @@ load_room:
 +	jsr one_bit
 	beq .bare
 	lda #0
-	ldy #3
+	ldy #4
 	jsr bits_in
 	tay
 	lda item_spr,y
@@ -777,7 +777,9 @@ enter_room:
 	lda room
 	clc
 	adc #T_ROOM0
-	jsr say			; its name, for a moment
+	jsr say			; its name, for 10 seconds unless there's something else to say
+	lda #250
+	sta msg_t
 	jsr prep_all
 	jsr draw_all
 	jsr vsync
@@ -1123,9 +1125,9 @@ door:
 	eor #1
 	clc
 	adc #1
-	sta mw			; 2 cells wide from the front, 1 from the side
+	sta mw			; 2 cells by 4 from the front, 1 by 3 from the side
 	sta cn
-	lda #4
+	adc #2
 	sta mh
 	sta t0
 	lda ox
@@ -1166,7 +1168,6 @@ door:
 	asl
 	asl
 	asl
-	adc #3
 	ldx #SPR_DOOR_SIDE
 .art	sta plot_y
 	jmp plot
@@ -1245,7 +1246,6 @@ thing:
 	lda ptr + 1
 	sta it_hi,y
 	lda o_b1
-	jmp add_item
 
 ; Note sprite X at column ox, line A among the things to pick up
 add_item:
@@ -1262,11 +1262,11 @@ add_item:
 
 ; mw x mh = the cells sprite X covers, o_low lines down
 thing_size:
-	lda spr_w,x
+	lda spr_w - FIGURES,x
 	lsr
 	adc #0			; whole cells
 	sta mw
-	lda spr_h,x
+	lda spr_h - FIGURES,x
 	clc
 	adc o_low
 	sbc #0
@@ -1315,13 +1315,13 @@ plot_eor:
 
 ; src = the picture of sprite X. Figures are put together from strips of 8 lines, which they share. Keeps X
 use_sprite:
-	lda spr_lo,x
-	sta src
-	lda spr_hi,x
-	sta src + 1
-	bne .whole
+	cpx #FIGURES
+	bcs .whole
 	stx t0
-	ldx src
+	txa
+	asl
+	adc t0
+	tax
 	ldy #0
 .strip	lda strips_of,x		; its number, less how many are above it, + 2: so that Y runs on
 	pha
@@ -1355,7 +1355,12 @@ use_sprite:
 	lda #>FIGURE
 	sta src + 1
 	ldx t0
-.whole	rts
+	rts
+.whole	lda spr_lo - FIGURES,x
+	sta src
+	lda spr_hi - FIGURES,x
+	sta src + 1
+	rts
 
 ; Draw sprite X at column ox, line plot_y, black included, cut off at the bottom of the room. From FIRST_PACKED on, each
 ; 8 lines start with a byte that has a 1 for every line that's the same as the one above, and so isn't stored
@@ -1363,14 +1368,14 @@ plot:
 	jsr use_sprite
 	cpx #FIRST_PACKED
 	ror b2			; top bit: packed
-	lda spr_w,x
+	lda spr_w - FIGURES,x
 	sta sp_w
 	lda #ROWS * 8
 	sec
 	sbc plot_y
-	cmp spr_h,x
+	cmp spr_h - FIGURES,x
 	bcc +
-	lda spr_h,x
+	lda spr_h - FIGURES,x
 +	sta sp_h
 	lda ox
 	asl
@@ -1810,19 +1815,17 @@ blocked:
 	clc
 	adc #FEET
 	jsr .line_test
-	bne +
+	bne .touches
 	lda ty
 	clc
 	adc #FEET + 3
-	jsr .line_test
-+	rts
 .line_test			; both ends of the feet, on line A
 	lsr
 	and #$fc
 	sta t0
 	lda tx
 	jsr .point
-	bne +
+	bne .touches
 	lda tx
 	clc
 	adc #7
@@ -1832,15 +1835,9 @@ blocked:
 	pha
 	and #7
 	tax
-	pla
-	lsr
-	lsr
-	lsr
-	ora t0
-	tay
-	lda solid,y
-	and bits,x
-+	rts
+	jmp in_row
+.touches
+	rts
 
 
 !zone hands
@@ -2164,14 +2161,14 @@ pick_up:
 
 ; Take a thing with sprite A; itm says which bundle. Carry clear if he can't use it
 take:
-	ldx #8
+	ldx #9
 -	cmp item_spr,x
 	beq +
 	dex
 	bpl -
 	bmi .cant
 +	stx t3
-	cpx #7
+	cpx #8
 	bcc .kit
 	beq .food
 	ldx itm
@@ -2184,7 +2181,7 @@ take:
 	bcs .cant
 	inc health
 	bne .got
-.kit	cpx #6
+.kit	cpx #7
 	bne +
 	lda uniform
 	bne .cant
@@ -2206,7 +2203,7 @@ take:
 	rts
 .cant	clc
 	rts
-.amount	!byte 1, 1, 1, 5, 1, 1
+.amount	!byte 1, 1, 1, 2, 1, 1, 1	; bullets come in twos
 
 !zone pushing
 ; Walking against something for a while uses it: doors, chests, barrels, fuse box, main gate
@@ -2305,7 +2302,7 @@ touching:
 	clc
 	adc #1
 	sta mw
-	lda #4
+	adc #2
 	sta mh
 .touch	lda p_r
 	cmp ox
@@ -2397,7 +2394,12 @@ touching:
 	cmp #SPR_CHEST
 	beq .chest
 	cmp #SPR_BARREL
-	beq .chest
+	bne +
+	lda crowbar
+	bne .chest
+	lda #T_CROWBAR
+	jmp say
++
 	cmp #SPR_DIG
 	bne +
 	jmp .dig
@@ -2618,7 +2620,12 @@ chase:
 	beq .blind
 	lda g_why,x
 	bne .saw
+	dex
+	cpx see_turn
+	bne +			; he hasn't looked again since
+	inx
 	jsr target_prisoner
++	ldx cur
 	jsr touches
 	bcs +
 	jmp caught
@@ -2688,15 +2695,6 @@ chase:
 	jsr dog_speed
 	eor #2
 	jmp .pace
-; A = 2 steps, which is a whole byte, one time in 4, by A
-dog_speed:
-	and #3
-	bne +
-	lda #2
-	rts
-+	lda #0
-	rts
-
 search:
 	lda g_sees,x
 	bne .saw2
@@ -2715,17 +2713,10 @@ turn:
 	beq +
 	lsr			; from up to left, from down to right
 	ror
-	sta s_left,x
-	lda #2
-	sta s_face,x
-	rts
+	jmp face_side
 +	lda s_left,x		; from left to down, from right to up
 	eor #$80
-	asl
-	lda #0
-	rol
-	sta s_face,x
-	rts
+	jmp face_along
 .saw2	jmp .saw
 .give_up
 	lda g_why,x
@@ -2801,7 +2792,77 @@ target_prisoner:
 	sta g_gy,x
 	lda crumb_n
 	sta g_crumb,x
+	jmp route
 .on3	rts
+
+; Z set if guard X can start along axis A, 0 across, and then finish along the other. ex = the shorter of them. Keeps X
+way_clear:
+	sta ln
+	stx .guard + 1
+	jsr gauge
+	cmp lny
+	lda #0
+	rol
+	sta ex
+	jsr leg
+	bne .guard
+	jsr leg
+.guard	ldx #0
+	tay
+	rts
+; Go the other way than ln: 0 up or down, 1 across. A = 0 if it's clear
+leg:
+	lda ln
+	eor #1
+	sta ln
+-	ldx ln
+	dec lny,x
+	bmi +
+	lda ly,x
+	clc
+	adc iy,x
+	sta ly,x
+	ldy ly
+	lda lx
+	jsr cell_solid
+	beq -
+	rts
++	lda #0
+	rts
+
+; ly and lx = the cell guard X is in, and how far the prisoner is from it and which way. A = how far across
+gauge:
+	lda s_x,x
+	jsr .column
+	sta lx
+	lda s_y,x
+	jsr .line
+	sta ly
+	ldx #0
+	lda py
+	jsr .line
+	jsr .apart
+	inx
+	lda px
+	jsr .column
+.apart	ldy #1
+	sec
+	sbc ly,x
+	bcs +
+	eor #$ff
+	adc #1
+	ldy #$ff
++	sta lny,x
+	sty iy,x
+	rts
+.line	clc
+	adc #18
+.column	clc
+	adc #4
+	lsr
+	lsr
+	lsr
+	rts
 
 aim:
 	lda #1
@@ -3008,12 +3069,6 @@ set_leg:
 turn2:	lda #45
 	sta g_time,x
 	jmp turn
-his_data:
-	lda g_data,x
-	sta ptr
-	lda #>ROOM
-	sta ptr + 1
-	rts
 ; Guard X takes A steps towards g_gx, g_gy, along one axis until that's done or blocked and then the other.
 ; Carry set if he's there, or can't get nearer
 walk:
@@ -3539,8 +3594,11 @@ prep:
 	and #$7f
 	tax
 	jsr use_sprite
-	lda spr_w,x
-	sta sp_w		; 2, or 3 with an arm out
+	lda #2			; or 3 with an arm out
+	cpx #FIGURES
+	bcc +
+	lda spr_w - FIGURES,x
++	sta sp_w
 	ldx ps
 	ldy s_y,x
 	sty s_sy,x
@@ -4102,7 +4160,7 @@ low_code:
 ; ---- the ups and downs of a prisoner ----
 
 new_life:
-	ldx #5
+	ldx #6
 	lda #0
 	sta flash
 -	sta kit,x
@@ -4256,7 +4314,7 @@ announce:
 
 ; Leave what the prisoner carries where he is
 drop_kit:
-	ldx #5
+	ldx #6
 	lda #0
 -	ora kit,x
 	dex
@@ -4284,7 +4342,7 @@ drop_kit:
 	adc #16
 	sta d_y,x
 	jsr .first		; Y = the last byte of its contents
-	ldx #5
+	ldx #6
 -	lda kit,x
 	clc
 	adc d_kit,y
@@ -4296,12 +4354,13 @@ drop_kit:
 	dex
 	bpl -
 .none	rts
-.first	txa			; 6X + 5
-	asl
-	sta t0
+.first	stx t0			; 7X + 6
+	txa
 	asl
 	adc t0
-	adc #5
+	asl
+	adc t0
+	adc #6
 	tay
 	rts
 
@@ -4310,7 +4369,7 @@ take_bundle:
 	lda #0
 	sta d_room,x
 	jsr .first
-	ldx #5
+	ldx #6
 -	lda kit,x
 	clc
 	adc d_kit,y
@@ -4740,19 +4799,15 @@ show_kit:
 	lda #0
 	sta kit_dirty
 	sta cx
-	lda health
-	sta t3
-	beq +
--	ldx #SPR_HEART
+	ldx #SPR_HEART
 	jsr icon
 	inc cx
-	dec t3
-	bne -
-+	lda #4			; 3 hearts, and a space
-	sta cx
+	lda health
+	jsr .digit
+	inc cx			; and a space
 	ldy #0
 .each	sty t3
-	lda kit,y		; the uniform comes seventh
+	lda kit,y		; the uniform comes last
 	beq .none
 	ldx item_spr,y
 	jsr icon
@@ -4760,24 +4815,27 @@ show_kit:
 	ldy t3
 	ldx counted,y
 	beq .none
-	ldx cx
-	ldy #ROWS
-	jsr at
-	ldy t3
 	lda kit,y
-	ora #"0"
-	jsr print_char
-	inc cx
+	jsr .digit
 .none	ldy t3
 	iny
-	cpy #7
+	cpy #8
 	bne .each
 	lda alarm
 	beq .none_on
 	jmp .bell
 .none_on
 	rts
-counted: !byte 1, 0, 0, 1, 0, 1, 0
+.digit	ora #"0"
+	pha
+	ldx cx
+	ldy #ROWS
+	jsr at
+	pla
+	jsr print_char
+	inc cx
+	rts
+counted: !byte 1, 0, 0, 1, 0, 1, 0, 0
 
 ; 8 x 8 sprite X at column cx of the status line
 icon:
@@ -5142,20 +5200,7 @@ low3_code:
 ; Z set if nothing solid stands between guard X and the prisoner
 los:
 	stx .slot + 1
-	lda s_x,x
-	jsr .column
-	sta lx
-	lda s_y,x
-	jsr .line
-	sta ly
-	ldx #0
-	lda py
-	jsr .line
-	jsr .apart
-	inx
-	lda px
-	jsr .column
-	jsr .apart
+	jsr gauge
 	cmp lny
 	bcs +
 	lda lny
@@ -5191,29 +5236,25 @@ los:
 .slot	ldx #0
 	cmp #0
 	rts
-; How far cell A is from ly or lx, and which way
-.apart	ldy #1
-	sec
-	sbc ly,x
-	bcs +
-	eor #$ff
-	adc #1
-	ldy #$ff
-+	sta lny,x
-	sty iy,x
-	rts
-.column	clc
-	adc #4
-	lsr
-	lsr
-	lsr
-	rts
-.line	clc
-	adc #22
-	lsr
-	lsr
-	lsr
-	rts
+
+; Guard X will go one way and then the other. If something's in the way like that, have him start with the other. When that's
+; no good either he takes the longer way, which keeps him facing the prisoner, until something better turns up. Keeps X
+route:
+	lda g_axis,x
+	jsr way_clear
+	beq +
+	lda g_axis,x
+	eor #1
+	jsr way_clear
+	beq ++
+	lda ex
+	cmp g_axis,x
+	bne +
+++	lda g_axis,x
+	eor #1
+	sta g_axis,x
+	jmp push_corner
++	rts
 
 ; Z clear if cell A, Y is solid
 cell_solid:
@@ -5224,6 +5265,7 @@ cell_solid:
 	asl
 	asl
 	sta t0
+in_row:				; column on the stack, 4 * the row in t0, X = the bit
 	pla
 	lsr
 	lsr
@@ -5234,6 +5276,20 @@ cell_solid:
 	and bits,x
 	rts
 
+; A = 2 steps, which is a whole byte, one time in 4, by A
+dog_speed:
+	and #3
+	bne +
+	lda #2
+	rts
++	lda #0
+	rts
+his_data:
+	lda g_data,x
+	sta ptr
+	lda #>ROOM
+	sta ptr + 1
+	rts
 low3_end:
 }
 !if low3_end > $0d9f { !error "Too much in the third low code by ", low3_end - $0d9f, " bytes" }
@@ -5362,11 +5418,13 @@ face_prisoner:
 	cmp ady
 	bcc +
 	lda sdx
+face_side:			; left if A is $80
 	sta s_left,x
 	lda #2
 	sta s_face,x
 	rts
 +	lda sdy
+face_along:			; up if A is $80
 	asl
 	lda #0
 	rol

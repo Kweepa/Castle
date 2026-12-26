@@ -17,10 +17,10 @@ const die = (lines) => {
 const unusable = [...m.problems(gfx), ...R.badRooms(castle)];
 if (unusable.length) die(unusable);
 R.upgrade(castle);
-const faults = process.argv.includes("--unchecked") ? [] : R.checkRooms(castle.rooms, gfx.sprites, gfx.palettes.length);
+const faults = process.argv.includes("--unchecked") ? [] : R.checkRooms(castle.rooms, gfx.sprites, gfx.palettes.length, R.tuned(castle, "parts"));
 if (faults.length) die(["Fix these in the room editor first:", ...faults.map((f) => `  ${f.room ? f.room.name + ": " : ""}${f.text}`)]);
 
-if (!process.argv.includes("--unchecked")) for (const p of checkWays(castle.rooms, gfx.sprites).problems) console.log("Warning: " + p);
+if (!process.argv.includes("--unchecked")) for (const p of checkWays(castle.rooms, gfx.sprites, R.tuned(castle, "parts")).problems) console.log("Warning: " + p);
 
 const find = (n) => gfx.sprites.find((s) => s.name === n);
 const sprites = R.numbered(gfx.sprites), id = (n) => sprites.findIndex((s) => s.name === n);
@@ -41,17 +41,17 @@ for (const n of [R.CAP, R.BRICK, R.MARK, "hud_heart", "hud_alarm", "item_kit", .
 out.push("data_graphics:");
 data("cell_cap", byColumn(find(R.CAP)));
 data("cell_brick", byColumn(find(R.BRICK)));
-// A figure's address is 0 and the place of its three strips in strips_of
-const { strips, lists } = m.shareStrips(sprites), listed = [...lists.keys()], shared = (s) => lists.has(s.name);
-if (listed.length > 85 || strips.length > 253) die(["Too many figures"]);
+// The figures are first, with three strips each in strips_of. The rest have an address and a size
+const { strips, lists } = m.shareStrips(sprites), shared = (s) => lists.has(s.name), rest = sprites.slice(lists.size);
+if (rest.some(shared) || lists.size > 85 || strips.length > 253) die(["Too many figures"]);
 data("strips", strips.flatMap((rows) => rows.flatMap(bytesOf)));
 data("strips_of", [...lists.values()].flatMap((l) => l.map((n, k) => n + 2 - k))); // use_sprite allows for this
 const picture = (s) => sprites.indexOf(m.samePicture(sprites, s));
 sprites.forEach((s, i) => { if (!shared(s) && picture(s) === i) data(`spr${i}`, m.isPacked(s) ? m.packLines(s) : byRow(s)); });
-table("spr_lo", sprites.map((s, i) => (shared(s) ? listed.indexOf(s.name) * 3 : `<spr${picture(s)}`)));
-table("spr_hi", sprites.map((s, i) => (shared(s) ? 0 : `>spr${picture(s)}`)));
-data("spr_w", sprites.map((s) => s.w / 4));
-data("spr_h", sprites.map((s) => s.h));
+table("spr_lo", rest.map((s) => `<spr${picture(s)}`));
+table("spr_hi", rest.map((s) => `>spr${picture(s)}`));
+data("spr_w", rest.map((s) => s.w / 4));
+data("spr_h", rest.map((s) => s.h));
 data("spr_flags", sprites.filter((s) => s.kind === "tile").map((s) => (s.solid ? 1 : 0) | (s.name === R.UP ? 2 : 0) | (s.name === R.DOWN ? 4 : 0)
   | (R.ITEMS.includes(s.name) ? 8 : 0) | (s.name === "fuse_box" ? 16 : 0)
   | (R.PUSHED.includes(s.name) ? 32 : 0)));
@@ -120,7 +120,7 @@ while (starts.length < R.PRISONERS) starts.push(starts.at(-1));
 ["floor", "mx", "my", "x", "y"].forEach((n, k) => data(`start_${n}`, starts.map((s) => s[k])));
 const lying = ["prisoner_fallen", "guard_fallen", "officer_fallen", "longjohns_fallen"].map(find);
 if (lying.some((s) => s.w > 24 || s.h !== lying[0].h || s.h > 24)) die(["The four fallen figures must be the same height as each other, and no more than 24 x 24"]);
-const constants = { BODY_H: lying[0].h, FLOORS: gfx.palettes.length, N_GUARDS: Math.min(R.MAX_GUARDS, Math.max(1, guards)), SPR_CHEST: id(R.CHEST), SPR_CHEST_OPEN: id(R.CHEST_OPEN),
+const constants = { FIGURES: lists.size, BODY_H: lying[0].h, FLOORS: gfx.palettes.length, N_GUARDS: Math.min(R.MAX_GUARDS, Math.max(1, guards)), SPR_CHEST: id(R.CHEST), SPR_CHEST_OPEN: id(R.CHEST_OPEN),
   SPR_FUSE: id("fuse_box"), SPR_BARREL: id(R.BARREL), SPR_FOOD: id("item_food"), SPR_DOOR_FRONT: id("door_front_closed"), SPR_DOOR_SIDE: id("door_side_closed"), SPR_UP: id(R.UP), SPR_GLIDER: id(R.GLIDER), SPR_DIG: id(R.STONES), SPR_HEART: id("hud_heart"), SPR_ALARM: id("hud_alarm"), SPR_KIT: id("item_kit"), SPR_MARK: id(R.MARK), FIRST_PACKED: sprites.findIndex(m.isPacked), FIRST_TILE: sprites.findIndex((s) => s.kind === "tile"), TILE_BITS: R.tileBits(sprites), SPR_HANDS: figure("guard_hands_up"),
   SPR_PRISONER_DOWN: id("prisoner_fallen"), SPR_GUARD_DOWN: id("guard_fallen"), SPR_OFFICER_DOWN: id("officer_fallen"), SPR_JOHNS_DOWN: id("longjohns_fallen") };
 const editors = { ART: artCost(gfx.sprites, castle.rooms) }; // for build.py to tell the editor how much room there is

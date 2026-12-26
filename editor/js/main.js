@@ -819,7 +819,7 @@ for (const v of VIEWS) $("view-" + v).onclick = () => { view = v; refresh(); };
 
 roomsUi = roomView.create({
   el, picture, fit, paint, edit, say, snapshot, record, refresh,
-  sprites: () => doc.sprites, rooms: () => castle.rooms, palettes: () => doc.palettes,
+  sprites: () => doc.sprites, rooms: () => castle.rooms, palettes: () => doc.palettes, parts: () => R.tuned(castle, "parts"),
   colours: (f, dark) => colours(dark, f),
   renderPalette,
   rgb: (f, dark) => (dark ? m.darkened(doc.palettes[f].colours) : doc.palettes[f].colours).map((n) => m.BBC_COLOURS[n].slice(1)),

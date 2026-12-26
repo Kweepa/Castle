@@ -343,7 +343,7 @@ export function create(app) {
   }
 
   function refresh() {
-    faults = R.checkRooms(rooms(), app.sprites(), app.palettes().length);
+    faults = R.checkRooms(rooms(), app.sprites(), app.palettes().length, app.parts());
     if (picked >= 0 && picked !== null && !object()) picked = null;
     if (picked < 0 && !startAt()) picked = null;
     if (group().length !== many.length) many = [];
@@ -384,7 +384,7 @@ export function create(app) {
       if (!w) return null;
       const lo = (v, a, len, n) => Math.max(a, Math.min(a + len - n, v));
       return w.type === "hwall" ? { type: t, dir: "front", state: tool.state, x: Math.min(lo(c.x, w.x, w.len, 2), R.COLS - 2), y: w.y }
-        : { type: t, dir: "side", state: tool.state, x: c.x, y: Math.max(0, lo(c.y - 1, w.y, w.len, 4)) };
+        : { type: t, dir: "side", state: tool.state, x: c.x, y: Math.max(0, lo(c.y - 1, w.y, w.len, 3)) };
     }
     const s = find(tool.sprite);
     if (!s) return null;

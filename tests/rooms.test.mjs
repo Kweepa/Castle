@@ -23,6 +23,14 @@ test("walls block and open doors don't", () => {
   assert.deepEqual([at(5, 10), at(6, 13), at(9, 10), at(10, 13)], [0, 0, 1, 1]);
 });
 
+test("a doorway in a side wall is as high as its door", () => {
+  const art = find("door_side_closed"), { pixels, solid } = R.renderRoom(room({ objects: [door("side", 31, 10), door("side", 0, 10, "closed")] }), find);
+  assert.equal(R.doorCells(door("side", 31, 10)).h * 8, art.h);
+  assert.deepEqual([9, 10, 11, 12, 13].map((y) => solid[y * R.COLS + 31]), [1, 0, 0, 0, 1]);
+  assert.deepEqual([9, 10, 11, 12, 13].map((y) => solid[y * R.COLS]), [1, 1, 1, 1, 1]);
+  art.rows.forEach((row, j) => assert.equal([...pixels.slice((80 + j) * R.W, (80 + j) * R.W + art.w)].join(""), [...row].join(""), `row ${j}`));
+});
+
 test("rooms encode to the bytes the engine reads", () => {
   const r = room({ objects: [{ type: "guard", kind: "officer", x: 3, y: 9, path: [[7, 9]] }, { type: "thing", sprite: "bed", x: 2, y: 5, dy: 3 },
     { type: "thing", sprite: "chest_closed", x: 9, y: 5, dy: 0, holds: "item_key" }, { type: "thing", sprite: "chest_open", x: 9, y: 8, dy: 0 },
@@ -81,6 +89,14 @@ test("a guard can't start where something will be opened or taken", () => {
   }
   for (const sprite of ["chest_closed", "barrel"]) assert.match(on({ type: "thing", sprite, dy: 0 }), /inside something solid/);
   for (const dir of ["front", "side"]) for (const state of ["closed", "locked", "strong"]) assert.match(on({ type: "door", dir, state }), /inside something solid/);
+});
+
+test("the castle must have the parts the glider needs", () => {
+  const part = { type: "thing", sprite: "item_glider", x: 5, y: 14, dy: 0 }, r = room({ starts, objects: [part, { type: "thing", sprite: "chest_closed", x: 9, y: 14, dy: 0, holds: "item_glider" }] });
+  const says = (n) => R.checkRooms([r], sprites, 4, n).map((p) => p.text);
+  assert.deepEqual(says(2), []);
+  assert.match(says(3)[0], /needs 3 parts and the castle has 2/);
+  assert.deepEqual(R.checkRooms(doc.rooms, sprites, 4, R.tuned(doc, "parts")), []);
 });
 
 test("chests, starts and older files", () => {

@@ -70,11 +70,14 @@ the player chooses. Survivors escape too, and the final rank counts them.
   truncheon over his head shows when it would: that's the sprite `knockout_mark`, under Items in the graphics editor.
 - **Standing:** if his step doesn't take him anywhere, against a wall for instance, he stands instead of walking on the spot.
 - **Pushing:** walk against a thing to use it: doors, chests, barrels, the fuse box, the main gate, the loose stones, the glider.
-- **Barrels** take as long to search as chests. One in 8 has food, chosen by chance and by the barrel's place. When some is
+- **Barrels** want the crowbar, which is in the Boiler room and isn't used up. They take as long to search as chests. One in 8 has food, chosen by chance and by the barrel's place. When some is
   eaten the choice is made afresh, so searching the same empty barrel again is no use and nothing has to be remembered.
+- **Bullets** come in twos wherever they're found: lying about, in a chest or on a guard. Nobody can carry more than 9. What a prisoner
+  had when he was caught or shot can be picked up whole.
 - **Pistols** are empty when found. There are three: in the Ice house, the Guardroom and the Armoury, none of them near the cells.
 - **Digging** wants the spade and takes 29 seconds (the Miner 14). It can be done in bits, and by more than one prisoner. Guards
-  within 14 cells hear it (5 for the Miner). **The glider** wants 3 parts (2 for the Pilot).
+  within 14 cells hear it (5 for the Miner). **The glider** wants 3 parts (2 for the Pilot). The number is set
+  in the editor, which wants at least that many in the castle.
 - **Hold-ups:** aim at a guard who hasn't seen you and his hands go up for 4 seconds. Touch him to lay him
   out, which always works. Officers never surrender.
 - **Coshing** works half the time, 75% for the Thief and Miner. If it fails the guard is after him, half a second later.
@@ -87,7 +90,8 @@ the player chooses. Survivors escape too, and the final rank counts them.
   he is drawn as any guard, aiming too: the player has to keep track of which one he is.
 - **Being chased:** a guard who loses sight of you goes to where he last saw you, then follows the way you went, by crumbs you drop every
   4 updates you're moving. He keeps 32 of them, 5 seconds' worth, so to lose him run until he's that far behind, or leave the room. At the
-  end of the trail he looks about, then goes back to his patrol. Noises leave no trail. A guard who touches you arrests you. He shoots only if he has been after you
+  end of the trail he looks about, then goes back to his patrol. Noises leave no trail. He goes across and then up or down, or the
+  other way about: he takes whichever has nothing in the way, and if neither will do, the longer first until one does. A guard who touches you arrests you. He shoots only if he has been after you
   for 4 seconds, or you have fired, or held him up, or the alarm is on; officers always shoot. Bullets fly at 6 pixels an update (2 to 8 in
   the editor: any more and they could pass through a wall), half as fast again as running, so from a few steps away they can be dodged. Three hits kill; food mends one. Officers follow you into the next room.
 - **Times:** the alarm, which only the main gate sets off, lasts 30 seconds; lights stay out for 40 unless a guard
@@ -134,9 +138,9 @@ The castle is a maze. Each floor is a winding tree of rooms with dead ends, and 
 - Plain Model B, no sideways RAM. One load, so it suits disc or tape.
 - Mode 1 cut down to 256x192: 184 lines of room, 8 of status. Screen at &5000-&7FFF (12K), 512 bytes
   per character row. About 18.5K left once loading has finished.
-- The status line has 32 columns: 3 hearts, up to 10 of kit packed together, an icon that flashes while the
+- The status line has 32 columns: a heart and how many he has, up to 11 of kit packed together, an icon that flashes while the
   alarm is on (`hud_alarm`), then the prisoner and the floor. A message covers only those two, for 2 seconds, and so does the room's
-  name on the way in. Both can have 16 letters: the editor and the build check.
+  name on the way in, for 10 seconds or until the next message. Both can have 16 letters: the editor and the build check.
 - Horizontal walls are an 8-pixel cap over a 24-pixel face. A solid wall is a block of caps, of any width and height.
 - Colours: 0 black (transparent in sprites), 1 red, 2 blue, 3 yellow. Left-facing sprites are mirrored
   from right-facing ones.
@@ -144,10 +148,10 @@ The castle is a maze. Each floor is a winding tree of rooms with dead ends, and 
 
 | Use | Bytes |
 |---|---|
-| Code | 9210 |
-| Graphics, music, text and tables | 5041 |
-| Rooms | 1846 |
-| Free below the screen | 132 |
+| Code | 9313 |
+| Graphics, music, text and tables | 4945 |
+| Rooms | 1850 |
+| Free below the screen | 116 |
 
 Sprites, tiles, rooms, music, words and code all share what's free: there's no limit for each. The build writes how much there was for
 sprites, tiles and rooms to `build/memory.json`, and the editor shows what's left of that as they change.
@@ -241,7 +245,8 @@ the choice of prisoner share one, and the end is quiet. All five are original.
   they're let go.
 - Pushing against a wall within 8 pixels of an opening slides the prisoner into it. After stairs, movement
   waits until the direction keys are let go.
-- An open door is only a gap in the wall, 4 rows high: the game draws nothing there.
+- An open door is only a gap in the wall, 4 rows high in a wall across and 3 in a side wall, like the shut ones. Someone up to a row above or
+  below a side doorway is led into it, so put one next to a wall across no more than a row away from it, or well clear: the game draws nothing there.
 - Stairs up are 2 cells wide and 3 high, set in a solid block of wall 4 wide and 5 high, which the game and editor draw by
   themselves: the 2 rows above the stairs are the rest of the stairwell. So they can only be climbed from below. Stairs down can be entered from any side.
 - Stairs down, 2 cells by 2, go right above the stairs up they lead to: the same column, 2 rows higher. The editor can move them there.

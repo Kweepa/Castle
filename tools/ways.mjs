@@ -94,11 +94,11 @@ export function castle(rooms, sprites) {
  * Try the locked doors in every order the keys allow, for prisoners who can't pick locks.
  * Problems: a way out that some order of spending the keys would close for good, and things nobody can get to.
  */
-export function checkWays(rooms, sprites) {
+export function checkWays(rooms, sprites, parts = 3) {
   const c = castle(rooms, sprites), out = new Set(), seen = new Set(), todo = [0];
   const spots = new Map(c.things.map((t) => [t, c.beside(t.room, t.o).map((b) => b.cell)]));
   const get = (n) => c.things.filter((t) => t.gives === n);
-  const want = { "the main gate": ["main_gate", 1, "item_papers", 1], "the tunnel": [R.STONES, 1, "item_spade", 1], "the glider": [R.GLIDER, 1, "item_glider", 3] };
+  const want = { "the main gate": ["main_gate", 1, "item_papers", 1], "the tunnel": [R.STONES, 1, "item_spade", 1], "the glider": [R.GLIDER, 1, "item_glider", parts] };
   let ends = 0;
   while (todo.length) {
     const mask = todo.pop();

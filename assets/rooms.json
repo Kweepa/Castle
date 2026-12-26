@@ -175,7 +175,7 @@
      "dir": "side",
      "state": "open",
      "x": 31,
-     "y": 17
+     "y": 18
     }
    ]
   },
@@ -203,7 +203,7 @@
      "dir": "side",
      "state": "open",
      "x": 0,
-     "y": 17
+     "y": 18
     },
     {
      "type": "door",
@@ -520,6 +520,13 @@
      "state": "open",
      "x": 22,
      "y": 22
+    },
+    {
+     "type": "thing",
+     "sprite": "item_crowbar",
+     "x": 29,
+     "y": 6,
+     "dy": 0
     }
    ]
   },
@@ -5841,7 +5848,7 @@
      "dir": "side",
      "state": "closed",
      "x": 31,
-     "y": 17
+     "y": 18
     }
    ]
   },
@@ -5925,7 +5932,7 @@
      "dir": "side",
      "state": "closed",
      "x": 0,
-     "y": 17
+     "y": 18
     },
     {
      "type": "door",
@@ -6063,7 +6070,7 @@
      "dir": "side",
      "state": "open",
      "x": 31,
-     "y": 17
+     "y": 18
     }
    ]
   },
@@ -6151,7 +6158,7 @@
      "dir": "side",
      "state": "open",
      "x": 0,
-     "y": 17
+     "y": 18
     },
     {
      "type": "door",
@@ -6874,8 +6881,9 @@
   }
  ],
  "tuning": {
-  "aim": 0.3,
+  "aim": 0.2,
   "pick": 5,
-  "bullet": 7
+  "bullet": 8,
+  "rest": 1.2
  }
 }
