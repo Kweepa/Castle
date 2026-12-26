@@ -28,20 +28,22 @@ export const PUSHED = ["chest_closed", "fuse_box", "main_gate", STONES, GLIDER, 
 export const PRISONERS = 5; // and as many places to start
 export const NAMES = ["Thief", "Actor", "Miner", "Pilot", "Mouse"]; // until the file has its own
 /**
- * How long things take and the like: key, the program's name for it, what it's called here, the usual, least and most, and
- * how many of the program's units there are to one of these. The program does 25 updates a second, and 8 to each step of a dig.
+ * How long things take and the like: key, the program's name for it, what it's called here, the usual, least and most,
+ * how many of the program's units there are to one of these, and what these are. The program does 25 updates a second, and
+ * 8 to each step of a dig. Its dice are the OS's timer, which goes from 39 down to 0.
  */
 export const TUNING = [
-  ["hearts", "HEARTS", "Hearts to begin with", 3, 1, 3, 1],
+  ["hearts", "HEARTS", "Hearts to begin with", 3, 1, 3, 1, ""],
+  ["cosh", "COSH", "Coshing a guard works", 50, 0, 100, 0.4, "% of the time"],
+  ["goodCosh", "GOOD_COSH", "And for the thief and miner", 75, 0, 100, 0.4, "% of the time"],
   ["react", "REACT_TIME", "A guard takes to react", 0.5, 0.1, 10, 25],
   ["aim", "AIM_TIME", "A guard takes to aim", 0.5, 0.1, 10, 25],
   ["rest", "REST_TIME", "And before he shoots again", 1.4, 0.1, 10, 25],
-  ["sleep", "SLEEP_SECS", "A guard is out cold for", 45, 1, 250, 1],
   ["alarm", "ALARM_SECS", "The alarm lasts", 30, 1, 250, 1],
   ["dark", "DARK_SECS", "The lights stay out for", 40, 1, 250, 1],
   ["mend", "MEND_SECS", "Or, with a guard in the room", 8, 1, 250, 1],
   ["pick", "PICK_TIME", "The thief takes to pick a lock", 3, 0.2, 10, 25],
-  ["chest", "FUMBLE", "Everyone else takes to open a chest", 3, 0.2, 10, 25],
+  ["chest", "FUMBLE", "Everyone else takes to search", 3, 0.2, 10, 25],
   ["dig", "DIG_TIME", "Digging out takes, or half for the miner", 29, 1, 80, 25 / 8],
 ];
 export const tuned = (doc, key) => doc.tuning?.[key] ?? TUNING.find((t) => t[0] === key)[3];

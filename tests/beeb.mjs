@@ -163,6 +163,7 @@ export class Beeb {
   os() {
     const c = this.cpu, m = this.mem;
     c.cycles += 100; // roughly
+    m[0xfe45] = this.timer ?? 39 - Math.floor(c.cycles / 512) % 40; // the game's dice. A test can set them
     if (c.pc === 0xfff4) {
       if (c.a === 129) { const down = [...this.held].some((k) => KEYS[k] === c.x); c.x = c.y = down ? 0xff : 0; }
       else if (c.a === 19) c.cycles = (Math.floor(c.cycles / FRAME) + 1) * FRAME;

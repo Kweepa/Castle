@@ -164,7 +164,13 @@ export class Bot {
       for (let i = 0; i < 900 && b.get("room") === room; i++) {
         const s = [1, 2, 3].find((n) => b.get("s_kind", n) === 2);
         if (!s) throw new Caught();
-        if (b.get("blow")) { c.step("P"); c.step(); return; }
+        if (b.get("blow")) {
+          const id = b.get("g_id", b.get("blow"));
+          c.step("P");
+          if (b.get("g_stat", id) < 8) throw new Caught(); // bad luck
+          c.search(id);
+          return;
+        }
         if (b.get("g_state", s) !== PATROL) throw new Caught();
         const dx = b.get("s_x", s) - b.get("px"), dy = b.get("s_y", s) - b.get("py"), way = b.get("s_face", s);
         const behind = way === 0 ? dy > 0 : way === 1 ? dy < 0 : b.get("s_left", s) ? dx < 0 : dx > 0;
@@ -178,6 +184,16 @@ export class Bot {
       throw new Caught();
     });
     assert.ok(k >= 0, `never managed to knock out the guard\n${this.log.slice(-6).join("\n")}`);
+  }
+  /** Walk into a body until he has what's on it. */
+  search(id) {
+    const { b } = this;
+    for (let i = 0; b.get("g_stat", id) !== 3; i++) {
+      if (i > 160) throw new Caught();
+      const dx = b.get("g_bx", id) - b.get("px"), dy = b.get("g_by", id) - b.get("py");
+      this.step(Math.abs(dx) >= 14 && Math.abs(dy) < 2 ? (dx > 0 ? "X" : "Z") : dy > 0 ? "K" : "O"); // level with him, or from above or below
+    }
+    this.step();
   }
   seconds() { return Math.round(this.b.cpu.cycles / 80000 / 25); }
 }

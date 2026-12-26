@@ -80,11 +80,11 @@ test("the numbers under Gameplay reach the game, and silly ones are refused", ()
   const doc = JSON.parse(readFileSync(`${ROOT}assets/rooms.json`));
   for (const [name, v] of R.tuningConstants(doc)) assert.equal(game[name], v, name);
   const usual = Object.fromEntries(R.tuningConstants({}));
-  assert.deepEqual([usual.PICK_TIME, usual.REACT_TIME, usual.REST_TIME, usual.DIG_TIME, usual.SLEEP_SECS], [75, 12, 35, 90, 45]);
+  assert.deepEqual([usual.PICK_TIME, usual.REACT_TIME, usual.REST_TIME, usual.DIG_TIME, usual.COSH, usual.GOOD_COSH], [75, 12, 35, 90, 20, 30]);
   for (const [key, , , , least, most] of R.TUNING) {
     for (const v of [least, most]) {
       assert.deepEqual(R.badRooms({ ...doc, tuning: { [key]: v } }), []);
-      for (const [name, n] of R.tuningConstants({ tuning: { [key]: v } })) assert.ok(n >= 1 && n <= 254, name);
+      for (const [name, n] of R.tuningConstants({ tuning: { [key]: v } })) assert.ok(n >= (v ? 1 : 0) && n <= 254, name);
     }
     for (const v of [least - 1, most + 1, "3", null]) assert.equal(R.badRooms({ ...doc, tuning: { [key]: v } }).length, v === null ? 0 : 1, `${key} ${v}`);
   }

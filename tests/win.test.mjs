@@ -42,11 +42,12 @@ for (const [way, name] of [["by the main gate", "actor"], ["by the main gate", "
   ["over the rooftops", "pilot"], ["over the rooftops", "actor"]]) {
   test(`the ${name} can get out ${way}`, () => {
     const who = NAMES.indexOf(name), bot = new Bot(`win ${name} ${way}`.replaceAll(" ", "_"), who), [text, play] = WAYS[way];
-    bot.go("the passage", [bot.cell("Cell passage", 3, 18)]);
-    bot.knockOut(); // for his uniform
-    checkBackground(bot.b);
-    bot.use("Kennels", "item_key", has(0));
-    bot.play(play(bot, who));
+    bot.play([
+      () => bot.go("the passage", [bot.cell("Cell passage", 3, 18)]),
+      () => { bot.knockOut(); checkBackground(bot.b); }, // for his uniform
+      () => bot.use("Kennels", "item_key", has(0)),
+      ...play(bot, who),
+    ]);
     assert.ok(bot.out);
     bot.b.until((c) => c.pc === 0xfff4 && c.a === 129);
     assert.equal(bot.b.text(10).text, text);

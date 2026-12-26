@@ -82,7 +82,7 @@ test("running is heard, except the mouse's", () => {
 });
 
 test("each falls in his own clothes, and is still there on the way back", () => {
-  for (const [kind, stat, sprite] of [[2, 1, "guard_fallen"], [3, 6, "officer_fallen"], [4, 4, "longjohns_fallen"]]) {
+  for (const [kind, stat, sprite] of [[2, 1, "guard_fallen"], [3, 6, "officer_fallen"]]) {
     const b = start();
     visit(b, "Cells", 6, 18);
     arm(b);
@@ -162,7 +162,7 @@ test("bullets stop at walls", () => {
   checkBackground(b);
 });
 
-test("holding P aims: guards who haven't seen put their hands up, and touching one takes his uniform", () => {
+test("holding P aims: guards who haven't seen put their hands up, and touching one lays him out to be searched", () => {
   const b = start();
   visit(b, "Cells", 8, 18);
   arm(b, 3);
@@ -175,18 +175,24 @@ test("holding P aims: guards who haven't seen put their hands up, and touching o
   for (let i = 0; i < 20; i++) b.update("P", "X");
   assert.equal(b.get("px"), x, "aiming, he stands still");
   const id = b.get("g_id", 1);
-  hold(b, "X", () => b.get("uniform") === 1, 60);
-  assert.deepEqual([b.get("s_kind", 1), b.get("g_stat", id), b.get("kit", SHOTS)], [0, 2, 5]);
+  hold(b, "X", () => b.get("g_stat", id) === 9, 60);
+  assert.deepEqual([b.get("s_kind", 1), b.get("uniform"), b.get("kit", SHOTS)], [0, 0, 3], "nothing yet");
   wait(b, 2);
   checkBackground(b);
-  // and later he comes round
-  hold(b, "", () => b.get("g_stat", id) === 3, 45 * 25 + 30);
-  assert.ok(b.get("alarm") > 0);
-  assert.equal(flashes(b), true);
-  assert.equal(b.get("s_kind", 1) + b.get("s_kind", 2) + b.get("s_kind", 3), 4, "up and about in his long johns");
-  wait(b, 40);
+  hold(b, "X", () => b.get("uniform") === 1, 120);
+  assert.deepEqual([b.get("g_stat", id), b.get("kit", SHOTS), message(b)], [3, 5, "A uniform"]);
+  wait(b, 2);
   checkBackground(b);
-  hold(b, "", () => b.get("alarm") === 0, 31 * 25);
+});
+
+test("the alarm sounds at the gate for 30 seconds, and its icon flashes", () => {
+  const b = start();
+  visit(b, "Cells", 8, 18);
+  b.call("raise_alarm");
+  b.cpu.sp = 0xff; b.cpu.pc = b.sym.main; b.to("read_keys");
+  assert.equal(flashes(b), true);
+  const n = hold(b, "", () => b.get("alarm") === 0, 31 * 25);
+  assert.ok(n > 28 * 25, `${n}`);
   assert.equal(flashes(b), false);
 });
 
@@ -220,16 +226,84 @@ test("held up and left, he goes for his gun; officers never give in, and guards 
   }
 });
 
-test("P close behind a guard knocks him out, without a gun", () => {
-  const b = start();
-  visit(b, "Cells", 14, 18);
+/** Behind a guard or officer in the Cells who's facing right, with the dice at timer. */
+function creepUp(who, timer, kind = 2, x = 14) {
+  const b = start(who);
+  visit(b, "Cells", x, 18);
   face(b, "right");
-  post(b, 1, 2, 16, 18, "right");
-  b.update("P");
-  assert.equal(b.get("uniform"), 1);
-  assert.equal(b.get("s_kind", 1), 0);
-  wait(b, 2);
-  checkBackground(b);
+  post(b, 1, kind, 16, 18, "right");
+  b.timer = timer;
+  return b;
+}
+
+test("P close behind a guard knocks him out, some of the time, without a gun", () => {
+  const odds = [THIEF, ACTOR, MINER, PILOT, MOUSE].map((who) => {
+    let n = 0;
+    for (let t = 0; t < 40; t++) {
+      const b = creepUp(who, t), id = b.get("g_id", 1);
+      b.update("P");
+      const down = b.get("g_stat", id) === 9;
+      n += down;
+      assert.equal(b.get("s_kind", 1), down ? 0 : 2);
+      assert.equal(b.get("uniform"), 0, "he hasn't been searched");
+      if (!down) assert.deepEqual([state(b), message(b)], [NOTICE, "Halt!"]);
+      if (t % 13 === 0) { wait(b, 2); checkBackground(b); }
+    }
+    return n / 40;
+  });
+  assert.deepEqual(odds, [0.75, 0.5, 0.75, 0.5, 0.5]);
+  const b = creepUp(ACTOR, 39);
+  hold(b, "P", () => roomName(b) === "Cells" && b.get("waiting") !== undefined && b.cpu.pc === b.sym.read_keys && b.get("g_time", 1) === 1, 20);
+  assert.equal(b.get("s_kind", 1), 2, "holding P doesn't try again");
+});
+
+test("somebody out cold stays there, and is in the way until he's searched", () => {
+  for (const kind of [2, 3]) for (const who of [THIEF, MINER]) {
+    const b = creepUp(who, 0, kind), id = b.get("g_id", 1), was = b.get("px");
+    b.update("P");
+    b.update();
+    assert.equal(b.get("g_stat", id), kind === 2 ? 9 : 14);
+    const lies = (sprite) => {
+      const s = P.find(sprite), p = b.pixels(), x = (b.get("g_bx", id) - 4) >> 3 << 3, y = b.get("g_by", id) + 24 - s.h, c = b.copy();
+      c.call("take_off");
+      const q = c.pixels();
+      return s.rows.every((r, j) => q.slice((y + j) * 256 + x, (y + j) * 256 + x + s.w).join("") === r);
+    };
+    assert.ok(lies(kind === 2 ? "guard_fallen" : "officer_fallen"), "in his own clothes");
+    // He can always walk away from him, but not over him
+    for (const [key, x, y] of [["Z", -1, 0], ["O", 0, -1], ["K", 0, 1]]) {
+      const c = b.copy(), at = [c.get("px"), c.get("py")];
+      for (let i = 0; i < 12; i++) c.update(key);
+      const [dx, dy] = [c.get("px") - at[0], c.get("py") - at[1]];
+      if (x) assert.ok(dx * x > 8, `${key} ${dx}`);
+      if (key === "K") assert.ok(dy > 4, `${key} ${dy}`);
+    }
+    const n = hold(b, "X", () => b.get("uniform") === 1, 120);
+    assert.ok(who === THIEF ? n < 40 : n > 60, `${n}`);
+    assert.ok(b.get("px") - was < 8, "he's in the way");
+    assert.deepEqual([b.get("g_stat", id), b.get("kit", SHOTS), message(b)], [3, 0, "A uniform"], "bullets are no use to him");
+    b.update();
+    checkBackground(b);
+    assert.ok(lies("longjohns_fallen"));
+    for (let i = 0; i < 24; i++) b.update("X");
+    assert.ok(b.get("px") > b.get("g_bx", id) + 16, "now he can step over");
+    // A minute and a half later, and after going away
+    hold(b, "", () => b.get("g_stat", id) !== 3 || b.get("alarm") > 0 ? assert.fail("he woke") : false || (b.wakes = (b.wakes ?? 0) + 1) > 90 * 25, 90 * 25 + 5);
+    visit(b, "Crypt", 15, 21, true);
+    visit(b, "Cells", 8, 18, true);
+    assert.equal(b.get("g_stat", id), 3);
+    assert.ok(![1, 2, 3].some((s) => b.get("s_kind", s)));
+    checkBackground(b);
+  }
+  // From every side, whether walking or running, and he never gets stuck
+  for (const [key, x, y] of [["X", 8, 18], ["Z", 24, 18], ["K", 16, 16], ["O", 16, 21]]) for (const run of [[], ["SHIFT"]]) {
+    const b = creepUp(MINER, 0), id = b.get("g_id", 1);
+    b.update("P");
+    visit(b, "Cells", x, y);
+    b.set("g_bx", 128, id); b.set("g_by", R.feetToTop(18), id);
+    for (let i = 0; i < 160 && !b.get("uniform"); i++) b.update(key, ...run);
+    assert.equal(b.get("uniform"), 1, key);
+  }
 });
 
 test("clothes against light", () => {
@@ -636,6 +710,7 @@ test("a mark shows whenever P would knock a guard out, and at no other time", ()
   for (let i = 0; i < 24; i++) {
     b.update("X");
     const c = b.copy();
+    c.timer = 0;
     c.update("P");
     const would = c.get("s_kind", 1) === 0;
     assert.equal(drawn(), would, `at ${b.get("px")}`);
@@ -646,9 +721,10 @@ test("a mark shows whenever P would knock a guard out, and at no other time", ()
   b.set("px", 14 * 8);
   b.update();
   assert.ok(drawn());
+  b.timer = 0;
   b.update("P");
   wait(b, 2);
-  assert.deepEqual([b.get("uniform"), b.get("blow_hi")], [1, 0]);
+  assert.deepEqual([b.get("s_kind", 1), b.get("blow_hi")], [0, 0]);
   checkBackground(b);
 });
 

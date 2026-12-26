@@ -54,17 +54,16 @@ data("spr_h", sprites.map((s) => s.h));
 data("spr_flags", sprites.filter((s) => s.kind === "tile").map((s) => (s.solid ? 1 : 0) | (s.name === R.UP ? 2 : 0) | (s.name === R.DOWN ? 4 : 0)
   | (R.ITEMS.includes(s.name) ? 8 : 0) | (s.name === "fuse_box" ? 16 : 0)
   | (R.PUSHED.includes(s.name) ? 32 : 0)));
-// Figures: three facings (0 down, 1 up, 2 side) each for prisoner, guard, officer and long johns.
+// Figures: three facings (0 down, 1 up, 2 side) each for prisoner, guard and officer.
 const figure = (n, wide = false) => {
   const s = find(n);
   if (!s?.inGame || (s.w !== 8 && !(wide && s.w === 12)) || s.h !== 24) die([`The game needs ${n}, 8 x 24 pixels${wide ? " or 12 x 24" : ""}`]);
   return id(n);
 };
 const WHO = ["prisoner", "guard", "officer"], VIEWS = ["front", "back", "side"];
-const johns = Array(3).fill("longjohns_run_b");
-data("stand_art", [...WHO.flatMap((w) => VIEWS.map((v) => `${w}_${v}`)), ...johns].map((n) => figure(n)));
-data("aim_art", [...WHO.flatMap((w) => VIEWS.map((v) => `${w}_aim_${v}`)), ...johns].map((n) => figure(n, true)));
-const walks = [...WHO.flatMap((w) => ["down", "up", "side"].map((d) => `${w} walk ${d}`)), ...Array(3).fill("long johns run")].map((n) => {
+data("stand_art", WHO.flatMap((w) => VIEWS.map((v) => `${w}_${v}`)).map((n) => figure(n)));
+data("aim_art", WHO.flatMap((w) => VIEWS.map((v) => `${w}_aim_${v}`)).map((n) => figure(n, true)));
+const walks = WHO.flatMap((w) => ["down", "up", "side"].map((d) => `${w} walk ${d}`)).map((n) => {
   const a = gfx.anims.find((o) => o.name === n);
   if (!a?.frames.length) die([`The game needs an animation called "${n}"`]);
   return a;

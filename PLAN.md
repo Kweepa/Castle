@@ -37,8 +37,8 @@ keys allow.
    uniform does the reverse. Each floor has a fuse box; cutting the power draws a guard to fix it.
    Gunfire lights the room for a moment. Lights off is only a palette change: each colour drops a
    step (light to solid, solid to shadow, shadow to black), so walls and blue clothing vanish.
-2. **Stripped guards wake up.** Hold up or knock out a guard and take his uniform. Later he comes round in
-   his long johns and raises the alarm. Shooting him is permanent, but loud.
+2. **A cosh is a gamble.** Creep up behind a guard and knock him out: half the time. The rest of the time he turns round. Out cold he
+   stays there for good, in the way, until he's searched for his uniform and left in his long johns.
 3. **Five prisoners, one castle.** Each life is a different prisoner with their own cell and one talent.
    The castle stays as you left it, and dropped kit stays where the last prisoner fell. Being caught costs
    you your kit and returns you to your cell; only death uses up a prisoner.
@@ -52,16 +52,16 @@ never required. The game never says what the talents are: the player finds out. 
 
 | Prisoner | Talent |
 |---|---|
-| Thief | Picks locked doors and chests without a key, slowly |
+| Thief | Picks locked doors without a key, slowly; searches faster; a cosh works 75% of the time |
 | Actor | Officers must get much closer to see through a disguise |
-| Miner | Digs twice as fast and makes less noise |
+| Miner | Digs twice as fast and makes less noise; a cosh works 75% of the time |
 | Pilot | Needs one fewer glider part |
 | Mouse | Runs silently, and dogs don't bark |
 
 ## Play
 
 - **Controls:** Z and X move left and right, O and K up and down; Shift runs, and is heard. Escape starts again.
-  P: tap to fire; hold to aim (the direction keys then only turn). Close behind a guard it knocks him out, and a
+  P: tap to fire; hold to aim (the direction keys then only turn). Close behind a guard it tries to knock him out, and a
   truncheon over his head shows when it would: that's the sprite `knockout_mark`, under Items in the graphics editor.
 - **Standing:** if his step doesn't take him anywhere, against a wall for instance, he stands instead of walking on the spot.
 - **Pushing:** walk against a thing to use it: doors, chests, barrels, the fuse box, the main gate, the loose stones, the glider.
@@ -70,17 +70,21 @@ never required. The game never says what the talents are: the player finds out. 
 - **Pistols** are empty when found. There are three: in the Ice house, the Guardroom and the Armoury, none of them near the cells.
 - **Digging** wants the spade and takes 29 seconds (the Miner 14). It can be done in bits, and by more than one prisoner. Guards
   within 14 cells hear it (5 for the Miner). **The glider** wants 3 parts (2 for the Pilot).
-- **Hold-ups:** aim at a guard who hasn't seen you and his hands go up for 4 seconds. Touch him to take his uniform and
-  2 bullets. Officers never surrender.
+- **Hold-ups:** aim at a guard who hasn't seen you and his hands go up for 4 seconds. Touch him to lay him
+  out, which always works. Officers never surrender.
+- **Coshing** works half the time, 75% for the Thief and Miner. If it fails the guard is after him, half a second later.
+- **Bodies:** somebody out cold is in the way. Walk against him to search him, which takes as long as a chest and gives his uniform, and
+  2 bullets to a prisoner with a pistol. Then he can be walked over, so a body can't shut a prisoner in. He can always back
+  away from one. Guards step over them. The shot aren't in the way, and have nothing.
 - **Being seen:** guards see 45 degrees either side of the way they face, until something solid. In uniform, guards take
   you for one of theirs; officers know better within 10 cells (3 for the Actor). In the dark, blues hide you beyond 3
   cells but red is seen. Aiming, or the alarm, gives a uniform away. In uniform
   he is drawn as any guard, aiming too: the player has to keep track of which one he is.
 - **Being chased:** a guard who touches you arrests you. He shoots only if you have fired, or held him up, or the
   alarm is on; officers always shoot. Three hits kill; food mends one. Officers follow you into the next room.
-- **Times:** stripped guards wake after 45 seconds; the alarm lasts 30; lights stay out for 40 unless a guard
-  in the room mends the fuse, from 8. Chests take 3 seconds (the Thief 1), picking a lock 3; the three strong locks want a key. All are constants at the
-  top of `src/castle.asm`.
+- **Times:** the alarm, which only the main gate sets off, lasts 30 seconds; lights stay out for 40 unless a guard
+  in the room mends the fuse, from 8. Chests take 3 seconds (the Thief 1), picking a lock 3; the three strong locks want a key. All are set
+  in the editor, under Gameplay.
 - **Enemies:** guards patrol; officers see through disguises and follow you between rooms; dogs smell you
   in any clothes or light within 7 cells, and their bark brings the guards. A dog is faster than a walk and slower than a run.
   It can't be knocked out or held up, and runs off for good when shot.
@@ -132,12 +136,12 @@ The castle is a maze. Each floor is a winding tree of rooms with dead ends, and 
 
 | Use | Bytes |
 |---|---|
-| Code | 9082 |
-| Graphics, music, text and tables | 4944 |
+| Code | 9089 |
+| Graphics, music, text and tables | 4917 |
 | Rooms | 1846 |
-| Free below the screen | 268 |
+| Free below the screen | 261 |
 
-The sprite limit is 1820. The editor's three limits together allow 252 bytes more, which leaves 16.
+The sprite limit is 1820. The editor's three limits together allow 252 bytes more, which leaves 9.
 
 **How it's kept small**
 

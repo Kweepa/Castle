@@ -134,7 +134,7 @@ ink = $3d
 axis = $3e
 room = $3f
 ; Figures: slot 0 is the prisoner, 1 to 3 the guards here
-s_kind = $40		; 0 nobody, 1 prisoner, 2 guard, 3 officer, 4 long johns, 5 dog
+s_kind = $40		; 0 nobody, 1 prisoner, 2 guard, 3 officer, 5 dog
 s_x = $44
 s_y = $48
 s_face = $4c		; 0 down, 1 up, 2 side
@@ -231,11 +231,11 @@ m_dec = $0879
 m_tick = $087b
 
 CHANGED = $1200		; what has been opened or taken, by place: see where. 128 of them, in two halves
-g_stat = $1300		; every guard: 0 on duty, 1 dead, 2 asleep in long johns, 3 awake in them, 4 dead in them, 5 a dog run off, 6 a dead officer
+g_stat = $1300		; every guard: 0 on duty, 1 dead, 3 searched, in his long johns, 5 a dog run off, 6 a dead officer, + 8 if only out cold
 g_room = $1340		; where they fell: room and place
 g_bx = $0880		; in the printer's buffer and the envelopes
 g_by = $08c0
-g_secs = $1380		; until they wake
+bump = $1380		; the body he has just walked into, or $ff
 door_n = $13c0		; doors this room shares with the ones to its west and north
 door_x = $13c1		; 6 of them, as in ROOM
 door_y = $13c7
@@ -763,21 +763,14 @@ enter_room:
 	jsr bodies
 	ldx #N_GUARDS - 1
 -	lda g_stat,x
-	beq .on_duty
-	cmp #3
 	bne +
-	lda g_room,x
-	cmp room
-	bne +
-	beq .put
-.on_duty
 	lda follow_t		; an officer coming home after the prisoner arrives later
 	beq ++
 	cpx follow_id
 	beq +
 ++	jsr belongs
 	bcs +
-.put	stx gi
+	stx gi
 	txa
 	jsr add_guard
 	bcs +++
@@ -1555,6 +1548,8 @@ read_keys:
 	rts
 
 move:
+	ldx #$ff
+	stx bump
 	lda steps
 	sta wn
 .step	jsr step
@@ -1584,7 +1579,16 @@ step:
 	dex
 .try_x	jsr blocked
 	bne .slide_y
+	jsr body_at
+	bmi +
 	lda tx
+	sec
+	sbc g_bx,x
+	eor kx			; he can always walk away from the middle of it
+	bpl +
+	stx bump
+	bmi .vertical
++	lda tx
 	sta px
 	jmp .vertical
 .slide_y			; blocked: is there an opening just below or above?
@@ -1641,8 +1645,19 @@ step:
 	dey
 .try_y	jsr blocked
 	bne .slide_x
+	jsr body_at
+	bmi +
 	lda ty
+	sec
+	sbc g_by,x
+	adc #1
+	eor ky
+	bpl +
+	stx bump
+	bmi .to_stairs
++	lda ty
 	sta py
+.to_stairs
 	jmp .stairs
 .slide_x			; likewise to the right or left
 	lda kx
@@ -1967,17 +1982,26 @@ in_front:
 .out	clc
 	rts
 
-; Knock out a guard who hasn't noticed. Carry set if one was near enough
+; Try to knock out a guard who hasn't noticed. If it fails he does. Carry set if one was near enough
 cosh:
 	jsr behind
 	clc
 	beq +
 	stx victim
 	jsr thump
+	ldy who
+	lda TIMER		; 0 to 39
+	cmp .odds,y
 	ldx victim
-	jsr strip
+	bcs .missed
+	jsr floor_him
 	sec
 +	rts
+.missed	lda #0
+	jsr alert
+	sec
+	rts
+.odds	!byte GOOD_COSH, COSH, GOOD_COSH, COSH, COSH
 
 ; X = the slot of a guard the prisoner could knock out, or 0. Z set if there isn't one
 behind:
@@ -2038,15 +2062,27 @@ hold_up:
 	bne .each2
 	rts
 
-; Take the uniform of guard X, who'll sleep it off
-strip:
+; Guard X goes down: out cold, or for good
+floor_him:
+	lda #8
+fell:
+	pha
 	stx victim
 	jsr lift
 	ldx victim
-	lda #2
+	ldy s_kind,x
+	pla
+	ora .fallen - 2,y
 	jsr lay_down
-	lda #SLEEP_SECS
-	sta g_secs,y
+	jmp settle
+.fallen	!byte 1, 6, 0, 5
+
+; Take the uniform and 2 bullets from the body at bump, which he can then walk over
+search_body:
+	jsr lift
+	ldx bump
+	lda #3
+	sta g_stat,x
 	lda gun
 	beq +
 	lda shots
@@ -2058,7 +2094,9 @@ strip:
 	sta uniform
 	sta kit_dirty
 	jsr settle
-	lda #6
+	lda #S_TAKE
+	jsr sfx
+	lda #T_UNIFORM
 	jmp say
 
 ; Guard in slot X goes down, with g_stat A. Y = his number
@@ -2199,7 +2237,14 @@ pushing:
 
 ; Carry set if he's up against a shut door, a chest, the fuse box or the gate, now at ptr
 touching:
-	lda px			; the cells just beyond his feet
+	lda bump
+	bmi +
+	sta ptr
+	lda #0
+	sta ptr + 1
+	sec
+	rts
++	lda px			; the cells just beyond his feet
 	lsr
 	lsr
 	lsr
@@ -2304,6 +2349,9 @@ touching:
 ++	inc push_t
 	bne +
 	dec push_t
++	lda bump
+	bmi +
+	jmp .search
 +	lda o_type
 	cmp #3
 	bne .not_door
@@ -2381,6 +2429,7 @@ touching:
 +	lda #T_PAPERS
 	jsr say
 	jmp raise_alarm
+.search
 .chest	ldx #20
 	lda who
 	cmp #THIEF
@@ -2391,7 +2440,10 @@ touching:
 	bcc .wait
 	lda #T_SEARCH
 	jmp .effort
-.open	lda o_b2
+.open	lda bump
+	bmi +
+	jmp search_body
++	lda o_b2
 	cmp #SPR_BARREL
 	beq .barrel
 	ldy #2
@@ -2531,12 +2583,7 @@ think:
 .hi	!byte >(patrol-1), >(notice-1), >(chase-1), >(search-1), >(return-1), >(held-1), >(aim-1)
 
 patrol:
-	lda s_kind,x
-	cmp #4
-	bne +
-	lda #2			; long johns run
-	bne .walk
-+	lda g_sees,x
+	lda g_sees,x
 	beq +
 .saw	lda #0
 	jmp alert
@@ -2554,9 +2601,6 @@ patrol:
 .walk	jsr walk
 	bcc .on
 	jsr next_leg
-	lda s_kind,x
-	cmp #4
-	beq .on
 	lda #15
 	sta g_time,x
 .on	rts
@@ -2721,7 +2765,7 @@ held:
 	bcs +
 	jsr thump
 	ldx cur
-	jmp strip
+	jmp floor_him
 +	dec g_time,x
 	bne .on3
 	lda #1
@@ -2809,7 +2853,6 @@ look:
 	sta g_dist,x
 	lda s_kind,x
 	cmp #4
-	beq .unseen
 	bcs .smells
 	lda s_face,x		; he sees 45 degrees each side of the way he faces, and a little more
 	cmp #2
@@ -3088,10 +3131,8 @@ walk:
 add_guard:
 	tay
 	lda g_stat,y
-	beq +
-	cmp #3
 	bne .full
-+	ldx #3
+	ldx #3
 -	lda s_kind,x
 	ora s_have,x
 	beq .free
@@ -3133,7 +3174,7 @@ add_guard:
 	and #7
 	cmp #2
 	adc #2			; and 1 in the carry for a dog
-	jsr .dress
+	sta s_kind,x
 	jsr set_leg
 	lda g_gx,x
 	sta s_x,x
@@ -3145,29 +3186,12 @@ add_guard:
 .ready	jsr prep
 	clc
 	rts
-.visitor			; an officer after the prisoner, or somebody who fell here
+.visitor			; an officer after the prisoner. follow says where
 	lda #<NOWHERE
 	sta g_data,x
-	lda g_bx,y
-	sta s_x,x
-	sta g_gx,x
-	lda g_by,y
-	sta s_y,x
-	sta g_gy,x
 	lda #3
-	jsr .dress
-	jmp .ready
-.dress	ldy g_id,x		; he's of kind A, unless he's in his long johns
-	pha
-	lda g_stat,y
-	beq +
-	pla
-	lda #4
-	pha
-+	pla
 	sta s_kind,x
-	rts
-
+	bne .ready
 ; Running can be heard, unless it's the mouse
 footsteps:
 	lda tick
@@ -3339,19 +3363,10 @@ bullets:
 	beq .next
 .kill	lda #0
 	sta b_on
-	sty victim
-	jsr lift
-	ldx victim
-	lda s_kind,x		; 4 in long johns and 5 for a dog are the same in g_stat
-	cmp #3
-	bne +
-	lda #6
-+	cmp #4
-	bcs +
-	lda #1
-+
-	jsr lay_down
-	jsr settle
+	tya
+	tax
+	lda #0
+	jsr fell
 	jsr thump
 	jmp .done
 ; Carry set if bullet X is on figure Y
@@ -4451,25 +4466,14 @@ seconds:
 	lda #25
 	sta sec_t
 	lda alarm
-	beq .sleepers
+	beq .lights
 	lda #S_ALARM
 	jsr sfx
 	dec alarm
-	bne .sleepers
+	bne +
 	inc kit_dirty
-.sleepers
-	ldx #N_GUARDS - 1
--	lda g_stat,x
-	cmp #2
-	bne +
-	dec g_secs,x
-	bne +
-	stx gi
-	jsr wake
-	ldx gi
-+	dex
-	bpl -
-	ldx #3
++
+.lights	ldx #3
 -	lda dark,x
 	beq +
 	inc dark_s,x
@@ -4517,30 +4521,6 @@ seconds:
 	sta g_gy,x
 	rts
 
-; Guard X (of them all) comes round and gives the alarm
-wake:
-	lda #3
-	ldy g_room,x
-	cpy room
-	bne .elsewhere
-	pha
-	jsr lift
-	ldx gi
-	pla
-	sta g_stat,x
-	txa
-	jsr add_guard
-	bcs +
-	ldy gi
-	lda g_bx,y
-	sta s_x,x
-	lda g_by,y
-	sta s_y,x
-	jsr prep
-+	jsr settle
-	jmp raise_alarm
-.elsewhere
-	sta g_stat,x
 raise_alarm:
 	lda #ALARM_SECS
 	sta alarm
@@ -4621,8 +4601,7 @@ bodies:
 	cmp room
 	bne +
 	lda g_stat,x
-	beq +
-	cmp #3
+	and #7
 	beq +
 	cmp #5
 	beq +
@@ -4644,6 +4623,34 @@ bodies:
 	bpl -
 	pla
 	sta ox
+	rts
+
+; X = somebody out cold whom feet at tx, ty would be on. N set if there's nobody
+body_at:
+	ldx #N_GUARDS - 1
+-	lda g_stat,x
+	cmp #8
+	bcc +
+	lda g_room,x
+	cmp room
+	bne +
+	lda tx
+	sec
+	sbc g_bx,x
+	bcs ++
+	eor #$ff
+++	cmp #16
+	bcs +
+	lda ty
+	sec
+	sbc g_by,x
+	clc
+	adc #7
+	cmp #11
+	bcc ++
++	dex
+	bpl -
+++	txa
 	rts
 
 low_end:
