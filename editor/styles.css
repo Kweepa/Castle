@@ -29,9 +29,9 @@ input[type="checkbox"] { accent-color: var(--accent); }
 
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; background: var(--panel);
   border-bottom: 1px solid var(--border); }
-.budget { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.budget meter { width: 80px; height: 10px; vertical-align: middle; }
-.budget.over { color: var(--danger); font-weight: 600; }
+#budget { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#budget meter { width: 80px; height: 10px; vertical-align: middle; }
+#budget.over { color: var(--danger); font-weight: 600; }
 #status { color: var(--muted); }
 #status.bad { color: var(--danger); }
 
@@ -98,10 +98,11 @@ dialog::backdrop { background: #000a; }
 body.closed > :is(header, main, footer) { visibility: hidden; }
 #dlg-gate { max-width: 420px; }
 body:not([data-view="graphics"]) .g-only, body:not([data-view="rooms"]) .r-only, body:not([data-view="gameplay"]) .n-only { display: none; }
-#gameplay { grid-template: minmax(0, 1fr) / 360px 360px 420px; gap: 30px; padding: 20px; overflow-y: auto; }
+#gameplay { grid-template: minmax(0, 1fr) / 430px 320px 420px; gap: 30px; padding: 20px; overflow-y: auto; }
 .named { display: grid; grid-template-columns: 34px 90px minmax(0, 1fr); align-items: center; gap: 12px; margin: 8px 0; min-height: 50px; }
 .tuned { display: grid; grid-template-columns: minmax(0, 1fr) 70px 110px; align-items: center; gap: 12px; margin: 8px 0; }
-.named input { width: 90px; }
+.named > input { width: 90px; }
+.described input { width: 100%; box-sizing: border-box; margin-bottom: 4px; }
 .named > :first-child { display: flex; justify-content: center; gap: 2px; }
 .blob { width: 9px; height: 24px; }
 .badge { background: var(--danger); color: #14120a; border-radius: 8px; padding: 0 5px; font-size: 11px; font-weight: 700; }

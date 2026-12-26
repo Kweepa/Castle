@@ -1,10 +1,6 @@
 {
  "format": "castle-graphics",
  "version": 1,
- "budgets": {
-  "sprite": 1820,
-  "tile": 1543
- },
  "palettes": [
   {
    "name": "Vault",
@@ -1322,7 +1318,7 @@
    "group": "Long johns",
    "w": 8,
    "h": 24,
-   "inGame": true,
+   "inGame": false,
    "rows": [
     "00111100",
     "00111100",
@@ -1356,7 +1352,7 @@
    "group": "Long johns",
    "w": 8,
    "h": 24,
-   "inGame": true,
+   "inGame": false,
    "rows": [
     "00111100",
     "00111100",
@@ -1390,7 +1386,7 @@
    "group": "Long johns",
    "w": 8,
    "h": 24,
-   "inGame": true,
+   "inGame": false,
    "rows": [
     "00111100",
     "00111100",

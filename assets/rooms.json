@@ -1,13 +1,19 @@
 {
  "format": "castle-rooms",
  "version": 1,
- "budget": 2018,
  "prisoners": [
   "Thief",
   "Actor",
   "Miner",
   "Pilot",
   "Mouse"
+ ],
+ "talents": [
+  "Picks locks, quick search, hits hard",
+  "More convincing in a stolen uniform",
+  "Digs fast and quietly, hits hard",
+  "Needs one part fewer for the glider",
+  "Runs silently, and dogs don't bark"
  ],
  "rooms": [
   {

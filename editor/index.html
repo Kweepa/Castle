@@ -36,9 +36,9 @@ input[type="checkbox"] { accent-color: var(--accent); }
 
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; background: var(--panel);
   border-bottom: 1px solid var(--border); }
-.budget { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.budget meter { width: 80px; height: 10px; vertical-align: middle; }
-.budget.over { color: var(--danger); font-weight: 600; }
+#budget { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#budget meter { width: 80px; height: 10px; vertical-align: middle; }
+#budget.over { color: var(--danger); font-weight: 600; }
 #status { color: var(--muted); }
 #status.bad { color: var(--danger); }
 
@@ -105,10 +105,11 @@ dialog::backdrop { background: #000a; }
 body.closed > :is(header, main, footer) { visibility: hidden; }
 #dlg-gate { max-width: 420px; }
 body:not([data-view="graphics"]) .g-only, body:not([data-view="rooms"]) .r-only, body:not([data-view="gameplay"]) .n-only { display: none; }
-#gameplay { grid-template: minmax(0, 1fr) / 360px 360px 420px; gap: 30px; padding: 20px; overflow-y: auto; }
+#gameplay { grid-template: minmax(0, 1fr) / 430px 320px 420px; gap: 30px; padding: 20px; overflow-y: auto; }
 .named { display: grid; grid-template-columns: 34px 90px minmax(0, 1fr); align-items: center; gap: 12px; margin: 8px 0; min-height: 50px; }
 .tuned { display: grid; grid-template-columns: minmax(0, 1fr) 70px 110px; align-items: center; gap: 12px; margin: 8px 0; }
-.named input { width: 90px; }
+.named > input { width: 90px; }
+.described input { width: 100%; box-sizing: border-box; margin-bottom: 4px; }
 .named > :first-child { display: flex; justify-content: center; gap: 2px; }
 .blob { width: 9px; height: 24px; }
 .badge { background: var(--danger); color: #14120a; border-radius: 8px; padding: 0 5px; font-size: 11px; font-weight: 700; }
@@ -143,9 +144,7 @@ body:not([data-view="graphics"]) .g-only, body:not([data-view="rooms"]) .r-only,
   <div class="set" role="group" aria-label="View">
     <button id="view-graphics">Graphics</button><button id="view-rooms">Rooms <span id="r-fault-count" class="badge"></span></button><button id="view-gameplay">Gameplay</button>
   </div>
-  <div class="budget" id="budget-sprite"></div>
-  <div class="budget" id="budget-tile"></div>
-  <div class="budget" id="budget-rooms"></div>
+  <div id="budget"></div>
   <span class="grow"></span>
   <span id="status" role="status"></span>
   <button id="undo" title="Ctrl+Z">Undo</button>
@@ -251,7 +250,7 @@ body:not([data-view="graphics"]) .g-only, body:not([data-view="rooms"]) .r-only,
   <section>
     <h2>Prisoners</h2>
     <div id="n-prisoners"></div>
-    <p class="muted">The game never tells the player what the talents are.</p>
+    <p class="muted">The game shows these descriptions, of 36 letters at most, as the player chooses. What each can really do is underneath, and goes by his place in the list.</p>
   </section>
   <section>
     <h2>Floors</h2>
@@ -512,6 +511,7 @@ const HANDLE_STORE = "handles";
 const PROJECT_KEY = "project";
 const FOLDER = "assets";
 const FILES = { graphics: "graphics.json", rooms: "rooms.json" };
+const BUILD = "build", MEMORY = "memory.json"; // from tools/build.py
 const MOCKUP = "castlewolf_beeb.png";
 
 /** @type {FileSystemDirectoryHandle | null} */
@@ -566,9 +566,9 @@ async function pickProject() {
   }
 }
 
-async function readText(dir, name) {
+async function readText(dir, name, folder = FOLDER) {
   try {
-    return await (await (await (await dir.getDirectoryHandle(FOLDER)).getFileHandle(name)).getFile()).text();
+    return await (await (await (await dir.getDirectoryHandle(folder)).getFileHandle(name)).getFile()).text();
   } catch (e) {
     if (e.name === "NotFoundError") return null;
     throw e;
@@ -613,13 +613,22 @@ async function saveDocs(docs, force = false) {
   return true;
 }
 
+/** How many bytes the last build had room for, for sprites, tiles and rooms together. Null if it hasn't been built here. */
+async function roomForArt() {
+  try {
+    return JSON.parse(await readText(projectDir, MEMORY, BUILD))?.art ?? null;
+  } catch {
+    return null; // caught in the middle of being written, say
+  }
+}
+
 const reloadDocs = () => openProject(projectDir);
 
 async function mockupFile() {
   return (await projectDir.getFileHandle(MOCKUP)).getFile();
 }
 
-return { storedProject, isAllowed, askPermission, pickProject, openProject, saveDocs, reloadDocs, mockupFile };
+return { storedProject, isAllowed, askPermission, pickProject, openProject, saveDocs, roomForArt, reloadDocs, mockupFile };
 })();
 // ---- rooms.js ----
 const R = (() => {
@@ -651,6 +660,11 @@ const BARREL = "barrel"; // may have food in it
 const PUSHED = ["chest_closed", "fuse_box", "main_gate", STONES, GLIDER, BARREL]; // used by walking against them
 const PRISONERS = 5; // and as many places to start
 const NAMES = ["Thief", "Actor", "Miner", "Pilot", "Mouse"]; // until the file has its own
+/** What the game says of each, under his name as the player chooses: teletext, and in columns 4 to 39. Teletext has no [ \ ] ^ { | } ~ */
+const TALENTS = ["Picks locks, quick search, hits hard", "More convincing in a stolen uniform", "Digs fast and quietly, hits hard",
+  "Needs one part fewer for the glider", "Runs silently, and dogs don't bark"];
+const MAX_TALENT = 36;
+const isTalent = (t) => typeof t === "string" && t.length <= MAX_TALENT && /^[!-Z_a-z]([ -Z_a-z]*[!-Z_a-z])?$/.test(t);
 /**
  * How long things take and the like: key, the program's name for it, what it's called here, the usual, least and most,
  * how many of the program's units there are to one of these, and what these are. The program does 25 updates a second, and
@@ -678,6 +692,8 @@ const MAX_NAME = 16; // letters in a room's name, which shows in the status line
 const ITEMS = ["item_key", "item_papers", "item_pistol", "item_bullets", "item_spade", "item_glider", "item_uniform", "item_food"];
 const MAX_PACKED = 63; // bytes for one room in the program
 const MAX_UNPACKED = 156; // and once unpacked
+/** What the sprites, tiles and rooms take of the game's memory, which they share with everything else. */
+const artCost = (sprites, rooms) => m.kindCost(sprites, "sprite") + m.kindCost(sprites, "tile") + rooms.reduce((n, r) => n + roomCost(r, sprites), 0);
 const MAX_CHANGES = 128; // shut doors, chests and pickups: the game remembers each one used
 const MAX_GUARDS = 64; // in the castle, dogs and officers included
 const MAX_SHARED = 6; // doors in the west and north walls together
@@ -970,6 +986,8 @@ function badRooms(doc) {
   const out = [];
   if (!Array.isArray(doc?.rooms)) return ["not a rooms file"];
   if (doc.prisoners && doc.prisoners.length !== PRISONERS) out.push(`there must be ${PRISONERS} prisoners`);
+  if (doc.talents && doc.talents.length !== PRISONERS) out.push(`there must be ${PRISONERS} descriptions of prisoners`);
+  for (const t of doc.talents ?? []) if (!isTalent(t)) out.push(`description ${t}: 1 to ${MAX_TALENT} plain letters`);
   for (const n of doc.prisoners ?? []) if (!m.isShort(n)) out.push(`prisoner ${n}: 1 to ${m.MAX_SHORT} plain letters`);
   for (const [key, , label, , least, most] of TUNING) {
     const v = tuned(doc, key);
@@ -992,7 +1010,7 @@ function badRooms(doc) {
   return out;
 }
 
-return { COLS, ROWS, W, H, MAP_W, MAP_H, TYPES, STATES, GUARDS, CAP, BRICK, UP, DOWN, WELL, UNDER, CHEST, CHEST_OPEN, MARK, STONES, GLIDER, BARREL, PUSHED, PRISONERS, NAMES, TUNING, tuned, tuningConstants, MAX_NAME, ITEMS, MAX_PACKED, MAX_UNPACKED, MAX_CHANGES, MAX_GUARDS, MAX_SHARED, REQUIRED, SIDE_DOOR_DROP, passable, doorCells, inOrder, numbered, placeable, doorArt, cellsOf, renderRoom, isShared, changes, encodeRoom, tileBits, packRoom, roomCost, roomAt, edgeOf, neighbour, mirrored, otherSide, stairsLead, isStairs, otherEnd, landing, stairsFit, feetToTop, leg, checkRooms, upgrade, badRooms };
+return { COLS, ROWS, W, H, MAP_W, MAP_H, TYPES, STATES, GUARDS, CAP, BRICK, UP, DOWN, WELL, UNDER, CHEST, CHEST_OPEN, MARK, STONES, GLIDER, BARREL, PUSHED, PRISONERS, NAMES, TALENTS, MAX_TALENT, isTalent, TUNING, tuned, tuningConstants, MAX_NAME, ITEMS, MAX_PACKED, MAX_UNPACKED, artCost, MAX_CHANGES, MAX_GUARDS, MAX_SHARED, REQUIRED, SIDE_DOOR_DROP, passable, doorCells, inOrder, numbered, placeable, doorArt, cellsOf, renderRoom, isShared, changes, encodeRoom, tileBits, packRoom, roomCost, roomAt, edgeOf, neighbour, mirrored, otherSide, stairsLead, isStairs, otherEnd, landing, stairsFit, feetToTop, leg, checkRooms, upgrade, badRooms };
 })();
 // ---- tidy.js ----
 const T = (() => {
@@ -1814,7 +1832,7 @@ const fit = (s, w, h, max) => Math.max(0.5, Math.min(max, Math.floor(Math.min(w 
 
 // ---- history ----
 
-const state = () => JSON.stringify({ sprites: doc.sprites, anims: doc.anims, palettes: doc.palettes, prisoners: castle.prisoners, tuning: castle.tuning, rooms: castle.rooms });
+const state = () => JSON.stringify({ sprites: doc.sprites, anims: doc.anims, palettes: doc.palettes, prisoners: castle.prisoners, talents: castle.talents, tuning: castle.tuning, rooms: castle.rooms });
 const snapshot = () => ({ json: state(), cur, animIndex, view, where: roomsUi.where() });
 const texts = () => ({ graphics: JSON.stringify(doc), rooms: JSON.stringify(castle) });
 
@@ -1836,9 +1854,10 @@ function travel(from, to) {
   if (!from.length || drag || roomsUi.busy()) return;
   to.push(snapshot());
   const s = from.pop();
-  const { rooms, prisoners, tuning, ...graphics } = JSON.parse(s.json);
+  const { rooms, prisoners, talents, tuning, ...graphics } = JSON.parse(s.json);
   Object.assign(doc, graphics);
   castle.prisoners = prisoners;
+  castle.talents = talents;
   if (tuning) castle.tuning = tuning; else delete castle.tuning;
   castle.rooms = rooms;
   view = s.view;
@@ -1867,8 +1886,11 @@ function showDirty() {
 
 /** Start editing a document just read from disk. */
 function adopt({ graphics: d, rooms }) {
-  rooms ??= { format: "castle-rooms", version: 1, budget: 1700, prisoners: null, rooms: [] };
+  rooms ??= { format: "castle-rooms", version: 1, prisoners: null, rooms: [] };
   rooms.prisoners ??= [...R.NAMES];
+  rooms.talents ??= [...R.TALENTS];
+  delete d.budgets; // there used to be a limit for each
+  delete rooms.budget;
   R.upgrade(rooms);
   const bad = [...m.problems(d), ...R.badRooms(rooms)];
   if (bad.length) throw new Error(bad.slice(0, 3).join("; "));
@@ -1881,7 +1903,9 @@ function adopt({ graphics: d, rooms }) {
   cur = byName(cur) ? cur : doc.sprites[0].name;
   animIndex = Math.min(animIndex, Math.max(0, doc.anims.length - 1));
   roomsUi.home();
+  measure();
 }
+addEventListener("focus", () => { if (doc) measure(); }); // it may have been built since
 
 let saving = false;
 async function save(force = false) {
@@ -1923,12 +1947,12 @@ function refresh() {
   showDirty();
 }
 
-// In the game's order, which is what gives each his talent (see src/castle.asm)
-const TALENTS = ["Picks locks without a key, searches faster, and is better with a cosh", "Officers must get closer to see through his disguise",
+// What each can really do, by his place in the list, whatever he's called or said to be good at (see src/castle.asm)
+const REALLY = ["Picks locks without a key, searches faster, and is better with a cosh", "Officers must get closer to see through his disguise",
   "Digs twice as fast, is heard less, and is better with a cosh", "Needs one glider part fewer", "Runs silently, and dogs don't bark at him"];
-/** The Gameplay view: what the prisoners and floors are called, and how long things take. */
+/** The Gameplay view: what the prisoners and floors are called, what's said of the prisoners, and how long things take. */
 function renderNames() {
-  const named = (art, name, set, note) => {
+  const named = (art, name, set, note, rest = el("span", { className: "muted", textContent: note })) => {
     const box = el("input", { value: name, maxLength: m.MAX_SHORT, spellcheck: false, autocomplete: "off" });
     box.setAttribute("aria-label", note);
     box.onchange = () => {
@@ -1937,11 +1961,22 @@ function renderNames() {
       box.value = name;
       say(`A name needs 1 to ${m.MAX_SHORT} plain letters`, true);
     };
-    return el("label", { className: "named" }, art, box, el("span", { className: "muted", textContent: note }));
+    return el("div", { className: "named" }, art, box, rest);
+  };
+  const described = (i) => {
+    const was = castle.talents[i], box = el("input", { value: was, maxLength: R.MAX_TALENT, autocomplete: "off" });
+    box.setAttribute("aria-label", `What the game says of ${castle.prisoners[i]}`);
+    box.onchange = () => {
+      const v = box.value.trim();
+      if (R.isTalent(v)) return edit(() => { castle.talents[i] = v; });
+      box.value = was;
+      say(`A description needs 1 to ${R.MAX_TALENT} plain letters`, true);
+    };
+    return el("div", { className: "described" }, box, el("span", { className: "muted", textContent: REALLY[i] }));
   };
   const figure = byName("prisoner_front");
   $("n-prisoners").replaceChildren(...castle.prisoners.map((n, i) =>
-    named(el("span", {}, figure ? picture(figure.rows, 2) : ""), n, (v) => { castle.prisoners[i] = v; }, TALENTS[i])));
+    named(el("span", {}, figure ? picture(figure.rows, 2) : ""), n, (v) => { castle.prisoners[i] = v; }, `Name of prisoner ${i + 1}`, described(i))));
   $("n-floors").replaceChildren(...doc.palettes.map((p, i) => {
     const blobs = [3, 1, 2].map((k) => { const b = el("span", { className: "blob" }); b.style.background = css(p.colours[k]); return b; });
     return named(el("span", {}, ...blobs), p.name, (v) => { p.name = v; }, ["The lowest floor", "Above that", "Above that", "The top"][i] ?? "");
@@ -1966,18 +2001,19 @@ function renderNames() {
   }));
 }
 
+let space = null; // for sprites, tiles and rooms together, by the last build
 function renderBudget() {
-  for (const kind of ["sprite", "tile"]) {
-    const used = m.kindCost(doc.sprites, kind);
-    const max = doc.budgets[kind], box = $("budget-" + kind);
-    box.classList.toggle("over", used > max);
-    box.replaceChildren(`${kind === "sprite" ? "Sprites" : "Tiles"} ${used} / ${max} bytes `,
-      el("meter", { min: 0, max, high: max * 0.97, optimum: 0, value: used }));
-  }
-  const used = castle.rooms.reduce((n, r) => n + R.roomCost(r, doc.sprites), 0), box = $("budget-rooms");
-  box.classList.toggle("over", used > castle.budget);
-  box.replaceChildren(`${castle.rooms.length} rooms ${used} / ${castle.budget} bytes `,
-    el("meter", { min: 0, max: castle.budget, high: castle.budget * 0.97, optimum: 0, value: used }));
+  const used = R.artCost(doc.sprites, castle.rooms), box = $("budget"), [sprites, tiles] = ["sprite", "tile"].map((k) => m.kindCost(doc.sprites, k));
+  const parts = [["Sprites", sprites], ["Tiles", tiles], ["Rooms", used - sprites - tiles]];
+  box.classList.toggle("over", space !== null && used > space);
+  box.title = parts.map(([n, b]) => `${n} ${b}`).join(", ") + (space === null ? ". Build the game with run-beeb.bat to see how much room there is" : `: ${used} of ${space} bytes, by the last build`);
+  if (space === null) return box.replaceChildren(`${used} bytes used`);
+  box.replaceChildren(used > space ? `${used - space} bytes too many ` : `${space - used} bytes free `,
+    el("meter", { min: 0, max: space, high: space * 0.98, optimum: 0, value: used }));
+}
+async function measure() {
+  space = await io.roomForArt();
+  if (doc) renderBudget();
 }
 
 let listCur = "";

@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import * as m from "../editor/js/model.js";
 import * as R from "../editor/js/rooms.js";
+import { artCost } from "../editor/js/rooms.js";
 import { checkWays } from "./ways.mjs";
 import { packTexts, readTexts } from "./text.mjs";
 import { loadMusic, packMusic } from "./music.mjs";
@@ -81,9 +82,9 @@ const words = readTexts(new URL("../assets/text.txt", import.meta.url));
 const squares = Array.from({ length: gfx.palettes.length * R.MAP_H * R.MAP_W }, (_, k) =>
   R.roomAt(castle.rooms, Math.floor(k / (R.MAP_H * R.MAP_W)), k % R.MAP_W, Math.floor(k / R.MAP_W) % R.MAP_H));
 const said = [...(castle.prisoners ?? R.NAMES).map((n, i) => [`WHO${i}`, n]), ...gfx.palettes.map((p, i) => [`FLOOR${i}`, p.name]),
-  ...words, ...squares.map((r, i) => [`ROOM${i}`, r?.name ?? "?"])];
-const odd = said.filter(([k, t]) => !/^[A-Z]\w*$/.test(k) || !/^[ -~]{1,30}$/.test(t));
-if (odd.length) die(odd.map(([k, t]) => `"${t}" (${k}) needs to be 1 to 30 plain letters`));
+  ["THE", "The "], ...words.map(([k, t]) => [k, k === "TITLE" ? " ".repeat(Math.max(0, 16 - (t.length >> 1))) + t : t]), ...(castle.talents ?? R.TALENTS).map((t, i) => [`TALENT${i}`, t]), ...squares.map((r, i) => [`ROOM${i}`, r?.name ?? "?"])];
+const odd = said.filter(([k, t]) => !/^[A-Z]\w*$/.test(k) || !(k.startsWith("TALENT") ? R.isTalent(t) : /^[ -~]{1,30}$/.test(t)));
+if (odd.length) die(odd.map(([k, t]) => `"${t}" (${k}) needs to be 1 to ${k.startsWith("TALENT") ? R.MAX_TALENT : 30} plain letters`));
 const screens = words.findIndex(([k]) => k === "TITLE"), long = words.slice(0, screens).filter(([, t]) => t.length > R.MAX_NAME);
 if (long.length) die(long.map(([k, t]) => `"${t}" (${k}) can have ${R.MAX_NAME} letters, to fit in the status line`));
 data("floor_col", gfx.palettes.map((p) => R.COLS - p.name.length)); // at the right of the status line
@@ -92,11 +93,13 @@ data("letters", texts.letters);
 data("code_count", texts.count);
 data("code_first", texts.first);
 data("texts", texts.bytes);
+for (const k of ["BY", "PRESS", "NEXT", "CHOOSE"]) out.push(`${k}_COL = ${(40 - said.find(([n]) => n === k)[1].length) >> 1}`); // in the middle, in teletext
 said.forEach(([k], i) => { if (!/[A-Z][1-9]\d*$/.test(k)) out.push(`T_${k} = ${i}`); });
 
 let music;
 try { music = packMusic(loadMusic()); } catch (e) { die([e.message]); }
-if (music.tunes.length !== gfx.palettes.length) die([`music.txt has ${music.tunes.length} tunes for ${gfx.palettes.length} floors`]);
+if (music.tunes.length !== gfx.palettes.length + 1) die([`music.txt has ${music.tunes.length} tunes for ${gfx.palettes.length} floors and the title`]);
+out.push(`TITLE_TUNE = ${gfx.palettes.length}`);
 out.push("data_music:");
 music.tunes.forEach((bytes, i) => data(`tune${i}`, bytes));
 table("tunes_lo", music.tunes.map((_, i) => `<tune${i}`));
@@ -120,5 +123,6 @@ if (lying.some((s) => s.w > 24 || s.h !== lying[0].h || s.h > 24)) die(["The fou
 const constants = { BODY_H: lying[0].h, FLOORS: gfx.palettes.length, N_GUARDS: Math.min(R.MAX_GUARDS, Math.max(1, guards)), SPR_CHEST: id(R.CHEST), SPR_CHEST_OPEN: id(R.CHEST_OPEN),
   SPR_FUSE: id("fuse_box"), SPR_BARREL: id(R.BARREL), SPR_FOOD: id("item_food"), SPR_DOOR_FRONT: id("door_front_closed"), SPR_DOOR_SIDE: id("door_side_closed"), SPR_UP: id(R.UP), SPR_GLIDER: id(R.GLIDER), SPR_DIG: id(R.STONES), SPR_HEART: id("hud_heart"), SPR_ALARM: id("hud_alarm"), SPR_KIT: id("item_kit"), SPR_MARK: id(R.MARK), FIRST_PACKED: sprites.findIndex(m.isPacked), FIRST_TILE: sprites.findIndex((s) => s.kind === "tile"), TILE_BITS: R.tileBits(sprites), SPR_HANDS: figure("guard_hands_up"),
   SPR_PRISONER_DOWN: id("prisoner_fallen"), SPR_GUARD_DOWN: id("guard_fallen"), SPR_OFFICER_DOWN: id("officer_fallen"), SPR_JOHNS_DOWN: id("longjohns_fallen") };
-for (const [k, v] of [...Object.entries(constants), ...R.tuningConstants(castle)]) out.push(`${k} = ${v}`);
+const editors = { ART: artCost(gfx.sprites, castle.rooms) }; // for build.py to tell the editor how much room there is
+for (const [k, v] of [...Object.entries(constants), ...Object.entries(editors), ...R.tuningConstants(castle)]) out.push(`${k} = ${v}`);
 writeFileSync(outPath, out.join("\n") + "\n");

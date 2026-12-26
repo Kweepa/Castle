@@ -53,6 +53,58 @@ test("he chases, arrests, and the kit is left where it happened", () => {
   checkBackground(b);
 });
 
+test("he drops a crumb every 4 updates that he's on the move", () => {
+  const b = start();
+  visit(b, "Cells", 5, 18);
+  const crumb = (back = 0) => { const i = (b.get("crumb_n") - back) & 31; return [b.get("crumb_x", i), b.get("crumb_y", i)]; };
+  const from = b.get("crumb_n");
+  for (let i = 0; i < 80; i++) b.update("X");
+  assert.equal((b.get("crumb_n") - from) & 255, 20);
+  assert.ok(b.get("px") - crumb()[0] < 8);
+  assert.deepEqual([crumb()[0] - crumb(1)[0], crumb()[1] - crumb(1)[1]], [crumb(1)[0] - crumb(2)[0], 0], "evenly");
+  const n = b.get("crumb_n");
+  wait(b, 20);
+  assert.ok(b.get("crumb_n") - n <= 1, "none standing still");
+});
+
+test("losing sight, a guard goes to where he last saw him, then crumb by crumb until he sees him again", () => {
+  const b = start();
+  visit(b, "Cells", 2, 10); // out of sight in a cell
+  post(b, 1, 2, 5, 18, "right");
+  const y = R.feetToTop(18), trail = [[96, y], [104, y], [104, y + 8], [120, y + 8]], n = 250; // and past 255
+  b.set("crumb_n", n + 10);
+  trail.forEach(([x, v], k) => { b.set("crumb_x", x, (n + 7 + k) & 31); b.set("crumb_y", v, (n + 7 + k) & 31); });
+  b.set("g_state", CHASE, 1); b.set("g_why", 0, 1); b.set("g_crumb", n + 6, 1);
+  b.set("g_gx", 80, 1); b.set("g_gy", y, 1); // where he last saw him
+  const been = [];
+  hold(b, "", () => { been.push(`${b.get("s_x", 1)},${b.get("s_y", 1)}`); return state(b) !== CHASE; }, 120);
+  assert.equal(state(b), SEARCH, "at the end of it he looks about");
+  let at = 0;
+  for (const [x, v] of [[80, y], ...trail]) { at = been.indexOf(`${x},${v}`, at); assert.ok(at >= 0, `he goes by ${x},${v}`); }
+  assert.ok(been.length < 60, `${been.length} updates, straight from one to the next`);
+  // Seeing him, he's off after him, and the crumbs until then are forgotten
+  const s = start();
+  visit(s, "Cells", 20, 18);
+  post(s, 1, 2, 5, 18, "right");
+  hold(s, "", () => state(s) === CHASE, 60);
+  for (let i = 0; i < 30; i++) s.update("X");
+  assert.equal(s.get("g_crumb", 1), s.get("crumb_n"));
+  assert.ok(Math.abs(s.get("g_gx", 1) - s.get("px")) <= 2);
+});
+
+test("he loses a trail that's 32 crumbs old, and noises leave none", () => {
+  for (const [behind, why, next] of [[31, 0, CHASE], [32, 0, SEARCH], [200, 0, SEARCH], [0, 0, SEARCH], [5, 1, SEARCH]]) {
+    const b = start();
+    visit(b, "Cells", 28, 18);
+    post(b, 1, 2, 5, 18, "left");
+    b.set("g_state", CHASE, 1); b.set("g_why", why, 1);
+    b.set("g_gx", 5 * 8, 1); b.set("g_gy", R.feetToTop(18), 1); // he's there
+    b.set("g_crumb", b.get("crumb_n") - behind, 1);
+    b.update();
+    assert.equal(state(b), next, `${behind} crumbs behind, ${why}`);
+  }
+});
+
 test("losing sight, he looks about and goes back to his patrol", () => {
   const b = start();
   visit(b, "Crypt", 15, 21, true);
@@ -484,7 +536,7 @@ test("shot dead: the next prisoner finds the castle as it was left", () => {
   b.to("choosing_who");
   b.to("read_keys");
   b.update();
-  assert.deepEqual(b.text(5 + 2 * 4, 4), { text: "Miner", ink: 2 });
+  assert.deepEqual([b.text7(11).text, b.text7(12).text, b.text7(12).codes, b.text7(13).text], ["The Miner", "The Miner", [129, 141], ""]);
   b.update("K");
   b.update();
   b.update("K");
@@ -667,9 +719,8 @@ test("what's opened or taken stays so, until a new game", () => {
     assert.equal(now[n].slice(0, size(n)), left[n].slice(0, size(n)), `${n} is as he left it`);
   }
   b.held = new Set(["ESCAPE"]);
-  b.to("choosing_who");
-  b.held.clear();
-  b.to("read_keys");
+  b.to("title");
+  b.passTitle();
   b.begin(MINER);
   const again = {};
   look(again);

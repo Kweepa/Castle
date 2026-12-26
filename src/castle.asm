@@ -2,6 +2,7 @@
 ; tools/build.py assembles this with data.asm, made from the editor's files.
 !cpu 6502
 
+OSWRCH = $ffee
 OSWORD = $fff1
 OSBYTE = $fff4
 CRTC   = $fe00
@@ -35,7 +36,8 @@ PICS   = $0e00		; a page a figure: picture, the screen beneath it at UNDER, and 
 UNDER  = 96
 TRAIL  = 192
 CORNERS = 16
-LOW    = $1500		; and up to $18ff, more code moved there by init
+LOW6   = PICS + TRAIL	; the prisoner has no trail: up to $0eff, some small routines
+LOW    = $14e4		; and up to $18ff, more code moved there by init
 
 FIG_H  = 24
 LOW5   = FIGURE + FIG_H * 2	; and up to STACK, some small routines
@@ -47,8 +49,10 @@ MAX_Y  = (ROWS - 3) * 8
 RED    = $0f		; inks: which of a pixel's two bits to keep
 BLUE   = $f0
 YELLOW = $ff
+YELLOW7 = 131		; and in teletext
+CYAN7  = 134
 PRISONERS = 5
-LIST_ROW = 4		; the first prisoner on the selection screen, then every 4 rows
+LIST_ROW = 3		; the first prisoner on the selection screen, then every 4 rows
 
 THIEF = 0
 ACTOR  = 1
@@ -180,14 +184,13 @@ cnt = $9d
 wanted = $9e		; he has fired, or held a guard up: they shoot
 shoot_t = $9f
 p_r = $a0
-ly = $a1
+ly = $a1		; and lx: these are in pairs for los, y then x
 lx = $a2
 it_n = $a3
 health = $a4
 bul = $a5
 tick = $a6
 p_b = $a7
-lnx = $a8
 guard_count = $a9		; and how many belong here
 fuse_y = $aa
 blow_hi = $ab		; 0 when it isn't
@@ -207,10 +210,12 @@ b_on = $c4		; bullets: the player's, then one for each guard in the room
 push_at = $c8
 vs0 = $ca
 old_y = $cb
-old_x = $cc
-msg_t = $cd
+old_x = $1497
+msg_t = $a8
 lny = $ce
-iy = $cf
+lnx = $cf
+iy = $cc
+ix = $cd
 zp_end = $d0
 
 ; The buffers of sound channels 2 and 3, which only the music uses. By voice: the high one, then the low
@@ -235,7 +240,9 @@ g_stat = $1300		; every guard: 0 on duty, 1 dead, 3 searched, in his long johns,
 g_room = $1340		; where they fell: room and place
 g_bx = $0880		; in the printer's buffer and the envelopes
 g_by = $08c0
-bump = $1380		; the body he has just walked into, or $ff
+CRUMBS = 32
+crumb_x = $1380		; where the prisoner has just been, every 4 updates, round and round
+crumb_y = crumb_x + CRUMBS
 door_n = $13c0		; doors this room shares with the ones to its west and north
 door_x = $13c1		; 6 of them, as in ROOM
 door_y = $13c7
@@ -272,7 +279,6 @@ entry_y = $1493
 gi2 = $1494
 lx1 = $1495
 ly1 = $1496
-ix = $1497
 guard_base = $1498		; the number of this room's first guard
 g_at = $1499		; the low byte of where each one's data is in ROOM
 g_data = $149c		; and of the guard's in each slot
@@ -288,6 +294,10 @@ st_n = $14d9
 st_from = $14da
 st_best = $14db
 st_long = $14dc
+tele = $14dd		; $ff in MODE 1, 7 in MODE 7
+bump = $14de		; the body he has just walked into, or $ff
+crumb_n = $14df		; how many crumbs he has dropped, and so which is the last
+g_crumb = $14e0		; and the last when each guard last saw him, or since then the one he's making for
 keys = kit
 papers = kit + 1
 gun = kit + 2
@@ -303,21 +313,20 @@ parts = kit + 5
 new_castle:
 	ldx #$ff
 	txs
-	lda #0
-	sta changed_n
 	lda #>CHANGED
-	ldx #>(state_end - CHANGED + 255)
-	jsr clear
-	ldx #zp_end - push_t
-	lda #0
--	sta push_t - 1,x
+	ldx #>(state_end - CHANGED)
+	jsr clear		; which leaves A = 0
+	ldx #<state_end
+-	sta state_end - <state_end - 1,x
+	dex
+	bne -
+	ldx #zp_end - changed_n
+-	sta changed_n - 1,x
 	dex
 	bne -
 	ldx #3
 -	txa
 	sta order,x
-	lda #0
-	sta s_kind,x
 	dex
 	bpl -
 	stx msg
@@ -325,161 +334,148 @@ new_castle:
 	sta sec_t
 	lda TIMER
 	sta luck
-	lda #0
-	sta who
 
-!zone choose
-; ---- choosing who goes next ----
+!zone title
+; ---- the title, and choosing who goes next: both in teletext ----
+
+title:
+	lda #TITLE_TUNE		; the music goes by the floor
+	sta floor
+	jsr teletext
+	ldy #8
+	jsr .title_row
+	ldy #9
+	jsr .title_row
+	lda #T_BY
+	ldx #BY_COL - 1
+	ldy #12
+	jsr cyan
+	lda #T_PRESS
+	ldx #PRESS_COL - 1
+	ldy #20
+	jsr cyan
+	jsr let_go
+-	jsr p_down
+	bne -
 
 choose:
 	ldx #$ff
 	txs
-	jsr black_out
-	lda #>SCREEN
-	ldx #ALL_ROWS * 2
-	jsr clear
-	lda #1
-	sta s_kind
-	lda #0
-	sta uniform
-	sta s_pose
-	sta follow_t
-	sta alarm
-	sta wanted
-	lda start_floor
-	sta floor		; for its colours
-	lda #1
-	sta flash		; which show even with the power cut
+	lda #TITLE_TUNE
+	sta floor
+	jsr teletext
 	lda ky
 	sta waiting
-	lda #YELLOW
-	sta ink
-	lda #T_TITLE
-	ldx #9
-	ldy #0
-	jsr print
 	lda #T_NEXT
-	ldx #9
-	ldy #2
-	jsr print
+	ldx #NEXT_COL - 1
+	ldy #1
+	jsr yellow
 	lda #T_CHOOSE
-	ldx #6
+	ldx #CHOOSE_COL - 1
 	ldy #23
-	jsr print
+	jsr yellow
 	lda #PRISONERS - 1
 	sta who
--	jsr unlight
+.each	ldy who
+	ldx #late - styles
+	lda dead,y
+	bne +
+	jsr row_of
+	iny
+	iny
+	ldx #3
+	lda who
+	adc #T_TALENT0		; carry is clear
+	jsr cyan
+	ldx #plain - styles
++	jsr .name
 	dec who
-	bpl -
-	jsr .next		; the first still alive
-	jsr light
-	jsr mark_time
-	jsr vsync
-	jsr palette_floor
+	bpl .each
+	lda #1			; from -1 to the first still alive
+	jsr .step
+	jsr .choose
+	jsr let_go		; of the P that got him here
 choosing_who:
 	jsr vsync
-	jsr draw_all
 	jsr read_keys
 	lda ky
 	beq +
 	sta waiting		; one move for each press
-	jsr unlight
-	lda ky
-	cmp #1
-	bne .up
-	jsr .next
-	jmp ++
-.up	jsr .last
-++	jsr light
-+	jsr mark_time
-	jsr no_beep
-	ldx #<-56		; P
-	jsr key
-	bne +
+	ldx #plain - styles
+	jsr .name
+	lda ky			; 1 down, 2 up
+	cmp #2
+	bcc ++
+	lda #PRISONERS - 1
+++	jsr .step
+	jsr .choose
++	jsr p_down
+	bne choosing_who
+	jsr black_out
+; Start, in MODE 1 set by hand: VDU 22 would clear from &3000, over the program
+	lda #154		; video ULA control, and the OS's copy
+	ldx #$d8
+	jsr OSBYTE
+	sei
+	ldx #13
+-	stx CRTC
+	lda crtc_values,x
+	sta CRTC + 1
+	dex
+	bpl -
+	cli
+	stx tele
 	jmp new_life
-+	jsr vsync
-	jmp choosing_who
-.next	ldx who
--	inx
-	cpx #PRISONERS
+crtc_values:
+	!byte 127, 64, 90, $28, 38, 0, ALL_ROWS, 30, 0, 7, $20, 0, >(SCREEN / 8), <(SCREEN / 8)
+
+.title_row
+	ldx #red_bar - styles
+	jsr codes
+	lda #T_TITLE		; it starts with spaces, to be in the middle
+	jmp print_on
+
+; Go on 1 place, or 4, which is back 1, and past the dead
+.step	sta cn
+	lda who
+-	clc
+	adc cn
+	cmp #PRISONERS
 	bcc +
-	ldx #0
-+	lda dead,x
-	bne -
-	stx who
-	rts
-.last	ldx who
--	dex
-	bpl +
-	ldx #PRISONERS - 1
-+	lda dead,x
+	sbc #PRISONERS
++	tax
+	ldy dead,x
 	bne -
 	stx who
 	rts
 
-; The chosen prisoner walks on the spot
-mark_time:
-	ldx #0
-	stx face
-	lda #$81
-	sta s_moving
-	jmp prep
-
-; Show prisoner who as chosen, or not
-light:
-	jsr .line
-	sta py
-	lda #<blank		; wipe the standing figure
-	ldx #>blank
-	jsr use_cell
-	jsr .row_of
-	sty cy
-	lda #1
-	sta cn
-	asl
-	sta cx
-	jsr cells
-	inc cy
-	jsr cells
-	inc cy
-	jsr cells
-	lda #16
-	sta px
-	lda #0
-	sta s_have
-	lda #YELLOW
-	bne .name
-unlight:
-	ldx who
-	lda dead,x
-	bne .late
-	jsr .line
-	sta plot_y
-	lda #2
-	sta ox
-	ldx stand_art
-	jsr plot
-	lda #RED
-	!byte $2c		; skip the next instruction
-.late	lda #BLUE
-.name	sta ink
-	jsr .row_of
+; Print who's name, twice as high, in a style
+.choose	ldx #chosen - styles
+.name	stx cn
+	jsr row_of
 	iny
-	ldx #6
-	jmp print_who
-.line	lda who			; the figure's top line
-	asl
-	asl
-	asl
-	asl
-	asl
-	adc #LIST_ROW * 8
-	rts
-.row_of	lda who
-	asl
-	asl
-	adc #LIST_ROW
-	tay
+	jsr .half
+	jsr row_of
+.half	ldx cn
+	jsr codes
+	lda #T_THE
+	jsr print_on
+	lda who
+	jmp print_on
+; The last of each, 141, is for twice the height
+styles:
+red_bar: !byte 129, 157, 131, 141	; yellow on red
+chosen:	!byte 132, 157, 131, 141	; yellow on blue
+plain:	!byte " ", " ", 135, 141	; white
+late:	!byte " ", " ", 129, 141	; red
+
+prep_all:
+	ldx #3
+-	lda s_kind,x
+	beq +
+	jsr prep
++	dex
+	bpl -
 	rts
 
 !zone unpacking
@@ -2619,12 +2615,7 @@ chase:
 	lda g_why,x
 	bne .saw
 	jsr target_prisoner
-	jsr near
-	lda adx
-	cmp #11
-	bcs +
-	lda ady
-	cmp #9
+	jsr touches
 	bcs +
 	jmp caught
 +	lda g_cool,x
@@ -2637,7 +2628,7 @@ chase:
 	ora alarm
 	beq .blind
 +	jsr in_line
-	bcc .blind
+	bcs .blind
 	jsr face_prisoner
 	lda #AIM
 	sta g_state,x
@@ -2646,19 +2637,35 @@ chase:
 	rts
 .blind	lda s_kind,x
 	cmp #3
-	bne +
-	lda tick
-	and #1
-+	cmp #5
-	beq .bound
-	and #1			; a guard's kind is 2: officers alone get the extra step
-	clc
-	adc #1
+	bcc +			; a guard
+	bne .bound
+	lda tick		; an officer takes another step every other time
+	lsr
++	lda #1
+	adc #0
 .pace	jsr walk
 	bcc .on2
 	lda g_sees,x
 	beq +
 	jmp face_prisoner
+; He's where he last saw the prisoner, and now goes by the crumbs dropped since: to the last, unless they've been trodden over
++	lda g_why,x
+	bne +
+	lda crumb_n
+	sec
+	sbc g_crumb,x
+	beq +
+	cmp #CRUMBS
+	bcs +
+	inc g_crumb,x
+	lda g_crumb,x
+	and #CRUMBS - 1
+	tay
+	lda crumb_x,y
+	sta g_gx,x
+	lda crumb_y,y
+	sta g_gy,x
+	rts
 +	lda #SEARCH
 	sta g_state,x
 	lda #64
@@ -2753,15 +2760,20 @@ retrace:
 	sta g_time,x
 	jmp set_leg
 
-held:
-	lda #2
-	sta s_pose,x
+; Carry clear if the prisoner is up against guard X
+touches:
 	jsr near
 	lda adx
 	cmp #11
 	bcs +
 	lda ady
-	cmp #11
+	cmp #9
++	rts
+
+held:
+	lda #2
+	sta s_pose,x
+	jsr touches
 	bcs +
 	jsr thump
 	ldx cur
@@ -2779,6 +2791,8 @@ target_prisoner:
 	sta g_gx,x
 	lda py
 	sta g_gy,x
+	lda crumb_n
+	sta g_crumb,x
 .on3	rts
 
 aim:
@@ -2826,23 +2840,7 @@ set_out:
 	lda g_state,x
 	bne +
 	sta g_trail,x
-+
-push_corner:
-	lda g_trail,x
-	bmi +
-	cmp #CORNERS
-	bcs ++
-	jsr trail_at
-	lda s_x,x
-	sta (pic),y
-	iny
-	lda s_y,x
-	sta (pic),y
-	inc g_trail,x
-+	rts
-++	lda #$ff
-	sta g_trail,x
-	rts
++	jmp push_corner
 
 ; Can guard X see him, and would he care?
 look:
@@ -2928,25 +2926,6 @@ visible:
 .far	lda #255
 	rts
 
-; Z clear if cell A, Y is solid
-cell_solid:
-	pha
-	and #7
-	tax
-	tya
-	asl
-	asl
-	sta t0
-	pla
-	lsr
-	lsr
-	lsr
-	ora t0
-	tay
-	lda solid,y
-	and bits,x
-	rts
-
 ; Guard X makes for the next point of his patrol
 next_leg:
 	jsr his_data
@@ -3025,14 +3004,6 @@ his_data:
 	lda #>ROOM
 	sta ptr + 1
 	rts
-; Carry clear if guard X belongs to this room, and A = which of its guards he is
-belongs:
-	txa
-	sec
-	sbc guard_base
-	cmp guard_count
-	rts
-
 ; Guard X takes A steps towards g_gx, g_gy, along one axis until that's done or blocked and then the other.
 ; Carry set if he's there, or can't get nearer
 walk:
@@ -3195,7 +3166,20 @@ add_guard:
 ; Running can be heard, unless it's the mouse
 footsteps:
 	lda tick
-	and #7
+	and #3
+	bne .quiet
+	lda s_moving
+	beq .quiet
+	inc crumb_n
+	lda crumb_n
+	and #CRUMBS - 1
+	tay
+	lda px
+	sta crumb_x,y
+	lda py
+	sta crumb_y,y
+	lda tick
+	and #4
 	bne .quiet
 	lda who
 	cmp #MOUSE
@@ -3941,7 +3925,10 @@ draw:
 ; Fifty times a second, from the OS's interrupt
 music:
 	lda floor
-	cmp playing
+	bpl +			; $ff: quiet, for the end
+	sta playing
+	bmi m_fades
++	cmp playing
 	beq .same
 	sta playing
 	tax
@@ -4202,8 +4189,7 @@ ending:
 	ldx #$ff
 	txs
 	pha
-	jsr vsync
-	jsr palette_black
+	jsr black_out
 	lda #>SCREEN
 	ldx #ALL_ROWS * 2
 	jsr clear
@@ -4234,15 +4220,17 @@ ending:
 	lda #1
 	sta flash
 	jsr palette_floor
--	jsr no_beep
-	ldx #<-56
-	jsr key
-	beq -
--	jsr no_beep
-	ldx #<-56
-	jsr key
+	lda #$ff
+	sta floor		; quiet
+	jsr let_go
+-	jsr p_down
 	bne -
 	jmp new_castle
+; Z set if P is down
+p_down:
+	jsr no_beep
+	ldx #<-56
+	jmp key
 ; Say message A with sound Y, and let it sink in
 announce:
 	pha
@@ -4653,6 +4641,38 @@ body_at:
 ++	txa
 	rts
 
+; Guard X's trail so far, and here
+push_corner:
+	lda g_trail,x
+	bmi +
+	cmp #CORNERS
+	bcs ++
+	jsr trail_at
+	lda s_x,x
+	sta (pic),y
+	iny
+	lda s_y,x
+	sta (pic),y
+	inc g_trail,x
++	rts
+++	lda #$ff
+	sta g_trail,x
+	rts
+
+; MODE 7, whose screen is the end of the game's
+teletext:
+	jsr black_out
+	lda #22
+	jsr OSWRCH
+	lda #7
+	sta tele
+	jsr OSWRCH
+	lda #10			; no cursor
+	sta CRTC
+	lda #$20
+	sta CRTC + 1
+	rts
+
 low_end:
 }
 !if low_end > $1900 { !error "Too much in the low code by ", low_end - $1900, " bytes" }
@@ -4866,7 +4886,10 @@ at:
 	rts
 
 print_char:
-	sta glyph
+	bit tele
+	bmi +
+	jmp OSWRCH
++	sta glyph
 	lda #10			; the character's 8 rows of pixels
 	ldx #<glyph
 	ldy #>glyph
@@ -4906,15 +4929,6 @@ print_char:
 	bcc +
 	inc dst + 1
 +	rts
-
-prep_all:
-	ldx #3
--	lda s_kind,x
-	beq +
-	jsr prep
-+	dex
-	bpl -
-	rts
 
 !zone mark
 ; The mark over a guard who can be knocked out. It goes on last and comes off first
@@ -5103,6 +5117,14 @@ write_palette:
 	bpl -
 	rts
 
+; The row of who's name
+row_of:
+	lda who
+	asl
+	asl
+	adc #LIST_ROW
+	tay
+	rts
 low2_end:
 }
 !if low2_end > $0d00 { !error "Too much in the second low code by ", low2_end - $0d00, " bytes" }
@@ -5118,34 +5140,20 @@ los:
 	lda s_x,x
 	jsr .column
 	sta lx
-	lda px
-	jsr .column
-	ldy #1
-	sec
-	sbc lx
-	bcs +
-	eor #$ff
-	adc #1
-	ldy #$ff
-+	sta lnx
-	sty ix
 	lda s_y,x
 	jsr .line
 	sta ly
+	ldx #0
 	lda py
 	jsr .line
-	ldy #1
-	sec
-	sbc ly
+	jsr .apart
+	inx
+	lda px
+	jsr .column
+	jsr .apart
+	cmp lny
 	bcs +
-	eor #$ff
-	adc #1
-	ldy #$ff
-+	sta lny
-	sty iy
-	cmp lnx
-	bcs +
-	lda lnx
+	lda lny
 +	sta ln
 	sta cnt
 	lsr
@@ -5154,30 +5162,21 @@ los:
 .along	dec cnt
 	bmi .clear		; he's in the same cell
 	beq .clear
-	lda ex
+	ldx #1
+-	lda ey,x
 	sec
-	sbc lnx
+	sbc lny,x
 	bcs +
 	adc ln
 	pha
-	lda lx
+	lda ly,x
 	clc
-	adc ix
-	sta lx
+	adc iy,x
+	sta ly,x
 	pla
-+	sta ex
-	lda ey
-	sec
-	sbc lny
-	bcs +
-	adc ln
-	pha
-	lda ly
-	clc
-	adc iy
-	sta ly
-	pla
-+	sta ey
++	sta ey,x
+	dex
+	bpl -
 	lda lx
 	ldy ly
 	jsr cell_solid
@@ -5186,6 +5185,17 @@ los:
 .clear	lda #0
 .slot	ldx #0
 	cmp #0
+	rts
+; How far cell A is from ly or lx, and which way
+.apart	ldy #1
+	sec
+	sbc ly,x
+	bcs +
+	eor #$ff
+	adc #1
+	ldy #$ff
++	sta lny,x
+	sty iy,x
 	rts
 .column	clc
 	adc #4
@@ -5198,6 +5208,25 @@ los:
 	lsr
 	lsr
 	lsr
+	rts
+
+; Z clear if cell A, Y is solid
+cell_solid:
+	pha
+	and #7
+	tax
+	tya
+	asl
+	asl
+	sta t0
+	pla
+	lsr
+	lsr
+	lsr
+	ora t0
+	tay
+	lda solid,y
+	and bits,x
 	rts
 
 low3_end:
@@ -5270,14 +5299,14 @@ trail_at:
 
 ; Carry set if guard X has seen the prisoner and is after him
 engaged:
-	lda g_state,x
-	beq .no
-	cmp #AIM
-	beq .yes
-	cmp #SEARCH
-	bcs .no
 	lda g_why,x
 	bne .no
+	lda g_state,x
+	beq .no
+	cmp #SEARCH
+	bcc .yes
+	cmp #AIM
+	rts
 .yes	sec
 	rts
 .no	clc
@@ -5285,27 +5314,25 @@ engaged:
 
 ; adx, ady, sdx, sdy: from guard X to the prisoner
 near:
-	ldy #0
 	lda px
 	sec
 	sbc s_x,x
-	bcs +
-	eor #$ff
-	adc #1
-	ldy #$80
-+	sta adx
+	jsr .size
+	sta adx
 	sty sdx
-	ldy #0
 	lda py
 	sec
 	sbc s_y,x
+	jsr .size
+	sta ady
+	sty sdy
+	rts
+.size	ldy #0
 	bcs +
 	eor #$ff
 	adc #1
 	ldy #$80
-+	sta ady
-	sty sdy
-	rts
++	rts
 
 ; A = the longer
 distance:
@@ -5315,18 +5342,14 @@ distance:
 	lda ady
 +	rts
 
-; Carry set if guard X could hit the prisoner by firing straight. Call near first
+; Carry clear if guard X could hit the prisoner by firing straight. Call near first
 in_line:
 	lda ady
 	cmp #7
 	bcc +
 	lda adx
 	cmp #6
-	bcc +
-	clc
-	rts
-+	sec
-	rts
++	rts
 
 face_prisoner:
 	jsr near
@@ -5345,9 +5368,61 @@ face_prisoner:
 	sta s_face,x
 	rts
 
+; Carry clear if guard X belongs to this room, and A = which of its guards he is
+belongs:
+	txa
+	sec
+	sbc guard_base
+	cmp guard_count
+	rts
+
 low5_end:
 }
 !if low5_end > STACK { !error "Too much under the stack by ", low5_end - STACK, " bytes" }
+low6_code:
+!pseudopc LOW6 {
+!zone teletext_print
+; Print text A at column X + 1 of row Y, in yellow or cyan: the code for that goes first
+yellow:
+	pha
+	jsr tab
+	lda #YELLOW7
+	bne .colour
+cyan:
+	pha
+	jsr tab
+	lda #CYAN7
+.colour	jsr OSWRCH
+	pla
+	jmp print_on
+; Start row Y with 4 codes, from X in the styles
+codes:
+	stx cx
+	ldx #0
+	jsr tab
+	ldx cx
+	ldy #4
+-	lda styles,x
+	jsr OSWRCH
+	inx
+	dey
+	bne -
+	rts
+tab:
+	lda #31
+	jsr OSWRCH
+	txa
+	jsr OSWRCH
+	tya
+	jmp OSWRCH
+; Wait until P is up
+let_go:
+-	jsr p_down
+	beq -
+	rts
+low6_end:
+}
+!if low6_end > PICS + $100 { !error "Too much after the prisoner's picture by ", low6_end - PICS - $100, " bytes" }
 !zone init
 ; ---- the program starts here ----
 
@@ -5364,6 +5439,8 @@ init:
 	sta LOW + $200,x
 	lda low_code + $300,x
 	sta LOW + $300,x
+	lda low_code + low_end - LOW - $100,x	; the end
+	sta low_end - $100,x
 	lda low2_code,x
 	sta LOW2,x
 	lda low2_code + $100,x
@@ -5387,7 +5464,14 @@ init:
 	sta LOW5 - 1,x
 	dex
 	bne -
-	stx floor		; the music goes by this
+	ldx #low6_end - LOW6
+-	lda low6_code - 1,x
+	sta LOW6 - 1,x
+	dex
+	bne -
+	lda #15			; nothing to fade
+	sta m_vol
+	sta m_vol + 1
 	stx NOWHERE
 	stx NOWHERE + 1
 	stx NOWHERE + 2
@@ -5398,7 +5482,6 @@ init:
 	jsr OSBYTE
 	jsr make_tables
 	jsr palette_black
-	jsr video
 	lda #$ff
 	sta playing
 	sei
@@ -5457,22 +5540,5 @@ make_tables:
 	inx
 	bne .byte
 	rts
-
-; MODE 1 set by hand: VDU 22 would clear from &3000, over the program
-video:
-	lda #154		; video ULA control, and the OS's copy
-	ldx #$d8
-	jsr OSBYTE
-	sei
-	ldx #13
--	stx CRTC
-	lda crtc_values,x
-	sta CRTC + 1
-	dex
-	bpl -
-	cli
-	rts
-crtc_values:
-	!byte 127, 64, 90, $28, 38, 0, ALL_ROWS, 30, 0, 7, $20, 0, >(SCREEN / 8), <(SCREEN / 8)
 
 !if * > $7c00 { !error "The program loads over the MODE 7 screen" }

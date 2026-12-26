@@ -5,6 +5,7 @@ const HANDLE_STORE = "handles";
 const PROJECT_KEY = "project";
 const FOLDER = "assets";
 const FILES = { graphics: "graphics.json", rooms: "rooms.json" };
+const BUILD = "build", MEMORY = "memory.json"; // from tools/build.py
 const MOCKUP = "castlewolf_beeb.png";
 
 /** @type {FileSystemDirectoryHandle | null} */
@@ -59,9 +60,9 @@ export async function pickProject() {
   }
 }
 
-async function readText(dir, name) {
+async function readText(dir, name, folder = FOLDER) {
   try {
-    return await (await (await (await dir.getDirectoryHandle(FOLDER)).getFileHandle(name)).getFile()).text();
+    return await (await (await (await dir.getDirectoryHandle(folder)).getFileHandle(name)).getFile()).text();
   } catch (e) {
     if (e.name === "NotFoundError") return null;
     throw e;
@@ -104,6 +105,15 @@ export async function saveDocs(docs, force = false) {
     lastText[key] = text;
   }
   return true;
+}
+
+/** How many bytes the last build had room for, for sprites, tiles and rooms together. Null if it hasn't been built here. */
+export async function roomForArt() {
+  try {
+    return JSON.parse(await readText(projectDir, MEMORY, BUILD))?.art ?? null;
+  } catch {
+    return null; // caught in the middle of being written, say
+  }
 }
 
 export const reloadDocs = () => openProject(projectDir);

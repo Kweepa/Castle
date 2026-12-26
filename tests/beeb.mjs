@@ -156,6 +156,7 @@ export class Beeb {
     this.cpu.lowest = sym.STACK + OS_STACK; // there is code below STACK
     this.held = new Set();
     this.sounds = [];
+    this.vdu = [];
     this.chip = []; // what the music tells the sound chip: [frame, byte]
     this.events = false;
     this.nextFrame = FRAME;
@@ -175,6 +176,16 @@ export class Beeb {
       const at = c.x + 256 * c.y, ch = m[at];
       for (let i = 0; i < 8; i++) m[at + 1 + i] = i ? (ch === 32 ? 0 : 0x3c) : ch === 32 ? 0 : ch;
       c.cycles += 400;
+    } else if (c.pc === 0xffee) {
+      this.vdu.push(c.a);
+      const [n, x, y] = this.vdu, left = { 22: 2, 31: 3 }[n] ?? 1;
+      if (this.vdu.length === left) {
+        this.vdu = [];
+        if (n === 22) { if (x !== 7) throw new Error(`MODE ${x}`); m.fill(32, 0x7c00, 0x8000); this.at7 = 0x7c00; }
+        else if (n === 31) { if (x > 39 || y > 24) throw new Error(`TAB(${x},${y})`); this.at7 = 0x7c00 + y * 40 + x; }
+        else if (n < 32) throw new Error(`VDU ${n}`);
+        else m[this.at7++] = n;
+      }
     } else if (c.pc === 0xfff1 && c.a === 7) this.sounds.push([...m.subarray(c.x + 256 * c.y, c.x + 256 * c.y + 8)]);
     else throw new Error(`Call to ${c.pc.toString(16)}, A = ${c.a}`);
     c.pc = ((c.pull() | (c.pull() << 8)) + 1) & 0xffff;
@@ -222,7 +233,7 @@ export class Beeb {
   set(name, v, i = 0) { this.mem[this.sym[name] + i] = v; }
   copy() {
     const b = Object.create(Beeb.prototype);
-    Object.assign(b, this, { mem: this.mem.slice(), held: new Set(this.held), sounds: [], chip: [] });
+    Object.assign(b, this, { mem: this.mem.slice(), held: new Set(this.held), sounds: [], vdu: [], chip: [] });
     b.cpu = Object.assign(new Cpu(b.mem), { ...this.cpu, mem: b.mem });
     return b;
   }
@@ -250,8 +261,22 @@ export class Beeb {
     }
     return { text: s.trim(), ink };
   }
+  /** A row of the teletext screen: its codes, and its words. */
+  text7(row) {
+    const at = [...this.mem.subarray(0x7c00 + row * 40, 0x7c28 + row * 40)];
+    return { codes: at.filter((v) => v >= 128), text: String.fromCharCode(...at.map((v) => (v < 128 ? v : 32))).trim(), column: at.findIndex((v) => v < 128 && v !== 32) };
+  }
   boot() {
     this.cpu.pc = this.sym.init;
+    this.passTitle();
+  }
+  passTitle() {
+    this.held.clear();
+    this.to("let_go");
+    for (let i = 0; i < 2; i++) { this.to("p_down"); this.cpu.step(); } // it's up, and now it waits
+    this.held = new Set(["P"]);
+    this.to("choose");
+    this.held.clear();
     this.to("read_keys");
   }
   /** Run to the next reading of the keys, holding the given ones. */

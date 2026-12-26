@@ -1,4 +1,5 @@
-# The music: one tune for each floor, lowest first, played over and over while the prisoner is there.
+# The music: one tune for each floor, lowest first, played over and over while the prisoner is there, and then one for
+# the title and the choice of prisoner.
 #
 #   [Floor]              only a reminder: the tunes go by their order
 #   speed 10             how long a step lasts, in fiftieths of a second
@@ -56,3 +57,17 @@ am = C3 A3 C4 E4 C4 A3
 b = B2 F#3 B3 D#4 B3 F#3
 high 9 13 = B4:12 | G4:6 C5:6 | B4:9 A4:3 | A4:6 F#4:6 | B4:6 E5:6 | G5:9 F#5:3 | E5:6 C5:6 | D#5:12 | E5:9 D5:3 | F#5:9 E5:3 | G5:6 F#5:3 E5:3 | F#5:6 D#5:6
 low 7 5 = em em | c c | g g | d d | em em | c c | am am | b b | c c | d d | em em | b b
+
+[Title]
+# The plan: a steady tread and a stubborn tune that keeps climbing the wall. In the middle, a glimpse of the other side.
+speed 13
+transpose 3
+em = E3:2 B3:2 G3:2 B3:2
+c = C3:2 G3:2 E3:2 G3:2
+am = A3:2 E3:2 C3:2 E3:2
+b = B2:2 F#3:2 D#3:2 F#3:2
+g = G3:2 D3:2 B2:2 D3:2
+d = D3:2 A3:2 F#3:2 A3:2
+climb = E4:3 F#4 G4:2 B4:2
+high 9 8 = climb | E5:6 D5:2 | C5:3 B4 A4:2 C5:2 | B4:8 | climb | E5:6 G5:2 | F#5:3 E5 D#5:2 B4:2 | E5:8 | D5:3 D5 B4:2 G4:2 | A4:3 B4 C5:4 | E5:3 D5 C5:2 A4:2 | B4:4 D#5:4 | climb | E5:6 G5:2 | A5:3 G5 F#5:2 D#5:2 | E5:8
+low 8 4 = em | c | am | b | em | c | b | em | g | d | am | b | em | c | b | em

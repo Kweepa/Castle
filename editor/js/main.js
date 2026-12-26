@@ -58,7 +58,7 @@ const fit = (s, w, h, max) => Math.max(0.5, Math.min(max, Math.floor(Math.min(w 
 
 // ---- history ----
 
-const state = () => JSON.stringify({ sprites: doc.sprites, anims: doc.anims, palettes: doc.palettes, prisoners: castle.prisoners, tuning: castle.tuning, rooms: castle.rooms });
+const state = () => JSON.stringify({ sprites: doc.sprites, anims: doc.anims, palettes: doc.palettes, prisoners: castle.prisoners, talents: castle.talents, tuning: castle.tuning, rooms: castle.rooms });
 const snapshot = () => ({ json: state(), cur, animIndex, view, where: roomsUi.where() });
 const texts = () => ({ graphics: JSON.stringify(doc), rooms: JSON.stringify(castle) });
 
@@ -80,9 +80,10 @@ function travel(from, to) {
   if (!from.length || drag || roomsUi.busy()) return;
   to.push(snapshot());
   const s = from.pop();
-  const { rooms, prisoners, tuning, ...graphics } = JSON.parse(s.json);
+  const { rooms, prisoners, talents, tuning, ...graphics } = JSON.parse(s.json);
   Object.assign(doc, graphics);
   castle.prisoners = prisoners;
+  castle.talents = talents;
   if (tuning) castle.tuning = tuning; else delete castle.tuning;
   castle.rooms = rooms;
   view = s.view;
@@ -111,8 +112,11 @@ function showDirty() {
 
 /** Start editing a document just read from disk. */
 function adopt({ graphics: d, rooms }) {
-  rooms ??= { format: "castle-rooms", version: 1, budget: 1700, prisoners: null, rooms: [] };
+  rooms ??= { format: "castle-rooms", version: 1, prisoners: null, rooms: [] };
   rooms.prisoners ??= [...R.NAMES];
+  rooms.talents ??= [...R.TALENTS];
+  delete d.budgets; // there used to be a limit for each
+  delete rooms.budget;
   R.upgrade(rooms);
   const bad = [...m.problems(d), ...R.badRooms(rooms)];
   if (bad.length) throw new Error(bad.slice(0, 3).join("; "));
@@ -125,7 +129,9 @@ function adopt({ graphics: d, rooms }) {
   cur = byName(cur) ? cur : doc.sprites[0].name;
   animIndex = Math.min(animIndex, Math.max(0, doc.anims.length - 1));
   roomsUi.home();
+  measure();
 }
+addEventListener("focus", () => { if (doc) measure(); }); // it may have been built since
 
 let saving = false;
 async function save(force = false) {
@@ -167,12 +173,12 @@ function refresh() {
   showDirty();
 }
 
-// In the game's order, which is what gives each his talent (see src/castle.asm)
-const TALENTS = ["Picks locks without a key, searches faster, and is better with a cosh", "Officers must get closer to see through his disguise",
+// What each can really do, by his place in the list, whatever he's called or said to be good at (see src/castle.asm)
+const REALLY = ["Picks locks without a key, searches faster, and is better with a cosh", "Officers must get closer to see through his disguise",
   "Digs twice as fast, is heard less, and is better with a cosh", "Needs one glider part fewer", "Runs silently, and dogs don't bark at him"];
-/** The Gameplay view: what the prisoners and floors are called, and how long things take. */
+/** The Gameplay view: what the prisoners and floors are called, what's said of the prisoners, and how long things take. */
 function renderNames() {
-  const named = (art, name, set, note) => {
+  const named = (art, name, set, note, rest = el("span", { className: "muted", textContent: note })) => {
     const box = el("input", { value: name, maxLength: m.MAX_SHORT, spellcheck: false, autocomplete: "off" });
     box.setAttribute("aria-label", note);
     box.onchange = () => {
@@ -181,11 +187,22 @@ function renderNames() {
       box.value = name;
       say(`A name needs 1 to ${m.MAX_SHORT} plain letters`, true);
     };
-    return el("label", { className: "named" }, art, box, el("span", { className: "muted", textContent: note }));
+    return el("div", { className: "named" }, art, box, rest);
+  };
+  const described = (i) => {
+    const was = castle.talents[i], box = el("input", { value: was, maxLength: R.MAX_TALENT, autocomplete: "off" });
+    box.setAttribute("aria-label", `What the game says of ${castle.prisoners[i]}`);
+    box.onchange = () => {
+      const v = box.value.trim();
+      if (R.isTalent(v)) return edit(() => { castle.talents[i] = v; });
+      box.value = was;
+      say(`A description needs 1 to ${R.MAX_TALENT} plain letters`, true);
+    };
+    return el("div", { className: "described" }, box, el("span", { className: "muted", textContent: REALLY[i] }));
   };
   const figure = byName("prisoner_front");
   $("n-prisoners").replaceChildren(...castle.prisoners.map((n, i) =>
-    named(el("span", {}, figure ? picture(figure.rows, 2) : ""), n, (v) => { castle.prisoners[i] = v; }, TALENTS[i])));
+    named(el("span", {}, figure ? picture(figure.rows, 2) : ""), n, (v) => { castle.prisoners[i] = v; }, `Name of prisoner ${i + 1}`, described(i))));
   $("n-floors").replaceChildren(...doc.palettes.map((p, i) => {
     const blobs = [3, 1, 2].map((k) => { const b = el("span", { className: "blob" }); b.style.background = css(p.colours[k]); return b; });
     return named(el("span", {}, ...blobs), p.name, (v) => { p.name = v; }, ["The lowest floor", "Above that", "Above that", "The top"][i] ?? "");
@@ -210,18 +227,19 @@ function renderNames() {
   }));
 }
 
+let space = null; // for sprites, tiles and rooms together, by the last build
 function renderBudget() {
-  for (const kind of ["sprite", "tile"]) {
-    const used = m.kindCost(doc.sprites, kind);
-    const max = doc.budgets[kind], box = $("budget-" + kind);
-    box.classList.toggle("over", used > max);
-    box.replaceChildren(`${kind === "sprite" ? "Sprites" : "Tiles"} ${used} / ${max} bytes `,
-      el("meter", { min: 0, max, high: max * 0.97, optimum: 0, value: used }));
-  }
-  const used = castle.rooms.reduce((n, r) => n + R.roomCost(r, doc.sprites), 0), box = $("budget-rooms");
-  box.classList.toggle("over", used > castle.budget);
-  box.replaceChildren(`${castle.rooms.length} rooms ${used} / ${castle.budget} bytes `,
-    el("meter", { min: 0, max: castle.budget, high: castle.budget * 0.97, optimum: 0, value: used }));
+  const used = R.artCost(doc.sprites, castle.rooms), box = $("budget"), [sprites, tiles] = ["sprite", "tile"].map((k) => m.kindCost(doc.sprites, k));
+  const parts = [["Sprites", sprites], ["Tiles", tiles], ["Rooms", used - sprites - tiles]];
+  box.classList.toggle("over", space !== null && used > space);
+  box.title = parts.map(([n, b]) => `${n} ${b}`).join(", ") + (space === null ? ". Build the game with run-beeb.bat to see how much room there is" : `: ${used} of ${space} bytes, by the last build`);
+  if (space === null) return box.replaceChildren(`${used} bytes used`);
+  box.replaceChildren(used > space ? `${used - space} bytes too many ` : `${space - used} bytes free `,
+    el("meter", { min: 0, max: space, high: space * 0.98, optimum: 0, value: used }));
+}
+async function measure() {
+  space = await io.roomForArt();
+  if (doc) renderBudget();
 }
 
 let listCur = "";

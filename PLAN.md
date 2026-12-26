@@ -10,14 +10,18 @@ Run `run-editor.bat` for the graphics, room and gameplay editor. It bundles `edi
 opens it from disk; there is no server. The page asks for access to this folder and saves to
 `assets/graphics.json` and `assets/rooms.json`. Each floor's colours can be changed in both views. Edit `page.html`, `styles.css` and `js/`, not the generated `index.html`. 
 
-The names of the prisoners and floors, 5 letters at most, are in the editor's Gameplay view, and each room's in the Rooms view. Every
+The names of the prisoners and floors, 5 letters at most, are in the editor's Gameplay view, with
+what's said of each prisoner, 36 letters at most, and each room's in the Rooms view. Every
 other word the game shows is in `assets/text.txt`, to edit by hand. The Gameplay view also has the tuning: how long guards take to
 react, how long the alarm lasts, and so on.
 
 The title picture is `assets/title.png`, 320 x 104 in black and three of the Beeb's colours, to edit in any paint program. The
 name is there, in `assets/text.txt`, and in `tools/build.py` for the disc and tape. The folder and files are still called Castle.
 
-The four tunes are in `assets/music.txt`, one for each floor, with notes on how to write them. `node tools/listen.mjs` writes them
+Once the game has loaded there's a title screen in teletext, and so is the choice of prisoner that follows it. ESCAPE and the end of a game come
+back to the title. MODE 7's screen is the last 1K of the game's.
+
+The five tunes are in `assets/music.txt`, one for each floor and one for the title, with notes on how to write them. `node tools/listen.mjs` writes them
 as WAV files to `build/music`, as the sound chip would play them.
 
 Run `run-beeb.bat` to build `build/castle.ssd` and boot it in BeebEm as a Model B. It also builds `build/castle.uef`, a tape:
@@ -48,7 +52,8 @@ keys allow.
 ## The five prisoners
 
 The player chooses who goes next from those still alive. A talent makes something faster or safer but is
-never required. The game never says what the talents are: the player finds out. Survivors escape too, and the final rank counts them.
+never required. Each is summed up under the prisoner's name where
+the player chooses. Survivors escape too, and the final rank counts them.
 
 | Prisoner | Talent |
 |---|---|
@@ -80,7 +85,9 @@ never required. The game never says what the talents are: the player finds out. 
   you for one of theirs; officers know better within 10 cells (3 for the Actor). In the dark, blues hide you beyond 3
   cells but red is seen. Aiming, or the alarm, gives a uniform away. In uniform
   he is drawn as any guard, aiming too: the player has to keep track of which one he is.
-- **Being chased:** a guard who touches you arrests you. He shoots only if you have fired, or held him up, or the
+- **Being chased:** a guard who loses sight of you goes to where he last saw you, then follows the way you went, by crumbs you drop every
+  4 updates you're moving. He keeps 32 of them, 5 seconds' worth, so to lose him run until he's that far behind, or leave the room. At the
+  end of the trail he looks about, then goes back to his patrol. Noises leave no trail. A guard who touches you arrests you. He shoots only if you have fired, or held him up, or the
   alarm is on; officers always shoot. Three hits kill; food mends one. Officers follow you into the next room.
 - **Times:** the alarm, which only the main gate sets off, lasts 30 seconds; lights stay out for 40 unless a guard
   in the room mends the fuse, from 8. Chests take 3 seconds (the Thief 1), picking a lock 3; the three strong locks want a key. All are set
@@ -136,12 +143,13 @@ The castle is a maze. Each floor is a winding tree of rooms with dead ends, and 
 
 | Use | Bytes |
 |---|---|
-| Code | 9089 |
-| Graphics, music, text and tables | 4922 |
+| Code | 9200 |
+| Graphics, music, text and tables | 5041 |
 | Rooms | 1846 |
-| Free below the screen | 256 |
+| Free below the screen | 142 |
 
-The sprite limit is 1820. The editor's three limits together allow 252 bytes more, which leaves 4.
+Sprites, tiles, rooms, music, words and code all share what's free: there's no limit for each. The build writes how much there was for
+sprites, tiles and rooms to `build/memory.json`, and the editor shows what's left of that as they change.
 
 **How it's kept small**
 
@@ -201,8 +209,8 @@ green, cyan, yellow, white.
 
 ## Music
 
-Each floor has its own tune, 33 to 35 seconds long, over and over. It carries on from room to room and changes on the stairs. The selection
-screen plays the Vault's. All four are original.
+Each floor has its own tune, 33 to 35 seconds long, over and over. It carries on from room to room and changes on the stairs. The title and
+the choice of prisoner share one, and the end is quiet. All five are original.
 
 | Floor | Tune |
 |---|---|
@@ -210,6 +218,7 @@ screen plays the Vault's. All four are original.
 | Main | a tiptoe that sneaks, freezes and slithers, then the guards out looking |
 | Upper | the officers' march: German style, oom-pah and dotted notes, with a grander middle |
 | Roof | wind running up and down the chords, with a long tune climbing over it |
+| Title | the plan: a steady tread and a stubborn, climbing tune, with a glimpse of the other side in the middle |
 
 - The music has sound channels 2 and 3. Channel 1 is kept for the effects, and so is 0, the noise.
 - It's played from the OS's interrupt at the start of each frame, straight to the sound chip, so it stays steady however busy the game is.

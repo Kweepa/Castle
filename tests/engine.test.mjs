@@ -1,11 +1,11 @@
 // The Beeb draws every room as the editor does, and the prisoner walks between them.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import * as m from "../editor/js/model.js";
 import * as R from "../editor/js/rooms.js";
 import { Beeb, build, FRAME, ROOT } from "./beeb.mjs";
-import { anims, checkBackground, find, game, hold, roomName, rooms, sprites, spriteId, visit, wait } from "./play.mjs";
+import { checkBackground, find, game, hold, roomName, rooms, sprites, spriteId, visit, wait } from "./play.mjs";
 
 /** The doors a room shares with those to its west and north, in the order the game lists them. */
 const shared = (list, r) => [["west", "east"], ["north", "south"]].flatMap(([e, back]) => (R.neighbour(list, r, e)?.objects ?? [])
@@ -76,18 +76,44 @@ test("figures come out of their shared strips whole", () => {
   }
 });
 
-test("the selection screen: names only, one move a press, and it wraps", () => {
+test("the title screen: the name, whose it is, and P goes on, one screen a press", () => {
+  const b = new Beeb(build("title7"));
+  b.cpu.pc = b.sym.init;
+  b.to("no_beep");
+  assert.equal(b.get("tele"), 7);
+  const rows = Array.from({ length: 25 }, (_, i) => b.text7(i));
+  assert.deepEqual(rows.map((r, i) => [i, r.text]).filter(([, t]) => t), [[8, "OPERATION BOLT"], [9, "OPERATION BOLT"], [12, "by Steve McCrea 2026"], [20, "Press P"]]);
+  assert.deepEqual([rows[8].codes, rows[9].codes], [[129, 157, 131, 141], [129, 157, 131, 141]], "twice as high, and yellow on red");
+  for (const r of rows) if (r.text) assert.ok(Math.abs(r.column * 2 + r.text.length - 40) <= 1, `${r.text} is in the middle`);
+  const held = (...keys) => { b.held = new Set(keys); for (let i = 0; i < 50; i++) { b.cpu.step(); b.to("no_beep"); } return b.text7(8).text || b.text7(1).text; };
+  assert.equal(held("P"), "OPERATION BOLT", "P was down before it came up");
+  assert.equal(held("K"), "OPERATION BOLT");
+  held("P");
+  const chosen = () => { assert.equal(b.get("tele"), 7); assert.equal(b.text7(1).text, "Who's up?"); };
+  chosen();
+  held("P");
+  chosen();
+  held();
+  chosen();
+  b.held = new Set(["P"]);
+  b.to("main");
+});
+
+test("the selection screen: names and talents, one move a press, and it wraps", () => {
   const b = fresh(build("choose")), names = ["Thief", "Actor", "Miner", "Pilot", "Mouse"];
-  const walking = anims.find((a) => a.name === "prisoner walk down").frames.map((f) => find(f.sprite).rows.map((r) => (f.flip ? [...r].reverse().join("") : r)).join(""));
+  const said = JSON.parse(readFileSync(ROOT + "assets/rooms.json")).talents;
+  assert.equal(said.length, 5);
   const check = (who) => {
     assert.equal(b.get("who"), who);
-    const p = b.pixels();
     names.forEach((n, i) => {
-      assert.deepEqual(b.text(5 + i * 4, 4), { text: n, ink: i === who ? 3 : 1 });
-      const fig = Array.from({ length: 24 }, (_, y) => p.slice((32 + i * 32 + y) * 256 + 16, (32 + i * 32 + y) * 256 + 24).join("")).join("");
-      assert.ok(i === who ? walking.includes(fig) : fig === find("prisoner_front").rows.join(""), `figure ${i} with ${who} chosen`);
+      const t = b.text7(5 + i * 4);
+      for (const r of [b.text7(3 + i * 4), b.text7(4 + i * 4)]) {
+        assert.deepEqual([r.text, r.codes, r.column], [`The ${n}`, i === who ? [132, 157, 131, 141] : [135, 141], 4]); // 141: twice as high
+      }
+      assert.deepEqual([t.text, t.codes, t.column], [said[i], [134], 4]);
     });
-    for (const row of [4, 6, 7, 10, 14]) assert.equal(b.text(row, 4).text, "");
+    assert.deepEqual([1, 2, 6, 10, 14, 18, 22, 23].map((i) => b.text7(i).text), ["Who's up?", "", "", "", "", "", "", "O K choose   P start"]);
+    assert.deepEqual([b.text7(1).codes, b.text7(23).codes], [[131], [131]]);
   };
   b.update();
   b.update();
@@ -100,9 +126,12 @@ test("the selection screen: names only, one move a press, and it wraps", () => {
     b.update();
   }
   b.begin(3);
+  assert.equal(b.get("tele"), 255, "back in MODE 1");
   assert.deepEqual([b.text(23, 16).text, roomName(b), b.get("px")], ["Cells", "Cells", 22 * 8]);
+  checkBackground(b);
   b.held = new Set(["ESCAPE"]);
-  b.to("choose");
+  b.to("title");
+  b.passTitle();
   assert.equal(b.get("who"), 0);
 });
 

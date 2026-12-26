@@ -1,7 +1,7 @@
 // The tunes, as the sound chip gets them, against assets/music.txt.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FRAME } from "./beeb.mjs";
+import { Beeb, build, FRAME } from "./beeb.mjs";
 import { game, visit, wait, rooms } from "./play.mjs";
 import { loadMusic, readMusic, packMusic, steps, seconds } from "../tools/music.mjs";
 
@@ -37,8 +37,8 @@ function heard(b) {
   return voices;
 }
 
-test("each floor has a tune of 20 to 40 seconds", () => {
-  assert.equal(tunes.length, 4);
+test("each floor has a tune of 20 to 40 seconds, and so has the title", () => {
+  assert.equal(tunes.length, 5);
   for (const t of tunes) assert.ok(seconds(t) >= 20 && seconds(t) <= 40, `${t.name}: ${seconds(t)}`);
 });
 
@@ -57,6 +57,41 @@ test("the chip plays every note in music.txt, in time and in tune, and starts ag
   });
 });
 
+test("the title and the choice of prisoner have a tune of their own, and the end has none", () => {
+  const loud = (b) => { // what's still to be heard after a second and a half, once the last notes have died away
+    frames(b, 75);
+    b.chip = [];
+    frames(b, 100);
+    return b.chip.length;
+  };
+  const b = new Beeb(build("quiet"));
+  b.cpu.pc = b.sym.init;
+  b.to("let_go");
+  assert.equal(b.get("tele"), 7);
+  assert.ok(loud(b) > 0, "title");
+  assert.deepEqual([b.get("playing"), b.get("m_speed")], [4, tunes[4].speed]);
+  const at = b.get("m_pos");
+  b.passTitle();
+  assert.equal(b.get("playing"), 4);
+  assert.ok(b.get("m_pos") >= at, "it carries on from one to the other");
+  assert.ok(loud(b) > 0, "choice");
+  b.begin(1);
+  assert.ok(loud(b) > 0, "cells");
+  assert.equal(b.get("playing"), 0);
+  b.held = new Set(["ESCAPE"]);
+  b.to("title");
+  b.to("let_go");
+  frames(b, 1);
+  assert.equal(b.get("playing"), 4, "title again");
+  b.passTitle();
+  b.begin(2);
+  b.cpu.a = b.sym.T_LOST;
+  b.cpu.pc = b.sym.ending;
+  b.to("let_go");
+  assert.equal(b.text(10).text, "Nobody got out");
+  assert.equal(loud(b), 0, "the end");
+});
+
 test("the tune changes with the floor and carries on from room to room", () => {
   const b = first.copy(), names = [0, 1, 2, 3].map((f) => rooms.filter((r) => r.floor === f).slice(0, 2).map((r) => r.name));
   for (const [f, [one, other]] of names.entries()) {
@@ -73,7 +108,7 @@ test("the tune changes with the floor and carries on from room to room", () => {
 });
 
 test("going into rooms and playing the game leave the tune alone", () => {
-  for (const t of tunes.keys()) {
+  for (const t of [0, 1, 2, 3]) {
     const b = first.copy(), here = rooms.filter((r) => r.floor === t);
     b.set("playing", 0xff);
     b.chip = [];

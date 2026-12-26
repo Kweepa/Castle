@@ -1,5 +1,5 @@
 // node tools/listen.mjs [folder]
-// Plays assets/music.txt with the game's own player and writes what the sound chip would make of it, a WAV for each floor.
+// Plays assets/music.txt with the game's own player and writes what the sound chip would make of it, a WAV for each.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { Beeb, build, ROOT } from "../tests/beeb.mjs";
 import { loadMusic, steps } from "./music.mjs";

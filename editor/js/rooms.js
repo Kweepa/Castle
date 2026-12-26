@@ -27,6 +27,11 @@ export const BARREL = "barrel"; // may have food in it
 export const PUSHED = ["chest_closed", "fuse_box", "main_gate", STONES, GLIDER, BARREL]; // used by walking against them
 export const PRISONERS = 5; // and as many places to start
 export const NAMES = ["Thief", "Actor", "Miner", "Pilot", "Mouse"]; // until the file has its own
+/** What the game says of each, under his name as the player chooses: teletext, and in columns 4 to 39. Teletext has no [ \ ] ^ { | } ~ */
+export const TALENTS = ["Picks locks, quick search, hits hard", "More convincing in a stolen uniform", "Digs fast and quietly, hits hard",
+  "Needs one part fewer for the glider", "Runs silently, and dogs don't bark"];
+export const MAX_TALENT = 36;
+export const isTalent = (t) => typeof t === "string" && t.length <= MAX_TALENT && /^[!-Z_a-z]([ -Z_a-z]*[!-Z_a-z])?$/.test(t);
 /**
  * How long things take and the like: key, the program's name for it, what it's called here, the usual, least and most,
  * how many of the program's units there are to one of these, and what these are. The program does 25 updates a second, and
@@ -54,6 +59,8 @@ export const MAX_NAME = 16; // letters in a room's name, which shows in the stat
 export const ITEMS = ["item_key", "item_papers", "item_pistol", "item_bullets", "item_spade", "item_glider", "item_uniform", "item_food"];
 export const MAX_PACKED = 63; // bytes for one room in the program
 export const MAX_UNPACKED = 156; // and once unpacked
+/** What the sprites, tiles and rooms take of the game's memory, which they share with everything else. */
+export const artCost = (sprites, rooms) => m.kindCost(sprites, "sprite") + m.kindCost(sprites, "tile") + rooms.reduce((n, r) => n + roomCost(r, sprites), 0);
 export const MAX_CHANGES = 128; // shut doors, chests and pickups: the game remembers each one used
 export const MAX_GUARDS = 64; // in the castle, dogs and officers included
 export const MAX_SHARED = 6; // doors in the west and north walls together
@@ -346,6 +353,8 @@ export function badRooms(doc) {
   const out = [];
   if (!Array.isArray(doc?.rooms)) return ["not a rooms file"];
   if (doc.prisoners && doc.prisoners.length !== PRISONERS) out.push(`there must be ${PRISONERS} prisoners`);
+  if (doc.talents && doc.talents.length !== PRISONERS) out.push(`there must be ${PRISONERS} descriptions of prisoners`);
+  for (const t of doc.talents ?? []) if (!isTalent(t)) out.push(`description ${t}: 1 to ${MAX_TALENT} plain letters`);
   for (const n of doc.prisoners ?? []) if (!m.isShort(n)) out.push(`prisoner ${n}: 1 to ${m.MAX_SHORT} plain letters`);
   for (const [key, , label, , least, most] of TUNING) {
     const v = tuned(doc, key);
