@@ -87,8 +87,9 @@ the player chooses. Survivors escape too, and the final rank counts them.
   he is drawn as any guard, aiming too: the player has to keep track of which one he is.
 - **Being chased:** a guard who loses sight of you goes to where he last saw you, then follows the way you went, by crumbs you drop every
   4 updates you're moving. He keeps 32 of them, 5 seconds' worth, so to lose him run until he's that far behind, or leave the room. At the
-  end of the trail he looks about, then goes back to his patrol. Noises leave no trail. A guard who touches you arrests you. He shoots only if you have fired, or held him up, or the
-  alarm is on; officers always shoot. Three hits kill; food mends one. Officers follow you into the next room.
+  end of the trail he looks about, then goes back to his patrol. Noises leave no trail. A guard who touches you arrests you. He shoots only if he has been after you
+  for 4 seconds, or you have fired, or held him up, or the alarm is on; officers always shoot. Bullets fly at 6 pixels an update (2 to 8 in
+  the editor: any more and they could pass through a wall), half as fast again as running, so from a few steps away they can be dodged. Three hits kill; food mends one. Officers follow you into the next room.
 - **Times:** the alarm, which only the main gate sets off, lasts 30 seconds; lights stay out for 40 unless a guard
   in the room mends the fuse, from 8. Chests take 3 seconds (the Thief 1), picking a lock 3; the three strong locks want a key. All are set
   in the editor, under Gameplay.
@@ -143,10 +144,10 @@ The castle is a maze. Each floor is a winding tree of rooms with dead ends, and 
 
 | Use | Bytes |
 |---|---|
-| Code | 9200 |
+| Code | 9210 |
 | Graphics, music, text and tables | 5041 |
 | Rooms | 1846 |
-| Free below the screen | 142 |
+| Free below the screen | 132 |
 
 Sprites, tiles, rooms, music, words and code all share what's free: there's no limit for each. The build writes how much there was for
 sprites, tiles and rooms to `build/memory.json`, and the editor shows what's left of that as they change.

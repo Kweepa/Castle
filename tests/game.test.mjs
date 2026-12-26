@@ -53,6 +53,38 @@ test("he chases, arrests, and the kit is left where it happened", () => {
   checkBackground(b);
 });
 
+test("after a long enough chase a guard shoots, if he sees him in line and isn't still resting", () => {
+  const { CHASE_TIME: LONG, REST_TIME, AIM_TIME } = start().sym; // as set in the editor
+  const chased = (n, { why = 0, y = 18, cool = 0, kind = 2, sees = 1 } = {}) => {
+    const b = start();
+    visit(b, "Cells", 20, 18);
+    post(b, 1, kind, 8, y, "right");
+    for (const [k, v] of Object.entries({ g_state: CHASE, g_why: why, g_time: n, g_cool: cool, g_sees: sees })) b.set(k, v, 1);
+    b.set("see_turn", 2); // he doesn't look again just yet
+    b.set("g_gx", 160, 1); b.set("g_gy", R.feetToTop(18), 1);
+    b.update();
+    return b;
+  };
+  assert.deepEqual([LONG - 2, LONG - 1, LONG].map((n) => state(chased(n))), [CHASE, AIM, AIM]);
+  assert.equal(state(chased(LONG, { y: 20 })), CHASE, "not in line");
+  assert.equal(state(chased(LONG, { cool: 5 })), CHASE, "resting");
+  assert.equal(state(chased(LONG, { sees: 0 })), CHASE, "out of sight");
+  assert.equal(state(chased(LONG, { kind: 5 })), CHASE, "a dog");
+  // From the start: he's in the way of nothing, and the prisoner is held just out of reach
+  const b = start();
+  visit(b, "Cells", 26, 18);
+  post(b, 1, 2, 8, 18, "right");
+  b.set("health", 3);
+  const near = () => { if (b.get("px") - b.get("s_x", 1) < 32) b.set("s_x", b.get("px") - 32, 1); };
+  hold(b, "", () => state(b) === CHASE, 60);
+  const n = hold(b, "", () => { near(); return state(b) === AIM; }, LONG + 30);
+  assert.ok(n >= LONG - 2 && n <= LONG + 2, `${n} updates`);
+  hold(b, "", () => b.get("b_on", 1) === 1, AIM_TIME + 8);
+  assert.equal(b.get("wanted"), 0, "the others aren't after blood");
+  const again = hold(b, "", () => { near(); return state(b) === AIM; }, REST_TIME + 25);
+  assert.ok(again < REST_TIME + 10, `and again after his rest: ${again}`);
+});
+
 test("he drops a crumb every 4 updates that he's on the move", () => {
   const b = start();
   visit(b, "Cells", 5, 18);
@@ -201,6 +233,65 @@ test("a bullet is a single pixel, level with the barrel", () => {
       assert.ok(dx ? by === y && (bx - x) * dx > 0 : Math.abs(bx - x) < 4 && (by - y) * dy > 0, `${way}: ${bx},${by}`);
     }
   }
+});
+
+test("a guard's shot from across the room can be dodged by stepping aside, but not by standing still", () => {
+  const fired = (keys) => {
+    const b = start();
+    visit(b, "Main gate", 20, 12);
+    post(b, 1, 2, 10, 12, "right");
+    for (const [k, v] of Object.entries({ g_state: AIM, g_time: 1 })) b.set(k, v, 1);
+    b.update();
+    assert.equal(b.get("b_on", 1), 1);
+    assert.equal(b.get("b_dx", 1), b.sym.BULLET);
+    b.set("b_dx", 6, 1); // the usual speed, whatever it's set to
+    const x = b.get("b_x", 1), health = b.get("health");
+    wait(b, 5); // he takes a moment to see it
+    assert.equal(b.get("b_x", 1) - x, 30);
+    for (let i = 0; i < 20; i++) b.update(...keys);
+    return health - b.get("health");
+  };
+  assert.deepEqual([fired([]), fired(["O"]), fired(["K"]), fired(["K", "SHIFT"])], [1, 0, 0, 0]);
+});
+
+test("bullets at any speed the editor allows leave by the way they were going, and don't come back", () => {
+  const [, , , , least, most] = R.TUNING.find(([k]) => k === "bullet"), b = start();
+  const plans = P.rooms.map((r) => [r, R.renderRoom(r, P.find).solid]);
+  for (const [across, way] of [[true, -1], [true, 1], [false, -1], [false, 1]]) {
+    const cells = across ? 32 : R.ROWS, end = cells * 8;
+    const clear = (solid, n) => [0, 1, 2, 3, 4, 5].every((i) => { const at = way < 0 ? i : cells - 1 - i; return !solid[across ? n * 32 + at : at * 32 + n]; });
+    let room, line;
+    for (const [r, solid] of plans) for (let n = 3; !room && n < 23; n++) if (clear(solid, n)) [room, line] = [r, n * 8 + 4];
+    assert.ok(room, `a way out ${across} ${way}`);
+    visit(b, room.name, 1, 1);
+    for (const slot of [1, 2, 3]) b.set("s_kind", 0, slot);
+    const [along, other, step, still] = across ? ["b_x", "b_y", "b_dx", "b_dy"] : ["b_y", "b_x", "b_dy", "b_dx"];
+    for (let speed = least; speed <= most; speed++) for (let from = 0; from < speed; from++) {
+      let at = way < 0 ? 24 + from : end - 25 - from;
+      for (const [k, v] of Object.entries({ [along]: at, [other]: line, [step]: way * speed & 255, [still]: 0, b_on: 1 })) b.set(k, v);
+      for (let i = 0; b.get("b_on"); i++) {
+        b.call("bullets");
+        at += way * speed;
+        assert.ok(i < 20, `${speed} ${way}: still going at ${b.get(along)}`);
+        if (b.get("b_on")) assert.equal(b.get(along), at);
+      }
+      assert.ok(way < 0 ? at < 0 : at >= end - 8, `${room.name}, ${speed}: gone too soon at ${at}`);
+    }
+  }
+});
+
+test("a guard doesn't fire again until his last bullet has landed", () => {
+  const b = start();
+  visit(b, "Cells", 20, 18);
+  post(b, 1, 2, 8, 18, "right");
+  for (const [k, v] of Object.entries({ g_state: CHASE, g_why: 0, g_time: b.sym.CHASE_TIME, g_cool: 0, g_sees: 1, b_on: 1, b_x: 60, b_y: 8, b_dx: 0, b_dy: 0 })) b.set(k, v, 1);
+  b.set("see_turn", 2);
+  const later = b.copy();
+  b.update();
+  assert.equal(state(b), CHASE);
+  later.set("b_on", 0, 1);
+  later.update();
+  assert.equal(state(later), AIM);
 });
 
 test("bullets stop at walls", () => {
@@ -418,6 +509,7 @@ test("a shot lights a dark room for a moment", () => {
 });
 
 test("doors: shut ones open, locked ones want a key or the thief's patience", () => {
+  const patience = start().sym.PICK_TIME; // as set in the editor
   const push = (who, keys, n) => {
     const b = start(who);
     visit(b, "Wine cellar", 24, 15);
@@ -432,10 +524,10 @@ test("doors: shut ones open, locked ones want a key or the thief's patience", ()
   assert.ok(b.get("py") < 82);
   assert.equal(b.get("kit", KEYS), 0);
   checkBackground(b);
-  b = push(THIEF, 0, 40);
+  b = push(THIEF, 0, 12 + (patience >> 1));
   assert.equal(message(b), "Picking the lock");
   assert.ok(b.get("py") >= 92);
-  b = push(THIEF, 0, 120);
+  b = push(THIEF, 0, 45 + patience);
   assert.ok(b.get("py") < 82);
   // A strong lock can't be picked, and says so, but any key opens it
   const strong = (keys) => {

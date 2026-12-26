@@ -9,11 +9,11 @@
   "Mouse"
  ],
  "talents": [
-  "Picks locks, quick search, hits hard",
+  "Pick locks; search fast; hit hard",
   "More convincing in a stolen uniform",
-  "Digs fast and quietly, hits hard",
-  "Needs one part fewer for the glider",
-  "Runs silently, and dogs don't bark"
+  "Dig fast and quietly; hit hard",
+  "Need one part fewer for the glider",
+  "Soft footsteps; good with dogs"
  ],
  "rooms": [
   {
@@ -6872,5 +6872,10 @@
     }
    ]
   }
- ]
+ ],
+ "tuning": {
+  "aim": 0.3,
+  "pick": 5,
+  "bullet": 7
+ }
 }

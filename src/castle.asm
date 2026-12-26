@@ -1954,7 +1954,7 @@ launch:
 	jsr sfx
 	ldx t3
 	rts
-.way	!byte 6, <-6
+.way	!byte BULLET, <-BULLET	; pixels an update: 8 at most, or they could miss a wall
 
 ; Is guard X in front of the prisoner, near enough in line? Carry set if so. Call near first
 in_front:
@@ -2610,7 +2610,11 @@ notice:
 	rts
 
 chase:
-	lda g_sees,x
+	lda g_time,x		; how long this has gone on: 0 when it begins
+	cmp #CHASE_TIME
+	bcs +
+	inc g_time,x
++	lda g_sees,x
 	beq .blind
 	lda g_why,x
 	bne .saw
@@ -2619,6 +2623,7 @@ chase:
 	bcs +
 	jmp caught
 +	lda g_cool,x
+	ora b_on,x		; one shot at a time
 	bne .blind
 	lda s_kind,x
 	cmp #3			; officers always shoot
@@ -2626,7 +2631,10 @@ chase:
 	bcs .blind		; and dogs never
 	lda wanted
 	ora alarm
-	beq .blind
+	bne +
+	lda g_time,x		; he has had enough of running
+	cmp #CHASE_TIME
+	bcc .blind
 +	jsr in_line
 	bcs .blind
 	jsr face_prisoner
@@ -2802,6 +2810,8 @@ aim:
 	bne .on3
 	lda #REST_TIME
 	sta g_cool,x
+	lda #CHASE_TIME		; and he goes on shooting
+	sta g_time,x
 	lda #CHASE
 	sta g_state,x
 	jmp launch
@@ -3294,14 +3304,11 @@ bullets:
 .each	lda b_on,x
 	beq .next
 	stx bul
-	lda #2
-	sta cnt
-.move	ldx bul
 	lda b_x,x
 	clc
 	adc b_dx,x
 	sta b_x,x
-	cmp #250
+	cmp #248		; off either side, at any speed
 	bcs .gone
 	lda b_y,x
 	clc
@@ -3323,7 +3330,7 @@ bullets:
 	beq .ours
 	ldy #0
 	jsr .hits
-	bcc .on
+	bcc .done
 	lda #0
 	sta b_on,x
 	jsr hurt
@@ -3335,8 +3342,6 @@ bullets:
 	bcs .kill
 +	dey
 	bne -
-.on	dec cnt
-	bne .move
 .done	ldx bul
 .next	dex
 	bpl .each
