@@ -73,6 +73,16 @@ test("other mistakes are reported", () => {
   assert.match(texts([room({ starts, objects: g([[15, 9]]) })])[0], /blocked/);
 });
 
+test("a guard can't start where something will be opened or taken", () => {
+  const on = (o) => texts([room({ starts, objects: [{ type: "guard", kind: "guard", x: 5, y: 14, path: [[9, 14]] }, { x: 5, y: 14, ...o }] })]).join();
+  for (const sprite of R.ITEMS) {
+    assert.match(on({ type: "thing", sprite, dy: 3 }), /starts on top of/);
+    assert.equal(on({ type: "thing", sprite, dy: 0, x: 6 }), "", "but he can walk over it");
+  }
+  for (const sprite of ["chest_closed", "barrel"]) assert.match(on({ type: "thing", sprite, dy: 0 }), /inside something solid/);
+  for (const dir of ["front", "side"]) for (const state of ["closed", "locked", "strong"]) assert.match(on({ type: "door", dir, state }), /inside something solid/);
+});
+
 test("chests, starts and older files", () => {
   const chest = (holds) => ({ type: "thing", sprite: "chest_closed", x: 5, y: 14, dy: 0, holds });
   assert.deepEqual(texts([room({ starts, objects: [chest("item_key")] })]), []);

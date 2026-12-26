@@ -33,11 +33,14 @@ export class Bot {
   /** Cells from here to the nearest of some others, by doors that are open or that there's a key for. */
   route(goals) {
     const from = this.here(), keys = this.b.get("kit", 0), thief = this.b.get("who") === 0;
-    for (const near of this.wary ? [5, 3, 1, 0] : [0]) {
-      const avoid = near ? map.patrols(map.where(from).room, near) : undefined;
-      for (const spend of near ? [true] : [false, true]) {
-        const before = map.reach([from], (l) => this.opened.has(l) || (spend && (keys > 0 || thief)), avoid);
-        const paths = goals.filter((g) => before[g] !== -2).map((g) => { const p = []; for (let c = g; c >= 0; c = before[c]) p.unshift(c); return p; });
+    const can = map.locks.map((_, l) => l).filter((l) => !this.opened.has(l) && (keys > 0 || (thief && !map.locks[l].strong)));
+    for (const spend of [[[]], can.map((l) => [l]), [can]]) { // the fewest locks he can: none, any one, or whatever it takes
+      for (const near of this.wary ? [5, 3, 1, 0] : [0]) {
+        const avoid = near ? map.patrols(map.where(from).room, near) : undefined;
+        const paths = spend.flatMap((some) => {
+          const before = map.reach([from], (l) => this.opened.has(l) || some.includes(l), avoid);
+          return goals.filter((g) => before[g] !== -2).map((g) => { const p = []; for (let c = g; c >= 0; c = before[c]) p.unshift(c); return p; });
+        });
         if (paths.length) return paths.sort((a, b) => a.length - b.length)[0];
       }
     }

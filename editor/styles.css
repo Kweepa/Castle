@@ -112,10 +112,11 @@ body:not([data-view="graphics"]) .g-only, body:not([data-view="rooms"]) .r-only,
 .chip[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
 #r-floors { flex-wrap: wrap; margin-bottom: 8px; }
 #r-floors button { padding: 3px 7px; }
-#r-map { display: grid; grid-template-columns: repeat(4, 50px); gap: 4px; margin-bottom: 12px; }
+#r-map { position: relative; display: grid; grid-template-columns: repeat(4, 50px); gap: 4px; margin-bottom: 12px; }
 .square { position: relative; width: 50px; height: 38px; padding: 0; overflow: hidden; background: #0b0c10; }
 .square canvas { width: 48px; height: 36px; image-rendering: auto; pointer-events: none; }
 .square .badge { position: absolute; top: 1px; right: 1px; }
+.paths { position: absolute; left: 0; top: 0; width: 212px; height: 164px; pointer-events: none; }
 #r-canvas { cursor: crosshair; touch-action: none; }
 #r-canvas[hidden], #r-empty[hidden] { display: none; }
 #r-empty { text-align: center; }

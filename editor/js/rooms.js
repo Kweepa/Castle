@@ -10,7 +10,7 @@ export const H = ROWS * 8;
 export const MAP_W = 4;
 export const MAP_H = 4;
 export const TYPES = ["", "hwall", "vwall", "door", "thing", "guard"]; // position is the code in the room data
-export const STATES = ["open", "closed", "locked"]; // an open one is just a gap
+export const STATES = ["open", "closed", "locked", "strong"]; // an open one is just a gap, and the thief can't pick a strong lock
 export const GUARDS = ["guard", "officer", "dog"];
 export const CAP = "wall_cap";
 export const BRICK = "wall_brick";
@@ -36,7 +36,7 @@ export const MAX_CHANGES = 128; // shut doors, chests and pickups: the game reme
 export const MAX_GUARDS = 64; // in the castle, dogs and officers included
 export const MAX_SHARED = 6; // doors in the west and north walls together
 export const REQUIRED = [CAP, BRICK, UP, DOWN, "door_front_closed", "door_side_closed", "prisoner_side", "prisoner_front", "prisoner_back", CHEST, CHEST_OPEN, "fuse_box", "main_gate",
-  "item_kit", "hud_heart", "hud_alarm", MARK, STONES, GLIDER, "dog_stand", "dog_run_a", "dog_run_b", "prisoner_fallen", "guard_fallen", "longjohns_fallen", "guard_hands_up", ...ITEMS];
+  "item_kit", "hud_heart", "hud_alarm", MARK, STONES, GLIDER, "dog_stand", "dog_run_a", "dog_run_b", "prisoner_fallen", "guard_fallen", "officer_fallen", "longjohns_fallen", "guard_hands_up", ...ITEMS];
 export const SIDE_DOOR_DROP = 3; // pixels from the top of a side doorway to its door
 
 export const passable = (door) => door.state === "open";
@@ -292,6 +292,9 @@ export function checkRooms(rooms, sprites, floors) {
       }
       if (o.type === "guard") {
         const pts = [[o.x, o.y], ...o.path];
+        // The game would take him for the thing, once it's gone. Doors and chests are solid, so can't be under him
+        const under = used.find((t) => t.x === o.x && t.y === o.y);
+        if (under) add(o, `The ${o.kind} starts on top of ${under.sprite}`);
         if (pts.some(([x, y]) => at(solid, x, y))) add(o, `The ${o.kind}'s patrol has a point inside something solid`);
         for (let i = 1; i < pts.length; i++) {
           const cells = leg(pts[i - 1], pts[i]);

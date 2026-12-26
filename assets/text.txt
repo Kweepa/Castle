@@ -14,6 +14,7 @@ FOOD Food
 KIT Somebody's kit
 HALT Halt!
 LOCKED Locked
+STRONG Needs a key
 SEARCH Searching
 EMPTY Empty
 HANDS Hands up!

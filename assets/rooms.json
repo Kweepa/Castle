@@ -189,7 +189,7 @@
     {
      "type": "hwall",
      "x": 16,
-     "y": 10,
+     "y": 12,
      "len": 15
     },
     {
@@ -209,22 +209,22 @@
     {
      "type": "door",
      "dir": "front",
-     "state": "closed",
+     "state": "strong",
      "x": 25,
-     "y": 10
+     "y": 12
     },
     {
      "type": "vwall",
      "x": 16,
      "y": 4,
-     "len": 6,
+     "len": 8,
      "w": 1
     },
     {
      "type": "thing",
      "sprite": "stairs_up",
      "x": 20,
-     "y": 11,
+     "y": 7,
      "dy": 0
     },
     {
@@ -257,13 +257,6 @@
      "holds": "item_bullets"
     },
     {
-     "type": "thing",
-     "sprite": "item_key",
-     "x": 28,
-     "y": 6,
-     "dy": 0
-    },
-    {
      "type": "door",
      "dir": "front",
      "state": "open",
@@ -281,13 +274,6 @@
        19
       ]
      ]
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "closed",
-     "x": 31,
-     "y": 16
     }
    ]
   },
@@ -411,13 +397,6 @@
        17
       ]
      ]
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "closed",
-     "x": 0,
-     "y": 16
     },
     {
      "type": "door",
@@ -578,18 +557,11 @@
     },
     {
      "type": "thing",
-     "sprite": "stairs_up",
-     "x": 6,
-     "y": 11,
-     "dy": 0
-    },
-    {
-     "type": "thing",
      "sprite": "chest_closed",
      "x": 27,
      "y": 5,
      "dy": 0,
-     "holds": "item_key"
+     "holds": "item_uniform"
     },
     {
      "type": "thing",
@@ -814,13 +786,6 @@
      "state": "closed",
      "x": 31,
      "y": 9
-    },
-    {
-     "type": "door",
-     "dir": "front",
-     "state": "open",
-     "x": 22,
-     "y": 22
     }
    ]
   },
@@ -875,13 +840,6 @@
     },
     {
      "type": "thing",
-     "sprite": "item_key",
-     "x": 28,
-     "y": 5,
-     "dy": 0
-    },
-    {
-     "type": "thing",
      "sprite": "chest_closed",
      "x": 2,
      "y": 19,
@@ -925,13 +883,6 @@
      "state": "closed",
      "x": 0,
      "y": 9
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "open",
-     "x": 31,
-     "y": 15
     }
    ]
   },
@@ -1022,13 +973,6 @@
      "state": "open",
      "x": 22,
      "y": 0
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "open",
-     "x": 0,
-     "y": 15
     },
     {
      "type": "door",
@@ -1218,13 +1162,6 @@
     },
     {
      "type": "door",
-     "dir": "front",
-     "state": "open",
-     "x": 22,
-     "y": 0
-    },
-    {
-     "type": "door",
      "dir": "side",
      "state": "open",
      "x": 0,
@@ -1331,13 +1268,6 @@
      "state": "locked",
      "x": 0,
      "y": 13
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "closed",
-     "x": 31,
-     "y": 8
     }
    ]
   },
@@ -1427,24 +1357,17 @@
     },
     {
      "type": "door",
-     "dir": "side",
-     "state": "closed",
-     "x": 0,
-     "y": 8
-    },
-    {
-     "type": "door",
      "dir": "front",
      "state": "closed",
      "x": 10,
      "y": 0
     },
     {
-     "type": "door",
-     "dir": "front",
-     "state": "closed",
-     "x": 2,
-     "y": 22
+     "type": "thing",
+     "sprite": "item_key",
+     "x": 4,
+     "y": 17,
+     "dy": 0
     }
    ]
   },
@@ -1479,13 +1402,6 @@
      "state": "open",
      "x": 14,
      "y": 0
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "open",
-     "x": 31,
-     "y": 15
     },
     {
      "type": "thing",
@@ -1556,13 +1472,6 @@
      "state": "closed",
      "x": 2,
      "y": 0
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "open",
-     "x": 0,
-     "y": 15
     },
     {
      "type": "door",
@@ -1729,13 +1638,6 @@
     },
     {
      "type": "thing",
-     "sprite": "stairs_up",
-     "x": 15,
-     "y": 11,
-     "dy": 0
-    },
-    {
-     "type": "thing",
      "sprite": "table",
      "x": 4,
      "y": 16,
@@ -1852,13 +1754,6 @@
      "y": 15
     },
     {
-     "type": "door",
-     "dir": "front",
-     "state": "closed",
-     "x": 2,
-     "y": 0
-    },
-    {
      "type": "thing",
      "sprite": "crate",
      "x": 15,
@@ -1938,6 +1833,13 @@
        11
       ]
      ]
+    },
+    {
+     "type": "thing",
+     "sprite": "item_key",
+     "x": 17,
+     "y": 18,
+     "dy": 0
     }
    ]
   },
@@ -1950,9 +1852,9 @@
    "objects": [
     {
      "type": "hwall",
-     "x": 10,
+     "x": 11,
      "y": 9,
-     "len": 14
+     "len": 13
     },
     {
      "type": "thing",
@@ -1964,8 +1866,8 @@
     {
      "type": "vwall",
      "x": 10,
-     "y": 13,
-     "len": 4,
+     "y": 4,
+     "len": 18,
      "w": 1
     },
     {
@@ -2056,10 +1958,10 @@
     },
     {
      "type": "door",
-     "dir": "front",
-     "state": "open",
-     "x": 20,
-     "y": 22
+     "dir": "side",
+     "state": "strong",
+     "x": 10,
+     "y": 15
     }
    ]
   },
@@ -2080,7 +1982,7 @@
      "type": "thing",
      "sprite": "stairs_down",
      "x": 20,
-     "y": 9,
+     "y": 5,
      "dy": 0
     },
     {
@@ -2536,13 +2438,6 @@
     },
     {
      "type": "thing",
-     "sprite": "stairs_down",
-     "x": 6,
-     "y": 9,
-     "dy": 0
-    },
-    {
-     "type": "thing",
      "sprite": "fuse_box",
      "x": 24,
      "y": 1,
@@ -2607,11 +2502,11 @@
      "dy": 0
     },
     {
-     "type": "door",
-     "dir": "front",
-     "state": "open",
-     "x": 20,
-     "y": 0
+     "type": "thing",
+     "sprite": "item_key",
+     "x": 19,
+     "y": 6,
+     "dy": 0
     }
    ]
   },
@@ -2904,13 +2799,6 @@
      "state": "closed",
      "x": 0,
      "y": 14
-    },
-    {
-     "type": "door",
-     "dir": "front",
-     "state": "closed",
-     "x": 24,
-     "y": 22
     }
    ]
   },
@@ -3218,13 +3106,6 @@
      "state": "closed",
      "x": 31,
      "y": 10
-    },
-    {
-     "type": "door",
-     "dir": "front",
-     "state": "open",
-     "x": 2,
-     "y": 22
     }
    ]
   },
@@ -3292,13 +3173,6 @@
      "state": "closed",
      "x": 0,
      "y": 10
-    },
-    {
-     "type": "door",
-     "dir": "front",
-     "state": "closed",
-     "x": 24,
-     "y": 0
     },
     {
      "type": "door",
@@ -3502,13 +3376,6 @@
      "y": 14
     },
     {
-     "type": "door",
-     "dir": "side",
-     "state": "closed",
-     "x": 31,
-     "y": 10
-    },
-    {
      "type": "thing",
      "sprite": "barrel",
      "x": 2,
@@ -3578,20 +3445,6 @@
    "objects": [
     {
      "type": "door",
-     "dir": "front",
-     "state": "open",
-     "x": 2,
-     "y": 0
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "closed",
-     "x": 0,
-     "y": 10
-    },
-    {
-     "type": "door",
      "dir": "side",
      "state": "open",
      "x": 31,
@@ -3631,13 +3484,6 @@
      "x": 15,
      "y": 1,
      "dy": 4
-    },
-    {
-     "type": "thing",
-     "sprite": "stairs_down",
-     "x": 15,
-     "y": 9,
-     "dy": 0
     },
     {
      "type": "thing",
@@ -3961,6 +3807,12 @@
      "len": 12
     },
     {
+     "type": "hwall",
+     "x": 10,
+     "y": 15,
+     "len": 12
+    },
+    {
      "type": "thing",
      "sprite": "stairs_up",
      "x": 15,
@@ -4010,11 +3862,11 @@
      "path": [
       [
        26,
-       18
+       20
       ],
       [
        5,
-       18
+       20
       ],
       [
        5,
@@ -4034,18 +3886,25 @@
      "y": 8
     },
     {
-     "type": "door",
-     "dir": "side",
-     "state": "open",
-     "x": 31,
-     "y": 15
+     "type": "vwall",
+     "x": 10,
+     "y": 13,
+     "len": 2,
+     "w": 1
+    },
+    {
+     "type": "vwall",
+     "x": 21,
+     "y": 13,
+     "len": 2,
+     "w": 1
     },
     {
      "type": "door",
      "dir": "front",
-     "state": "open",
+     "state": "strong",
      "x": 15,
-     "y": 22
+     "y": 15
     }
    ]
   },
@@ -4157,13 +4016,6 @@
        6
       ]
      ]
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "open",
-     "x": 0,
-     "y": 15
     },
     {
      "type": "door",
@@ -4513,13 +4365,6 @@
     },
     {
      "type": "door",
-     "dir": "front",
-     "state": "open",
-     "x": 15,
-     "y": 0
-    },
-    {
-     "type": "door",
      "dir": "side",
      "state": "open",
      "x": 0,
@@ -4754,11 +4599,11 @@
      "y": 16
     },
     {
-     "type": "door",
-     "dir": "front",
-     "state": "open",
-     "x": 24,
-     "y": 22
+     "type": "thing",
+     "sprite": "item_key",
+     "x": 28,
+     "y": 6,
+     "dy": 0
     }
    ]
   },
@@ -5124,13 +4969,6 @@
     },
     {
      "type": "door",
-     "dir": "side",
-     "state": "open",
-     "x": 31,
-     "y": 8
-    },
-    {
-     "type": "door",
      "dir": "front",
      "state": "closed",
      "x": 3,
@@ -5246,20 +5084,6 @@
        13
       ]
      ]
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "open",
-     "x": 0,
-     "y": 8
-    },
-    {
-     "type": "door",
-     "dir": "front",
-     "state": "open",
-     "x": 24,
-     "y": 0
     },
     {
      "type": "door",
@@ -5414,13 +5238,6 @@
      "y": 13
     },
     {
-     "type": "door",
-     "dir": "side",
-     "state": "open",
-     "x": 31,
-     "y": 10
-    },
-    {
      "type": "thing",
      "sprite": "window",
      "x": 5,
@@ -5566,13 +5383,6 @@
      "type": "door",
      "dir": "side",
      "state": "open",
-     "x": 0,
-     "y": 10
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "open",
      "x": 31,
      "y": 13
     },
@@ -5703,13 +5513,6 @@
      "state": "open",
      "x": 0,
      "y": 13
-    },
-    {
-     "type": "thing",
-     "sprite": "stairs_up",
-     "x": 20,
-     "y": 11,
-     "dy": 0
     },
     {
      "type": "thing",
@@ -5945,13 +5748,6 @@
     },
     {
      "type": "door",
-     "dir": "side",
-     "state": "open",
-     "x": 31,
-     "y": 8
-    },
-    {
-     "type": "door",
      "dir": "front",
      "state": "open",
      "x": 20,
@@ -6037,23 +5833,9 @@
     {
      "type": "door",
      "dir": "side",
-     "state": "open",
-     "x": 0,
-     "y": 8
-    },
-    {
-     "type": "door",
-     "dir": "side",
      "state": "closed",
      "x": 31,
      "y": 17
-    },
-    {
-     "type": "door",
-     "dir": "front",
-     "state": "open",
-     "x": 8,
-     "y": 22
     }
    ]
   },
@@ -6211,13 +5993,6 @@
     },
     {
      "type": "door",
-     "dir": "side",
-     "state": "open",
-     "x": 31,
-     "y": 10
-    },
-    {
-     "type": "door",
      "dir": "front",
      "state": "open",
      "x": 6,
@@ -6281,22 +6056,8 @@
      "type": "door",
      "dir": "side",
      "state": "open",
-     "x": 0,
-     "y": 10
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "open",
      "x": 31,
      "y": 17
-    },
-    {
-     "type": "door",
-     "dir": "front",
-     "state": "open",
-     "x": 12,
-     "y": 22
     }
    ]
   },
@@ -6381,24 +6142,10 @@
     },
     {
      "type": "door",
-     "dir": "front",
-     "state": "open",
-     "x": 8,
-     "y": 0
-    },
-    {
-     "type": "door",
      "dir": "side",
      "state": "open",
      "x": 0,
      "y": 17
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "open",
-     "x": 31,
-     "y": 8
     },
     {
      "type": "door",
@@ -6465,13 +6212,6 @@
      "state": "open",
      "x": 16,
      "y": 0
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "open",
-     "x": 0,
-     "y": 8
     },
     {
      "type": "door",
@@ -6549,17 +6289,17 @@
     },
     {
      "type": "door",
-     "dir": "side",
-     "state": "open",
-     "x": 31,
-     "y": 15
-    },
-    {
-     "type": "door",
      "dir": "front",
      "state": "open",
      "x": 26,
      "y": 22
+    },
+    {
+     "type": "thing",
+     "sprite": "item_key",
+     "x": 3,
+     "y": 6,
+     "dy": 0
     }
    ]
   },
@@ -6596,20 +6336,6 @@
      "x": 28,
      "y": 19,
      "dy": 0
-    },
-    {
-     "type": "door",
-     "dir": "front",
-     "state": "open",
-     "x": 12,
-     "y": 0
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "open",
-     "x": 0,
-     "y": 15
     },
     {
      "type": "door",
@@ -6706,13 +6432,6 @@
      "state": "locked",
      "x": 16,
      "y": 0
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "locked",
-     "x": 31,
-     "y": 13
     }
    ]
   },
@@ -6793,13 +6512,6 @@
      "state": "open",
      "x": 22,
      "y": 0
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "locked",
-     "x": 0,
-     "y": 13
     },
     {
      "type": "door",
@@ -7102,13 +6814,6 @@
      "state": "open",
      "x": 0,
      "y": 14
-    },
-    {
-     "type": "thing",
-     "sprite": "stairs_down",
-     "x": 20,
-     "y": 9,
-     "dy": 0
     },
     {
      "type": "thing",

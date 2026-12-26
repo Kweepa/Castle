@@ -15,10 +15,10 @@ export function castle(rooms, sprites) {
       for (let y = o.y; y < Math.min(R.ROWS, o.y + c.h); y++) for (let x = o.x; x < o.x + c.w; x++) cells.push(y * R.COLS + x);
       if (o.type === "door" && !R.passable(o)) {
         let lock = -1;
-        if (o.state === "locked") {
+        if (o.state === "locked" || o.state === "strong") {
           const next = R.edgeOf(o) && R.neighbour(rooms, r, R.edgeOf(o));
           lock = locks.findIndex((l) => l.room === next && l.x === R.mirrored(o).x && l.y === R.mirrored(o).y);
-          if (lock < 0 || !next) lock = locks.push({ room: r, x: o.x, y: o.y }) - 1;
+          if (lock < 0 || !next) lock = locks.push({ room: r, x: o.x, y: o.y, strong: o.state === "strong" }) - 1;
         }
         for (const p of cells) { shut.set(p, lock); solid[p] = 0; }
       }

@@ -58,6 +58,7 @@ never required. The game never says what the talents are: the player finds out. 
 - **Controls:** Z and X move left and right, O and K up and down; Shift runs, and is heard. Escape starts again.
   P: tap to fire; hold to aim (the direction keys then only turn). Close behind a guard it knocks him out, and a
   truncheon over his head shows when it would: that's the sprite `knockout_mark`, under Items in the graphics editor.
+- **Standing:** if his step doesn't take him anywhere, against a wall for instance, he stands instead of walking on the spot.
 - **Pushing:** walk against a thing to use it: doors, chests, barrels, the fuse box, the main gate, the loose stones, the glider.
 - **Barrels** take as long to search as chests. One in 8 has food, chosen by chance and by the barrel's place. When some is
   eaten the choice is made afresh, so searching the same empty barrel again is no use and nothing has to be remembered.
@@ -72,7 +73,7 @@ never required. The game never says what the talents are: the player finds out. 
 - **Being chased:** a guard who touches you arrests you. He shoots only if you have fired, or held him up, or the
   alarm is on; officers always shoot. Three hits kill; food mends one. Officers follow you into the next room.
 - **Times:** stripped guards wake after 45 seconds; the alarm lasts 30; lights stay out for 40 unless a guard
-  in the room mends the fuse, from 8. Chests take 3 seconds (the Thief 1), picking a lock 3. All are constants at the
+  in the room mends the fuse, from 8. Chests take 3 seconds (the Thief 1), picking a lock 3; the three strong locks want a key. All are constants at the
   top of `src/castle.asm`.
 - **Enemies:** guards patrol; officers see through disguises and follow you between rooms; dogs smell you
   in any clothes or light within 7 cells, and their bark brings the guards. A dog is faster than a walk and slower than a run.
@@ -95,8 +96,20 @@ never required. The game never says what the talents are: the player finds out. 
 | Under the wall | Old tunnel | the spade (Tool shed) |
 | Over the rooftops | Launch platform | glider parts (Garage, Armoury, Loft workshop) |
 
-There are 9 keys and 9 locked doors. Without any key 60 rooms are open; the others are the Tool shed, Commandant,
-Armoury and Launch platform. In any order, the keys always leave all three ways out open.
+The castle is a maze. Each floor is a winding tree of rooms with dead ends, and the open stairs up are far from where he comes in:
+
+| From | To | Stairs open from the start | Shortcut, behind a strong lock |
+|---|---|---|---|
+| Vault | Main | Kennels to Dog run | Cell passage to Guardroom |
+| Main | Upper | Stables to Study (and Mess hall to Map room, which leads only to the Radio room and Ante-room) | Larder to Quarters |
+| Upper | Roof | Infirmary to South tower | Landing to Attic |
+
+- The first way to the roof goes through 21 rooms: Cells, Cell passage, Crypt, Ossuary, Store room, Boiler room, Coal cellar, Kennels;
+  Dog run, Garage, Garden, Orchard, Stables; Study, Dining hall, Library, Trophy hall, Chapel, Linen room, Infirmary; South tower.
+- With the three shortcuts open it's 7 rooms from the Cells to the Attic. A strong lock takes any key, from either side, but the Thief can't pick it.
+- There are 11 keys and 11 locked doors, 3 of them strong. The nearest keys are in the Kennels and Ice house. Without any key 59 rooms are
+  open; the others are the Old tunnel, Tool shed, Commandant, Armoury and Launch platform. In any order, the keys always leave all three
+  ways out open.
 
 ## Technical shape
 
@@ -113,12 +126,13 @@ Armoury and Launch platform. In any order, the keys always leave all three ways 
 
 | Use | Bytes |
 |---|---|
-| Code | 8994 |
-| Graphics, music, text and tables | 4690 |
-| Rooms | 1882 |
-| Free below the screen | 508 |
+| Code | 9136 |
+| Graphics, music, text and tables | 4944 |
+| Rooms | 1846 |
+| Free below the screen | 154 |
 
-The editor's three limits leave about 250 of the free bytes for drawing and rooms, and about 250 for the rest of phase 5.
+The sprite limit is 1820. The editor's three limits together allow about 255 bytes more, which is more than is free, so near the
+end it's the build that has the last word.
 
 **How it's kept small**
 
@@ -126,7 +140,8 @@ The editor's three limits leave about 250 of the free bytes for drawing and room
   The 64 take 1.8K. The editor counts packed bytes.
 - Exomizer was tried first. It took the same rooms from 2223 bytes only to 1996, before adding its unpacker: they have few
   repeats to find.
-- Standing figures share strips of 8 lines, so a new frame that keeps an old head or legs costs less.
+- Standing figures share strips of 8 lines, so a new frame that keeps an old head or legs costs less. A walk has four frames,
+  arms swinging against the legs, with the same passing frame twice.
 - Furniture leaves out any line that's the same as the one above (`packLines` in `editor/js/model.js`).
 - 64 bytes of the most used variables are in the filing system's zero page, which the game doesn't need once loaded. That
   shortened the code by about 260 bytes.
@@ -136,7 +151,7 @@ The editor's three limits leave about 250 of the free bytes for drawing and room
 - The game remembers what's been opened or taken by its place in the room, 128 at most. The castle uses 119.
 - A door between two rooms is stored once, in the room to its west or north, and counts once. At most 6 in a room's own
   west and north walls together.
-- Text is packed with a Huffman code (`tools/text.mjs`): 1102 bytes of upper and lower case, room names
+- Text is packed with a Huffman code (`tools/text.mjs`): 1109 bytes of upper and lower case, room names
   included, take 656, and 73 for the table.
 - Pictures that are the same are stored once.
 
@@ -149,7 +164,15 @@ If memory runs out, cut the dogs first, then some rooms.
 
 Everything follows `chest_closed`: solid red masses with no outlines. Blue is only shadow: the line along an opening, the right-hand side,
 and the shadow on the floor, which spills to the right. Black makes gaps between planks and bricks, and yellow picks out lit
-details. Each thing is seen from slightly above, its top going back up and to the right.
+details. Each thing is seen from slightly above, its top going back up and to the right. Fallen figures are drawn the same way,
+on their backs with a knee up, lit from above, with a shadow on the floor, and have about as many pixels as a standing figure.
+
+**Figures.** The side standing frames `guard_side` and `officer_side` set the head, hat and colours for all their other frames, and
+the prisoner's frames set the poses. The colours below are the Main floor's.
+
+- Guard: red uniform and stahlhelm; blue hair, epaulettes, button, belt, boots and jacket hem; yellow buckle.
+- Officer: blue visor cap, jacket and trousers; red badge, hair, armbands, boots, and strap from shoulder to holster.
+- Long johns: the guard's helmet and boots, with red buttons.
 
 That shading only works if colour 2 is the darkest and colour 3 the brightest, so every floor's palette goes up in brightness
 from shadow to solid to light. The editor says so when one doesn't. The Beeb's colours from dark to bright: blue, red, magenta,
@@ -187,6 +210,8 @@ screen plays the Vault's. All four are original.
   lead to the same square one floor up or down.
 - `editor/js/rooms.js` defines how rooms are drawn, what blocks, and their bytes. `src/castle.asm` follows it.
 - The build refuses rooms the editor lists problems for.
+- The editor's map shows the ways through each floor: lines from its doors and stairs to the middle of each room, arrows for stairs,
+  and red squares for locked doors (a white dot for a strong lock).
 - The editor joins walls into as few pieces as it can find after every change, and drops hidden walls, hidden ends and
   second copies, without changing how the room looks (`editor/js/tidy.js`). Things pasted or moved by keys are left alone until
   they're let go.
@@ -201,8 +226,10 @@ screen plays the Vault's. All four are original.
 - A room can take 63 bytes packed; the busiest now takes 47. Two things to take can't share a place.
 - A chest can hold one pickup. Mark five places for the prisoners to start.
 - The game notes every door, chest and pickup it changes, so as to put them back for a new game.
-- Guards are always at the start of their patrol when the prisoner walks in, so start them well away from the doors and stairs:
-  8 cells for a guard, 10 for a dog.
+- Guards don't always begin at the start of their patrol. When the prisoner walks in, the game walks each one round his patrol, unseen, and
+  starts him at the first place where he won't see the prisoner for about 3 seconds and is at least 6 cells away (`station` in
+  `src/castle.asm`; `UNSEEN`, `ROUND` and `CLEAR` set how hard it tries). Before that, over a third of the cells he can come in at were in a guard's sight
+  within 2 seconds; now none of the 242 is, and `tests/arrive.test.mjs` checks them all. So give patrols somewhere out of sight of each door.
 - Guards number 64 at most in the castle, dogs and officers included; there are 62.
 
 ## Phases

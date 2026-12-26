@@ -81,6 +81,30 @@ test("running is heard, except the mouse's", () => {
   }
 });
 
+test("each falls in his own clothes, and is still there on the way back", () => {
+  for (const [kind, stat, sprite] of [[2, 1, "guard_fallen"], [3, 6, "officer_fallen"], [4, 4, "longjohns_fallen"]]) {
+    const b = start();
+    visit(b, "Cells", 6, 18);
+    arm(b);
+    face(b, "right");
+    post(b, 1, kind, 20, 18, "right");
+    const id = b.get("g_id", 1);
+    tap(b);
+    hold(b, "", () => b.get("s_kind", 1) === 0, 40);
+    assert.equal(b.get("g_stat", id), stat, sprite);
+    wait(b, 3);
+    checkBackground(b);
+    const lies = () => {
+      const s = P.find(sprite), p = b.pixels(), x = (b.get("g_bx", id) - 4) >> 3 << 3, y = b.get("g_by", id) + 24 - s.h;
+      return s.rows.every((r, j) => p.slice((y + j) * 256 + x, (y + j) * 256 + x + s.w).join("") === r);
+    };
+    assert.ok(lies(), sprite);
+    visit(b, "Cells", 6, 18);
+    b.update();
+    assert.ok(lies(), `${sprite}, coming back`);
+  }
+});
+
 test("a tap fires, and the shot kills, once", () => {
   const b = start();
   visit(b, "Cells", 6, 18);
@@ -287,6 +311,19 @@ test("doors: shut ones open, locked ones want a key or the thief's patience", ()
   assert.ok(b.get("py") >= 92);
   b = push(THIEF, 0, 120);
   assert.ok(b.get("py") < 82);
+  // A strong lock can't be picked, and says so, but any key opens it
+  const strong = (keys) => {
+    b = start(THIEF);
+    visit(b, "Cell passage", 25, 17);
+    b.set("kit", keys, KEYS);
+    for (let i = 0; i < 150; i++) b.update("O");
+    checkBackground(b);
+    return b.get("py") < 12 * 8;
+  };
+  assert.equal(strong(0), false);
+  assert.equal(message(b), "Needs a key");
+  assert.equal(strong(1), true);
+  assert.equal(b.get("kit", KEYS), 0);
   // Between rooms, both sides open
   b = start();
   visit(b, "Courtyard", 29, 13);
@@ -333,7 +370,7 @@ test("barrels take as long to search, and one in 8 has food", () => {
 
 test("picking things up", () => {
   const b = start();
-  visit(b, "Cell passage", 26, 6);
+  visit(b, "Barracks", 26, 20);
   hold(b, "X", () => b.get("kit", KEYS) === 1, 30);
   b.update();
   checkBackground(b);
@@ -363,11 +400,11 @@ test("officers follow from room to room; guards don't", () => {
 
 test("shot dead: the next prisoner finds the castle as it was left", () => {
   const b = start(MINER);
-  visit(b, "Cell passage", 26, 7);
+  visit(b, "Barracks", 26, 20);
   hold(b, "X", () => b.get("kit", KEYS) === 1, 30);
   arm(b, 4);
   b.set("health", 1);
-  post(b, 1, 3, 19, 7, "right");
+  post(b, 1, 3, 19, 20, "right");
   b.set("uniform", 0);
   hold(b, "", () => b.get("dead", MINER) === 1, 200);
   b.to("choosing_who");
@@ -384,7 +421,7 @@ test("shot dead: the next prisoner finds the castle as it was left", () => {
   b.held.clear();
   b.to("read_keys");
   assert.deepEqual([b.get("health"), b.get("kit", GUN), b.get("px")], [3, 0, 22 * 8]);
-  visit(b, "Cell passage", 26, 7);
+  visit(b, "Barracks", 26, 20);
   hold(b, "X", () => b.get("kit", GUN) === 1, 30);
   assert.deepEqual([b.get("kit", KEYS), b.get("kit", SHOTS)], [1, 4]);
   checkBackground(b);
@@ -537,12 +574,12 @@ test("a dog outpaces a walk but not a run, can't be knocked out or held up, and 
 
 test("what's opened or taken stays so, until a new game", () => {
   const b = start(MINER), bytes = () => Buffer.from(b.mem.slice(b.sym.ROOM, b.sym.ROOM + 150)).toString("hex");
-  const places = { "Cell passage": [26, 6], Crypt: [5, 5], Courtyard: [29, 13], "Main gate": [1, 13] }, was = {}, left = {};
+  const places = { Barracks: [26, 20], Crypt: [5, 5], Courtyard: [29, 13], "Main gate": [1, 13] }, was = {}, left = {};
   const look = (into) => { for (const [n, at] of Object.entries(places)) { visit(b, n, ...at); into[n] = bytes(); checkBackground(b); } };
   look(was);
-  visit(b, "Cell passage", 26, 6);
+  visit(b, "Barracks", 26, 20);
   hold(b, "X", () => b.get("kit", KEYS) === 1, 30);
-  left["Cell passage"] = bytes();
+  left.Barracks = bytes();
   visit(b, "Crypt", 5, 5);
   hold(b, "Z", () => b.get("kit", GUN) === 1, 120);
   left.Crypt = bytes();
@@ -643,6 +680,28 @@ test("in a stolen uniform he's drawn as a guard", () => {
   b.set("t0", b.get("px"));
   b.call("body", { a: b.get("py"), x: spriteId("guard_fallen") });
   assert.deepEqual(c.pixels(), b.pixels(), "and shot");
+});
+
+test("walking into something, he stands", () => {
+  const b = start(), wall = R.renderRoom(P.rooms.find((r) => r.name === "Cells"), P.find).pixels;
+  const drawnAs = (n, flip) => { // with the wall behind him wherever the picture is black
+    const p = b.pixels(), art = P.find(n).rows.map((r) => (flip ? [...r].reverse().join("") : r)).join("");
+    return [...art].every((c, i) => { const at = (b.get("s_sy") + (i >> 3)) * 256 + b.get("s_sx") + (i & 7); return p[at] === (+c || wall[at]); });
+  };
+  for (const [key, view] of [["Z", "side"], ["K", "front"], ["O", "back"]]) for (const run of [[], ["SHIFT"]]) {
+    visit(b, "Cells", 6, 20);
+    let still = 0;
+    for (let i = 0; i < 60 && still < 6; i++) {
+      const x = b.get("px"), y = b.get("py");
+      b.update(key, ...run);
+      if (b.get("px") !== x || b.get("py") !== y) { still = 0; assert.ok(b.get("s_moving")); continue; }
+      if (++still > 1) assert.ok(drawnAs(`prisoner_${view}`, key === "Z"), `${key} ${run}`);
+    }
+    assert.equal(still, 6, `${key} reaches a wall`);
+  }
+  visit(b, "Cells", 4, 21);
+  b.update("K", "X"); // along the wall he still walks
+  assert.ok(b.get("s_moving"));
 });
 
 /** Whether the alarm's icon goes on and off. */

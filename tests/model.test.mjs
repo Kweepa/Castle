@@ -40,7 +40,8 @@ test("sprites marked as from the PNG can be cut from it again", () => {
   assert.ok(cut.length > 10);
   for (const s of cut) {
     const rows = m.cutImage({ width, height, data }, s.source);
-    assert.equal(rows[0].length, s.w, s.name);
-    assert.ok(rows.length <= s.h, s.name);
+    assert.ok(rows.length === s.source.h && rows[0].length >= s.source.w, s.name);
+    const fitted = m.resize(rows, s.w, s.h); // as the editor does, since he may have made it another size
+    assert.ok(fitted.length === s.h && fitted.every((r) => r.length === s.w), s.name);
   }
 });

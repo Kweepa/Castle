@@ -11,7 +11,7 @@ test("no order of using the keys closes a way out, and everything can be reached
   assert.ok(keys > 0 && locks > 0);
   const without = (name, sprite) => rooms.map((r) => (r.name === name ? { ...r, objects: r.objects.filter((o) => o.sprite !== sprite && o.holds !== sprite) } : r));
   assert.match(checkWays(without("Tool shed", "item_spade"), sprites).problems.join(), /the tunnel/); // it does notice
-  assert.match(checkWays(without("Cell passage", "item_key"), sprites).problems.join(), /way out/);
+  assert.match(checkWays(without("Ante-room", "item_key"), sprites).problems.join(), /way out/);
 });
 
 const has = (n, v = 1) => (b) => b.get("kit", n) >= v, never = () => false;
@@ -21,6 +21,7 @@ const WAYS = {
     () => bot.use("Main gate", "main_gate", never),
   ]],
   "under the wall": ["Out under the wall!", (bot) => [
+    () => bot.use("Ice house", "item_key", has(0)),
     () => bot.use("Tool shed", "item_spade", has(4)),
     () => bot.go("the tunnel", [bot.cell("Old tunnel", 30, 10)]),
     () => bot.knockOut(), // he'd hear the digging
@@ -44,7 +45,7 @@ for (const [way, name] of [["by the main gate", "actor"], ["by the main gate", "
     bot.go("the passage", [bot.cell("Cell passage", 3, 18)]);
     bot.knockOut(); // for his uniform
     checkBackground(bot.b);
-    bot.use("Cell passage", "item_key", has(0));
+    bot.use("Kennels", "item_key", has(0));
     bot.play(play(bot, who));
     assert.ok(bot.out);
     bot.b.until((c) => c.pc === 0xfff4 && c.a === 129);

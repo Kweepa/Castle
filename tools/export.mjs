@@ -51,7 +51,7 @@ table("spr_lo", sprites.map((s, i) => (shared(s) ? listed.indexOf(s.name) * 3 : 
 table("spr_hi", sprites.map((s, i) => (shared(s) ? 0 : `>spr${picture(s)}`)));
 data("spr_w", sprites.map((s) => s.w / 4));
 data("spr_h", sprites.map((s) => s.h));
-data("spr_flags", sprites.map((s) => (s.solid ? 1 : 0) | (s.name === R.UP ? 2 : 0) | (s.name === R.DOWN ? 4 : 0)
+data("spr_flags", sprites.filter((s) => s.kind === "tile").map((s) => (s.solid ? 1 : 0) | (s.name === R.UP ? 2 : 0) | (s.name === R.DOWN ? 4 : 0)
   | (R.ITEMS.includes(s.name) ? 8 : 0) | (s.name === "fuse_box" ? 16 : 0)
   | (R.PUSHED.includes(s.name) ? 32 : 0)));
 // Figures: three facings (0 down, 1 up, 2 side) each for prisoner, guard, officer and long johns.
@@ -61,7 +61,7 @@ const figure = (n, wide = false) => {
   return id(n);
 };
 const WHO = ["prisoner", "guard", "officer"], VIEWS = ["front", "back", "side"];
-const johns = Array(3).fill("longjohns_run_a");
+const johns = Array(3).fill("longjohns_run_b");
 data("stand_art", [...WHO.flatMap((w) => VIEWS.map((v) => `${w}_${v}`)), ...johns].map((n) => figure(n)));
 data("aim_art", [...WHO.flatMap((w) => VIEWS.map((v) => `${w}_aim_${v}`)), ...johns].map((n) => figure(n, true)));
 const walks = [...WHO.flatMap((w) => ["down", "up", "side"].map((d) => `${w} walk ${d}`)), ...Array(3).fill("long johns run")].map((n) => {
@@ -116,8 +116,10 @@ const starts = castle.rooms.flatMap((r) => (r.starts ?? []).map((p) => [r.floor,
 if (!starts.length) die(["Mark where the prisoners start"]);
 while (starts.length < R.PRISONERS) starts.push(starts.at(-1));
 ["floor", "mx", "my", "x", "y"].forEach((n, k) => data(`start_${n}`, starts.map((s) => s[k])));
-const constants = { FLOORS: gfx.palettes.length, N_GUARDS: Math.min(R.MAX_GUARDS, Math.max(1, guards)), SPR_CHEST: id(R.CHEST), SPR_CHEST_OPEN: id(R.CHEST_OPEN),
+const lying = ["prisoner_fallen", "guard_fallen", "officer_fallen", "longjohns_fallen"].map(find);
+if (lying.some((s) => s.w > 24 || s.h !== lying[0].h || s.h > 24)) die(["The four fallen figures must be the same height as each other, and no more than 24 x 24"]);
+const constants = { BODY_H: lying[0].h, FLOORS: gfx.palettes.length, N_GUARDS: Math.min(R.MAX_GUARDS, Math.max(1, guards)), SPR_CHEST: id(R.CHEST), SPR_CHEST_OPEN: id(R.CHEST_OPEN),
   SPR_FUSE: id("fuse_box"), SPR_BARREL: id(R.BARREL), SPR_FOOD: id("item_food"), SPR_DOOR_FRONT: id("door_front_closed"), SPR_DOOR_SIDE: id("door_side_closed"), SPR_UP: id(R.UP), SPR_GLIDER: id(R.GLIDER), SPR_DIG: id(R.STONES), SPR_HEART: id("hud_heart"), SPR_ALARM: id("hud_alarm"), SPR_KIT: id("item_kit"), SPR_MARK: id(R.MARK), FIRST_PACKED: sprites.findIndex(m.isPacked), FIRST_TILE: sprites.findIndex((s) => s.kind === "tile"), TILE_BITS: R.tileBits(sprites), SPR_HANDS: figure("guard_hands_up"),
-  SPR_PRISONER_DOWN: id("prisoner_fallen"), SPR_GUARD_DOWN: id("guard_fallen"), SPR_JOHNS_DOWN: id("longjohns_fallen") };
+  SPR_PRISONER_DOWN: id("prisoner_fallen"), SPR_GUARD_DOWN: id("guard_fallen"), SPR_OFFICER_DOWN: id("officer_fallen"), SPR_JOHNS_DOWN: id("longjohns_fallen") };
 for (const [k, v] of Object.entries(constants)) out.push(`${k} = ${v}`);
 writeFileSync(outPath, out.join("\n") + "\n");

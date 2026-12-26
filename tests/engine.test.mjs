@@ -134,14 +134,13 @@ test("the prisoner walks every kind of way between rooms", () => {
   go("K", "Crypt");
   hold(b, "K", () => b.get("py") === 40);
   go("O", "Cell passage");
-  hold(b, "O X", () => b.get("py") === 140);
-  hold(b, "X", () => b.get("px") === 154); // 6 short of the stairs: he must slide across
-  go("O", "Guardroom");
+  visit(b, "Kennels", 10, 12);
+  hold(b, "X", () => b.get("px") === 114); // 6 short of the stairs: he must slide across
+  go("O", "Dog run");
   for (let i = 0; i < 90; i++) b.update("O"); // still holding O at the top must not lead back down
-  assert.equal(roomName(b), "Guardroom");
+  assert.equal(roomName(b), "Dog run");
   b.update();
-  hold(b, "K", () => b.get("py") > 130);
-  hold(b, "O", () => b.get("floor") === 0);
+  hold(b, "K", () => b.get("floor") === 0);
   wait(b, 2);
   check();
 });

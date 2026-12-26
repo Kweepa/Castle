@@ -119,10 +119,11 @@ body:not([data-view="graphics"]) .g-only, body:not([data-view="rooms"]) .r-only,
 .chip[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
 #r-floors { flex-wrap: wrap; margin-bottom: 8px; }
 #r-floors button { padding: 3px 7px; }
-#r-map { display: grid; grid-template-columns: repeat(4, 50px); gap: 4px; margin-bottom: 12px; }
+#r-map { position: relative; display: grid; grid-template-columns: repeat(4, 50px); gap: 4px; margin-bottom: 12px; }
 .square { position: relative; width: 50px; height: 38px; padding: 0; overflow: hidden; background: #0b0c10; }
 .square canvas { width: 48px; height: 36px; image-rendering: auto; pointer-events: none; }
 .square .badge { position: absolute; top: 1px; right: 1px; }
+.paths { position: absolute; left: 0; top: 0; width: 212px; height: 164px; pointer-events: none; }
 #r-canvas { cursor: crosshair; touch-action: none; }
 #r-canvas[hidden], #r-empty[hidden] { display: none; }
 #r-empty { text-align: center; }
@@ -207,6 +208,7 @@ body:not([data-view="graphics"]) .g-only, body:not([data-view="rooms"]) .r-only,
     <h2>Map</h2>
     <div id="r-floors" class="set"></div>
     <div id="r-map"></div>
+    <label class="check" title="Arrows are stairs up and down. Red squares are locked doors; a white dot means a strong lock, which the thief can't pick."><input id="r-paths" type="checkbox" checked> Show paths</label>
     <div id="r-tools"></div>
   </nav>
   <section>
@@ -626,7 +628,7 @@ const H = ROWS * 8;
 const MAP_W = 4;
 const MAP_H = 4;
 const TYPES = ["", "hwall", "vwall", "door", "thing", "guard"]; // position is the code in the room data
-const STATES = ["open", "closed", "locked"]; // an open one is just a gap
+const STATES = ["open", "closed", "locked", "strong"]; // an open one is just a gap, and the thief can't pick a strong lock
 const GUARDS = ["guard", "officer", "dog"];
 const CAP = "wall_cap";
 const BRICK = "wall_brick";
@@ -652,7 +654,7 @@ const MAX_CHANGES = 128; // shut doors, chests and pickups: the game remembers e
 const MAX_GUARDS = 64; // in the castle, dogs and officers included
 const MAX_SHARED = 6; // doors in the west and north walls together
 const REQUIRED = [CAP, BRICK, UP, DOWN, "door_front_closed", "door_side_closed", "prisoner_side", "prisoner_front", "prisoner_back", CHEST, CHEST_OPEN, "fuse_box", "main_gate",
-  "item_kit", "hud_heart", "hud_alarm", MARK, STONES, GLIDER, "dog_stand", "dog_run_a", "dog_run_b", "prisoner_fallen", "guard_fallen", "longjohns_fallen", "guard_hands_up", ...ITEMS];
+  "item_kit", "hud_heart", "hud_alarm", MARK, STONES, GLIDER, "dog_stand", "dog_run_a", "dog_run_b", "prisoner_fallen", "guard_fallen", "officer_fallen", "longjohns_fallen", "guard_hands_up", ...ITEMS];
 const SIDE_DOOR_DROP = 3; // pixels from the top of a side doorway to its door
 
 const passable = (door) => door.state === "open";
@@ -908,6 +910,9 @@ function checkRooms(rooms, sprites, floors) {
       }
       if (o.type === "guard") {
         const pts = [[o.x, o.y], ...o.path];
+        // The game would take him for the thing, once it's gone. Doors and chests are solid, so can't be under him
+        const under = used.find((t) => t.x === o.x && t.y === o.y);
+        if (under) add(o, `The ${o.kind} starts on top of ${under.sprite}`);
         if (pts.some(([x, y]) => at(solid, x, y))) add(o, `The ${o.kind}'s patrol has a point inside something solid`);
         for (let i = 1; i < pts.length; i++) {
           const cells = leg(pts[i - 1], pts[i]);
@@ -1259,7 +1264,44 @@ function create(app) {
         squares.push(b);
       }
     }
-    $("r-map").replaceChildren(...squares);
+    $("r-map").replaceChildren(...squares, ...($("r-paths").checked ? [drawPaths()] : []));
+  }
+  /** The ways through this floor, over the map: lines from doors and stairs to the middle of each room, locked doors in red, arrows for stairs. */
+  function drawPaths() {
+    const K = 1.5; // pixels to a cell, on squares 54 by 42 apart
+    const c = el("canvas", { className: "paths", width: 424, height: 328 }), g = c.getContext("2d");
+    g.scale(2, 2);
+    g.lineCap = "round";
+    const lines = [], marks = [];
+    for (const r of rooms().filter((q) => q.floor === floor)) {
+      const x0 = r.x * 54 + 1, y0 = r.y * 42 + 1;
+      for (const o of r.objects) {
+        const edge = o.type === "door" && R.edgeOf(o), locked = o.state === "locked" || o.state === "strong";
+        if (!edge && !locked && !R.isStairs(o)) continue;
+        const { w, h } = R.cellsOf(o, find);
+        let x = x0 + (o.x + w / 2) * K, y = y0 + (o.y + h / 2) * K;
+        if (edge === "west") x = x0 - 3; else if (edge === "east") x = x0 + 51; // half way over the gap, to meet the next room's
+        else if (edge === "north") y = y0 - 3; else if (edge === "south") y = y0 + 39;
+        if (edge || R.isStairs(o)) lines.push([x, y, x0 + 24, y0 + 17]);
+        if (locked || R.isStairs(o)) marks.push({ o, x, y });
+      }
+    }
+    for (const [style, width] of [["#000", 4], ["#fff", 1.75]]) { // edged in black, so that it shows on any colours
+      g.strokeStyle = style; g.lineWidth = width;
+      g.beginPath();
+      for (const [x, y, u, v] of lines) { g.moveTo(x, y); g.lineTo(u, v); }
+      g.stroke();
+    }
+    g.strokeStyle = "#000"; g.lineWidth = 1;
+    for (const { o, x, y } of marks) {
+      const d = o.sprite === R.UP ? 1 : -1;
+      g.fillStyle = R.isStairs(o) ? "#ffd24a" : "#ff4040";
+      g.beginPath();
+      if (R.isStairs(o)) { g.moveTo(x, y - 5 * d); g.lineTo(x + 5, y + 4 * d); g.lineTo(x - 5, y + 4 * d); g.closePath(); } else g.rect(x - 3, y - 3, 6, 6);
+      g.fill(); g.stroke();
+      if (o.state === "strong") { g.fillStyle = "#fff"; g.fillRect(x - 1, y - 1, 2, 2); }
+    }
+    return c;
   }
   function moveRoom(f, fx, fy, x, y) {
     settle();
@@ -1342,7 +1384,7 @@ function create(app) {
           field("Height", number(o.len, 1, R.ROWS - o.y, (v) => { o.len = v; })));
       }
       if (o.type === "door") {
-        kids.push(field("Door", choice([["open", "Open"], ["closed", "Closed"], ["locked", "Locked"]], o.state,
+        kids.push(field("Door", choice([["open", "Open"], ["closed", "Closed"], ["locked", "Locked"], ["strong", "Strong lock"]], o.state,
           (v) => { setState(r, o, v); })));
         if (R.edgeOf(o)) kids.push(el("p", { className: "muted", textContent: "Leads to the next room. Changing it changes the other side too." }));
       }
@@ -1646,6 +1688,7 @@ function create(app) {
 
   // ---- wiring ----
 
+  $("r-paths").onchange = renderMap;
   for (const id of ["r-dark", "r-solid", "r-grid"]) $(id).onchange = renderCanvas;
   $("r-name").onchange = () => edit(() => { room().name = $("r-name").value.trim().slice(0, R.MAX_NAME) || "Room"; });
   $("r-walls").onchange = () => edit(() => { room().walls = $("r-walls").checked; });

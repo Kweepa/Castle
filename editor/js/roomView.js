@@ -163,7 +163,44 @@ export function create(app) {
         squares.push(b);
       }
     }
-    $("r-map").replaceChildren(...squares);
+    $("r-map").replaceChildren(...squares, ...($("r-paths").checked ? [drawPaths()] : []));
+  }
+  /** The ways through this floor, over the map: lines from doors and stairs to the middle of each room, locked doors in red, arrows for stairs. */
+  function drawPaths() {
+    const K = 1.5; // pixels to a cell, on squares 54 by 42 apart
+    const c = el("canvas", { className: "paths", width: 424, height: 328 }), g = c.getContext("2d");
+    g.scale(2, 2);
+    g.lineCap = "round";
+    const lines = [], marks = [];
+    for (const r of rooms().filter((q) => q.floor === floor)) {
+      const x0 = r.x * 54 + 1, y0 = r.y * 42 + 1;
+      for (const o of r.objects) {
+        const edge = o.type === "door" && R.edgeOf(o), locked = o.state === "locked" || o.state === "strong";
+        if (!edge && !locked && !R.isStairs(o)) continue;
+        const { w, h } = R.cellsOf(o, find);
+        let x = x0 + (o.x + w / 2) * K, y = y0 + (o.y + h / 2) * K;
+        if (edge === "west") x = x0 - 3; else if (edge === "east") x = x0 + 51; // half way over the gap, to meet the next room's
+        else if (edge === "north") y = y0 - 3; else if (edge === "south") y = y0 + 39;
+        if (edge || R.isStairs(o)) lines.push([x, y, x0 + 24, y0 + 17]);
+        if (locked || R.isStairs(o)) marks.push({ o, x, y });
+      }
+    }
+    for (const [style, width] of [["#000", 4], ["#fff", 1.75]]) { // edged in black, so that it shows on any colours
+      g.strokeStyle = style; g.lineWidth = width;
+      g.beginPath();
+      for (const [x, y, u, v] of lines) { g.moveTo(x, y); g.lineTo(u, v); }
+      g.stroke();
+    }
+    g.strokeStyle = "#000"; g.lineWidth = 1;
+    for (const { o, x, y } of marks) {
+      const d = o.sprite === R.UP ? 1 : -1;
+      g.fillStyle = R.isStairs(o) ? "#ffd24a" : "#ff4040";
+      g.beginPath();
+      if (R.isStairs(o)) { g.moveTo(x, y - 5 * d); g.lineTo(x + 5, y + 4 * d); g.lineTo(x - 5, y + 4 * d); g.closePath(); } else g.rect(x - 3, y - 3, 6, 6);
+      g.fill(); g.stroke();
+      if (o.state === "strong") { g.fillStyle = "#fff"; g.fillRect(x - 1, y - 1, 2, 2); }
+    }
+    return c;
   }
   function moveRoom(f, fx, fy, x, y) {
     settle();
@@ -246,7 +283,7 @@ export function create(app) {
           field("Height", number(o.len, 1, R.ROWS - o.y, (v) => { o.len = v; })));
       }
       if (o.type === "door") {
-        kids.push(field("Door", choice([["open", "Open"], ["closed", "Closed"], ["locked", "Locked"]], o.state,
+        kids.push(field("Door", choice([["open", "Open"], ["closed", "Closed"], ["locked", "Locked"], ["strong", "Strong lock"]], o.state,
           (v) => { setState(r, o, v); })));
         if (R.edgeOf(o)) kids.push(el("p", { className: "muted", textContent: "Leads to the next room. Changing it changes the other side too." }));
       }
@@ -550,6 +587,7 @@ export function create(app) {
 
   // ---- wiring ----
 
+  $("r-paths").onchange = renderMap;
   for (const id of ["r-dark", "r-solid", "r-grid"]) $(id).onchange = renderCanvas;
   $("r-name").onchange = () => edit(() => { room().name = $("r-name").value.trim().slice(0, R.MAX_NAME) || "Room"; });
   $("r-walls").onchange = () => edit(() => { room().walls = $("r-walls").checked; });

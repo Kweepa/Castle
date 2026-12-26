@@ -74,6 +74,11 @@ MEND_SECS = 8		; until a guard who's in the room goes to
 DIG_TIME = 90		; in eighths of a second or so, half that for the miner
 PARTS_NEEDED = 3	; for the glider, or 2 for the pilot
 
+; Where a guard is on his patrol when the prisoner walks in: see station. In strides of a cell, which take 16 updates
+UNSEEN = 5		; how long he shouldn't see the prisoner for, if he can help it
+ROUND = 48		; how far round to look for such a place
+CLEAR = 6 * 8		; and how far away he should stay
+
 !addr {
 src = $00
 dst = $02
@@ -141,7 +146,7 @@ s_y = $48
 s_face = $4c		; 0 down, 1 up, 2 side
 s_left = $50		; $80 when a side view faces left
 s_pose = $54		; 0 standing or walking, 1 aiming, 2 hands up
-s_moving = $58		; 0, or $80 + 2-pixel steps taken
+s_moving = $58		; 0 if he got nowhere, or $80 + 2-pixel steps taken
 s_frame = $5c
 s_held = $60
 s_have = $64		; bytes across of the screen saved from under them, or 0
@@ -232,7 +237,7 @@ m_dec = $0879
 m_tick = $087b
 
 CHANGED = $1200		; what has been opened or taken, by place: see where. 128 of them, in two halves
-g_stat = $1300		; every guard: 0 on duty, 1 dead, 2 asleep in long johns, 3 awake in them, 4 dead in them, 5 a dog run off
+g_stat = $1300		; every guard: 0 on duty, 1 dead, 2 asleep in long johns, 3 awake in them, 4 dead in them, 5 a dog run off, 6 a dead officer
 g_room = $1340		; where they fell: room and place
 g_bx = $0880		; in the printer's buffer and the envelopes
 g_by = $08c0
@@ -284,6 +289,11 @@ pal = $14cb
 glyph = $14cf		; 9: a letter, or a line of a picture
 luck = $14d8		; which barrels have food
 state_end = $14d9
+; For station: strides round the patrol, the first of this spell unseen, and the best spell so far
+st_n = $14d9
+st_from = $14da
+st_best = $14db
+st_long = $14dc
 keys = kit
 papers = kit + 1
 gun = kit + 2
@@ -564,7 +574,7 @@ load_room:
 	lda #SPR_CHEST_OPEN
 	cpx #SPR_CHEST
 	beq .now
-	lda spr_flags,x
+	lda spr_flags - FIRST_TILE,x
 	and #8
 	beq .done3		; not a pickup: something else in the same place
 	lda #$ff
@@ -808,7 +818,9 @@ enter_room:
 .put	stx gi
 	txa
 	jsr add_guard
-	ldx gi
+	bcs +++
+	jsr station
++++	ldx gi
 +	dex
 	bpl -
 	lda room
@@ -1150,7 +1162,7 @@ cells:
 	bne --
 .off	rts
 
-; o_low = state * 2 + side
+; o_low = state * 2 + side. States: 0 open, 1 shut, 2 locked, 3 with a strong lock
 door:
 	lda #<blank
 	ldx #>blank
@@ -1235,7 +1247,7 @@ thing:
 	sta plot_y
 	jsr plot
 	ldx o_b2
-	lda spr_flags,x
+	lda spr_flags - FIRST_TILE,x
 	beq .plain
 	pha
 	jsr thing_size
@@ -1327,7 +1339,7 @@ own_body:
 ; Sprite X on the floor where a figure at t0, A stood
 body:
 	clc
-	adc #16
+	adc #FIG_H - BODY_H	; so its foot is where his feet were
 	sta plot_y
 	lda t0
 	sec
@@ -2218,6 +2230,8 @@ pushing:
 	lda py
 	cmp old_y
 	bne .idle
+	lda #0			; he got nowhere, so he stands
+	sta s_moving
 	lda kx
 	ora ky
 	beq .idle
@@ -2282,7 +2296,7 @@ touching:
 	bne .no
 	ldx o_b2
 	bmi .no
-	lda spr_flags,x
+	lda spr_flags - FIRST_TILE,x
 	and #32
 	beq .no
 	jsr thing_size
@@ -2355,7 +2369,11 @@ touching:
 	dec keys
 	inc kit_dirty
 	jmp open_door
-.no_key	lda who
+.no_key	lda o_low		; a strong lock can't be picked
+	cmp #6
+	lda #T_STRONG
+	bcs .say
+	lda who
 	cmp #THIEF
 	bne .shut
 	lda push_t
@@ -2366,7 +2384,7 @@ touching:
 	lda #T_PICKING
 	bne .effort
 .shut	lda #T_LOCKED
-	jmp say
+.say	jmp say
 ; Say A, with a small sound every so often
 .effort	jsr say
 	lda push_t
@@ -3345,6 +3363,57 @@ follow:
 	jsr target_prisoner
 	jmp prep
 
+!zone station
+; Start guard X, who has just been put in the room, where he won't see the prisoner come in: walk him round his patrol
+; until he has gone UNSEEN strides without, then put him back where that began. If he never does, his best will do
+station:
+	lda #0
+	sta st_n
+	sta st_from
+	sta st_best
+	sta st_long
+.look	jsr look
+	ldx cur
+	lda g_sees,x
+	bne .seen
+	lda g_dist,x
+	cmp #CLEAR
+	bcc .seen
+	lda st_n
+	sec
+	sbc st_from
+	cmp st_long
+	bcc .on
+	sta st_long
+	ldy st_from
+	sty st_best
+	cmp #UNSEEN
+	bcc .on
+	bcs .found
+.seen	ldy st_n
+	iny
+	sty st_from
+.on	jsr .stride
+	inc st_n
+	lda st_n
+	cmp #ROUND
+	bne .look
+.found	lda #0
+	sta s_kind,x
+	lda g_id,x
+	jsr add_guard
+-	dec st_best
+	bmi +
+	jsr .stride
+	jmp -
+.stride	lda #8
+	jsr walk
+	ldx cur
+	bcc +
+	jsr next_leg
+	ldx cur
++	rts
+
 !zone bullets
 ; ---- bullets ----
 
@@ -3410,7 +3479,10 @@ bullets:
 	jsr lift
 	ldx victim
 	lda s_kind,x		; 4 in long johns and 5 for a dog are the same in g_stat
-	cmp #4
+	cmp #3
+	bne +
+	lda #6
++	cmp #4
 	bcs +
 	lda #1
 +
@@ -4655,6 +4727,9 @@ bodies:
 	ldy g_by,x
 	ldx #SPR_GUARD_DOWN
 	cmp #1
+	beq ++
+	ldx #SPR_OFFICER_DOWN
+	cmp #6
 	beq ++
 	ldx #SPR_JOHNS_DOWN
 ++	tya
