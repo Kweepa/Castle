@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { darkened } from "../editor/js/model.js";
 import { FRAME } from "./beeb.mjs";
 import * as P from "./play.mjs";
-const { R, post, visit, face, hold, wait, tap, message, checkBackground, game, spriteId, roomName, PATROL, NOTICE, CHASE, SEARCH, RETURN, HELD, AIM, KEYS, PAPERS, GUN, SHOTS, SPADE, PARTS, CROWBAR } = P;
+const { R, post, visit, face, hold, wait, tap, message, checkBackground, game, spriteId, roomName, PATROL, NOTICE, CHASE, SEARCH, RETURN, HELD, AIM, KEYS, PAPERS, GUN, SHOTS, SPADE, PARTS, CROWBAR, LAMP } = P;
 
 // One game, put back to the start for each test
 const first = game("game");
@@ -490,16 +490,45 @@ test("clothes against light", () => {
     return state(b) !== PATROL;
   };
   assert.equal(sees({ cells: 15 }), true);
-  assert.equal(sees({ cells: 15, uniform: 1 }), false);
-  assert.equal(sees({ cells: 3, uniform: 1 }), false);
-  assert.equal(sees({ cells: 15, uniform: 1, alarm: 1 }), true);
+  assert.equal(sees({ cells: 15, uniform: 1 }), true, "a uniform is only for the gate");
+  assert.equal(sees({ cells: 15, uniform: 1, who: ACTOR }), false, "but not the actor's");
+  assert.equal(sees({ cells: 3, uniform: 1, who: ACTOR }), false);
+  assert.equal(sees({ cells: 15, who: ACTOR }), true);
+  assert.equal(sees({ cells: 15, uniform: 1, who: ACTOR, alarm: 1 }), true);
   assert.equal(sees({ cells: 15, dark: 1 }), false);
   assert.equal(sees({ cells: 2, dark: 1 }), true);
-  assert.equal(sees({ cells: 15, dark: 1, uniform: 1 }), true, "red shows up in the dark");
-  assert.equal(sees({ cells: 8, uniform: 1, kind: 3 }), true, "officers know their men");
-  assert.equal(sees({ cells: 14, uniform: 1, kind: 3 }), false);
-  assert.equal(sees({ cells: 8, uniform: 1, kind: 3, who: ACTOR }), false, "but not the actor");
-  assert.equal(sees({ cells: 2, uniform: 1, kind: 3, who: ACTOR }), true);
+  assert.equal(sees({ cells: 15, dark: 1, uniform: 1 }), false, "he's still in his blues");
+  assert.equal(sees({ cells: 15, uniform: 1, kind: 3, who: ACTOR }), true, "officers know their men");
+});
+
+test("the actor's uniform fools each guard for as long as the editor says, and that wears off out of sight", () => {
+  const looks = start().sym.BLUFF_LOOKS, at = (dark = 0) => {
+    const b = start(ACTOR);
+    visit(b, "Cells", 23, 17);
+    b.set("uniform", 1);
+    b.set("dark", dark);
+    b.set("dark_s", 40);
+    post(b, 1, 2, 8, 17, "right");
+    return b;
+  };
+  for (const dark of [0, 1]) { // red shows up in the dark, so it's the same
+    const b = at(dark), n = hold(b, "", () => state(b) !== PATROL, looks * 3 + 6);
+    assert.ok(Math.abs(n - looks * 3) <= 3, `${n} updates for ${looks} looks`);
+    assert.equal(message(b), "Halt!");
+  }
+  const b = at();
+  const glimpse = (n) => { for (let i = 0; i < n; i++) { b.set("g_time", 250, 1); b.update(); } };
+  glimpse(looks * 3 - 6);
+  assert.equal(state(b), PATROL);
+  assert.ok(b.get("g_bluff", 1) >= looks - 3);
+  b.set("s_left", 128, 1); // he looks the other way
+  glimpse(looks * 3 + 3);
+  assert.deepEqual([state(b), b.get("g_bluff", 1)], [PATROL, 0]);
+  b.set("s_left", 0, 1);
+  glimpse(looks * 3 - 6);
+  assert.equal(state(b), PATROL, "as good as new");
+  b.set("s_pose", 1); // aiming gives him away at once
+  hold(b, "P", () => state(b) !== PATROL, 25);
 });
 
 test("the fuse box: lights out, and a guard puts them back on", () => {
@@ -639,19 +668,37 @@ test("six bags keep all that was in them, each its own", () => {
   const b = start(), had = [];
   for (let n = 0; n < 6; n++) {
     visit(b, "Cells", 4 + 3 * n, 18);
-    had.push(Array.from({ length: 7 }, (_, i) => 1 + (n * 3 + i * 5) % 9));
+    had.push(Array.from({ length: 8 }, (_, i) => 1 + (n * 3 + i * 5) % 9));
     had[n].forEach((v, i) => b.set("kit", v, i));
     b.call("drop_kit");
-    for (let i = 0; i < 7; i++) assert.equal(b.get("kit", i), 0);
+    for (let i = 0; i < 8; i++) assert.equal(b.get("kit", i), 0);
   }
   for (let n = 0; n < 6; n++) {
     b.set("px", 200); b.set("py", 24);
     const slot = [0, 1, 2, 3, 4, 5].find((i) => b.get("d_ox", i) === 4 + 3 * n);
     b.call("take_bundle", { x: slot });
-    assert.deepEqual(Array.from({ length: 7 }, (_, i) => b.get("kit", i)), had[n], `bag ${n}`);
-    for (let i = 0; i < 7; i++) b.set("kit", 0, i);
+    assert.deepEqual(Array.from({ length: 8 }, (_, i) => b.get("kit", i)), had[n], `bag ${n}`);
+    for (let i = 0; i < 8; i++) b.set("kit", 0, i);
   }
   assert.deepEqual(Array.from({ length: 6 }, (_, i) => b.get("d_room", i)), [0, 0, 0, 0, 0, 0]);
+});
+
+test("the commandant's door is bolted: no key or thief gets in, but it opens from inside for nothing", () => {
+  for (const [who, keys] of [[MINER, 9], [THIEF, 0]]) {
+    const b = start(who);
+    visit(b, "Gallery", 29, 11, true);
+    for (const s of [1, 2, 3]) b.set("s_kind", 0, s);
+    b.set("kit", keys, KEYS);
+    for (let i = 0; i < b.sym.PICK_TIME + 60; i++) b.update("X");
+    assert.deepEqual([roomName(b), message(b), b.get("kit", KEYS)], ["Gallery", "Bolted inside", keys]);
+  }
+  const b = start();
+  visit(b, "Commandant", 2, 11, true);
+  for (const s of [1, 2, 3]) b.set("s_kind", 0, s);
+  hold(b, "Z", () => roomName(b) === "Gallery", 60);
+  assert.equal(b.get("kit", KEYS), 0);
+  hold(b, "X", () => roomName(b) === "Commandant", 60); // and it stays open
+  checkBackground(b);
 });
 
 test("picking things up", () => {
@@ -774,15 +821,19 @@ const until = (b, key, limit) => {
 };
 
 test("digging wants a spade, takes the miner half the time, and keeps", () => {
-  const at = (who, spade) => {
+  const at = (who, spade, lamp = 1) => {
     const b = start(who);
     visit(b, "Old tunnel", 14, 4);
     b.set("kit", spade, SPADE);
+    b.set("kit", lamp, LAMP);
     return b;
   };
   const none = at(MINER, 0);
   assert.equal(until(none, "O", 60), null);
   assert.equal(message(none), "Loose stones");
+  const blind = at(MINER, 1, 0);
+  assert.equal(until(blind, "O", 60), null);
+  assert.deepEqual([message(blind), blind.get("dug")], ["Too dark to dig", 0]);
   const slow = at(ACTOR, 1), fast = at(MINER, 1), t = [until(slow, "O", 1000), until(fast, "O", 1000)];
   assert.ok(t[0] > 600 && t[0] < 800 && Math.abs(t[0] - 2 * t[1]) < 40, `${t}`);
   assert.equal(theEnd(fast), "Out under the wall!");
@@ -804,6 +855,7 @@ test("digging is heard, but the miner's only close by", () => {
     const b = start(who);
     visit(b, "Old tunnel", 15, 4);
     b.set("kit", 1, SPADE);
+    b.set("kit", 1, LAMP);
     post(b, 1, 2, 19, 13, "down");
     for (let i = 0; i < 24; i++) b.update("O");
     assert.equal(state(b) !== PATROL, hears, `prisoner ${who}`);
@@ -952,8 +1004,8 @@ test("a mark shows whenever P would knock a guard out, and at no other time", ()
   checkBackground(b);
 });
 
-test("in a stolen uniform he's drawn as a guard", () => {
-  const b = start(), art = (n) => P.find(n).rows.join("");
+test("in a stolen uniform the actor is drawn as a guard, and nobody else is", () => {
+  const b = start(ACTOR), art = (n) => P.find(n).rows.join("");
   visit(b, "Cells", 16, 21);
   const drawn = (w = 8) => {
     const p = b.pixels(), x = b.get("s_sx"), y = b.get("s_sy");
@@ -975,11 +1027,21 @@ test("in a stolen uniform he's drawn as a guard", () => {
   for (let i = 0; i < 24; i++) { b.update("O"); if (b.get("s_moving") && !(b.get("s_x") & 3)) frames.add(drawn()); }
   const want = walk.map((f) => P.find(f.sprite).rows.map((r) => (f.flip ? [...r].reverse().join("") : r)).join(""));
   assert.ok(want.every((w) => frames.has(w)), "walking");
-  const c = b.copy();
-  c.call("own_body");
-  b.set("t0", b.get("px"));
-  b.call("body", { a: b.get("py"), x: spriteId("guard_fallen") });
-  assert.deepEqual(c.pixels(), b.pixels(), "and shot");
+  for (const [who, fallen] of [[ACTOR, "guard_fallen"], [MINER, "prisoner_fallen"]]) {
+    const c = b.copy(), d = b.copy();
+    c.set("who", who);
+    c.call("own_body");
+    d.set("t0", d.get("px"));
+    d.call("body", { a: d.get("py"), x: spriteId(fallen) });
+    assert.deepEqual(c.pixels(), d.pixels(), "and shot");
+  }
+  const m = start(MINER);
+  visit(m, "Cells", 16, 21);
+  m.set("uniform", 1);
+  face(m, "right");
+  wait(m, 3);
+  const p = m.pixels(), x = m.get("s_sx"), y = m.get("s_sy");
+  assert.equal(Array.from({ length: 24 }, (_, j) => p.slice((y + j) * 256 + x, (y + j) * 256 + x + 8).join("")).join(""), art("prisoner_side"));
 });
 
 test("walking into something, he stands", () => {
@@ -1007,7 +1069,7 @@ test("walking into something, he stands", () => {
 /** Whether the alarm's icon goes on and off. */
 function flashes(b) {
   const c = b.copy(), seen = new Set();
-  for (let i = 0; i < 32; i++) { c.update(); seen.add(c.text(23, 14, 15).ink > 0); }
+  for (let i = 0; i < 32; i++) { c.update(); seen.add(c.text(23, 15, 16).ink > 0); }
   return seen.size === 2;
 }
 
@@ -1028,10 +1090,10 @@ test("one status line: hearts, kit packed together, alarm, who and where, with r
   assert.equal(line(), "##...................#####.#####");
   assert.equal(b.text(23, 1, 2).text, String(b.get("health")), "a heart, and how many");
   assert.deepEqual([b.text(23, 21, 26), b.text(23, 27)], [{ text: "Mouse", ink: 3 }, { text: "Vault", ink: 1 }]);
-  [9, 1, 1, 9, 1, 9, 1, 1].forEach((n, i) => b.set("kit", n, i));
+  [9, 1, 1, 9, 1, 9, 1, 1, 1].forEach((n, i) => b.set("kit", n, i));
   b.set("alarm", 30); b.set("kit_dirty", 1);
   const full = new Set([line(), ...Array.from({ length: 15 }, () => { b.update(); return line(); })]);
-  assert.deepEqual([...full].sort(), ["##.############......#####.#####", "##.###########.......#####.#####"], "the alarm's icon flashes");
+  assert.deepEqual([...full].sort(), ["##.#############.....#####.#####", "##.############......#####.#####"], "the alarm's icon flashes");
   assert.deepEqual([4, 8, 11].map((c) => b.text(23, c, c + 1).text), ["9", "9", "9"]);
 });
 

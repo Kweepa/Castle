@@ -39,7 +39,7 @@ keys allow.
 ## Ideas that make it its own game
 
 1. **Clothes against light.** Prison blues stand out in the light but hide you in the dark. A stolen red
-   uniform does the reverse. Each floor has a fuse box; cutting the power draws a guard to fix it.
+   uniform opens the main gate, and gets the Actor past a guard. Each floor has a fuse box; cutting the power draws a guard to fix it.
    Gunfire lights the room for a moment. Lights off is only a palette change: each colour drops a
    step (light to solid, solid to shadow, shadow to black), so walls and blue clothing vanish.
 2. **A cosh is a gamble.** Creep up behind a guard and knock him out: half the time. The rest of the time he turns round. Out cold he
@@ -59,7 +59,7 @@ the player chooses. Survivors escape too, and the final rank counts them.
 | Prisoner | Talent |
 |---|---|
 | Thief | Picks locked doors without a key, slowly; searches faster; a cosh works 75% of the time |
-| Actor | Officers must get much closer to see through a disguise |
+| Actor | In a stolen uniform, fools each guard for a second |
 | Miner | Digs twice as fast and makes less noise; a cosh works 75% of the time |
 | Pilot | Needs one fewer glider part |
 | Mouse | Runs silently, and dogs don't bark |
@@ -76,7 +76,7 @@ the player chooses. Survivors escape too, and the final rank counts them.
 - **Bullets** come in twos wherever they're found: lying about, in a chest or on a guard. Nobody can carry more than 9. What a prisoner
   had when he was caught or shot can be picked up whole.
 - **Pistols** are empty when found. There are three: in the Ice house, the Guardroom and the Armoury, none of them near the cells.
-- **Digging** wants the spade and takes 29 seconds (the Miner 14). It can be done in bits, and by more than one prisoner. Guards
+- **Digging** wants the spade and the headlamp and takes 29 seconds (the Miner 14). It can be done in bits, and by more than one prisoner. Guards
   within 14 cells hear it (5 for the Miner). **The glider** wants 3 parts (2 for the Pilot). The number is set
   in the editor, which wants at least that many in the castle.
 - **Hold-ups:** aim at a guard who hasn't seen you and his hands go up for 4 seconds. Touch him to lay him
@@ -85,10 +85,12 @@ the player chooses. Survivors escape too, and the final rank counts them.
 - **Bodies:** somebody out cold is in the way. Walk against him to search him, which takes as long as a chest and gives his uniform, and
   2 bullets to a prisoner with a pistol. Then he can be walked over, so a body can't shut a prisoner in. He can always back
   away from one. Guards step over them. The shot aren't in the way, and have nothing.
-- **Being seen:** guards see 45 degrees either side of the way they face, until something solid. In uniform, guards take
-  you for one of theirs; officers know better within 10 cells (3 for the Actor). In the dark, blues hide you beyond 3
-  cells but red is seen. Aiming, or the alarm, gives a uniform away. In uniform
-  he is drawn as any guard, aiming too: the player has to keep track of which one he is.
+- **Being seen:** guards see 45 degrees either side of the way they face, until something solid. In the dark, blues hide you
+  beyond 3 cells.
+- **A uniform** is only good for the main gate, with papers, except on the Actor. It fools each guard for a second (set in the editor) of looking at the Actor, and
+  not a word is said. That wears off as fast while the Actor is out of sight. It doesn't fool officers or dogs, a guard already after the Actor, or
+  anyone while the Actor is aiming or the alarm is on, and red shows up in the dark. The Actor is drawn as any guard in it, aiming too: the player has
+  to keep track of which one that is. The others go on looking like prisoners.
 - **Being chased:** a guard who loses sight of you goes to where he last saw you, then follows the way you went, by crumbs you drop every
   4 updates you're moving. He keeps 32 of them, 5 seconds' worth, so to lose him run until he's that far behind, or leave the room. At the
   end of the trail he looks about, then goes back to his patrol. Noises leave no trail. He goes across and then up or down, or the
@@ -98,7 +100,7 @@ the player chooses. Survivors escape too, and the final rank counts them.
 - **Times:** the alarm, which only the main gate sets off, lasts 30 seconds; lights stay out for 40 unless a guard
   in the room mends the fuse, from 8. Chests take 3 seconds (the Thief 1), picking a lock 3; the three strong locks want a key. All are set
   in the editor, under Gameplay.
-- **Enemies:** guards patrol; officers see through disguises and follow you between rooms; dogs smell you
+- **Enemies:** guards patrol; officers always know you and follow you between rooms; dogs smell you
   in any clothes or light within 7 cells, and their bark brings the guards. A dog is faster than a walk and slower than a run.
   It can't be knocked out or held up, and runs off for good when shot.
 
@@ -115,9 +117,18 @@ the player chooses. Survivors escape too, and the final rank counts them.
 
 | Way out | Where | What it takes |
 |---|---|---|
-| By the main gate | Main gate | a uniform (any guard's, or a chest in the Barracks or Guard post) and papers (Commandant) |
-| Under the wall | Old tunnel | the spade (Tool shed) |
-| Over the rooftops | Launch platform | glider parts (Garage, Armoury, Loft workshop) |
+| By the main gate | Main gate | a uniform (any guard's, or a chest in the Wine cellar, Barracks or Guard post) and papers (Commandant) |
+| Under the wall | Old tunnel | the spade (Tool shed) and the headlamp (South tower) |
+| Over the rooftops | Launch platform | glider parts (Armoury, Loft workshop, South walk) |
+
+The Commandant's office is locked tight. Its door to the Gallery is bolted, so no key or thief opens it from there ("Bolted inside"), and the way in is down the stairs
+from the Chimneys, behind a locked door on the Roof. From inside the bolt just opens, and stays open. In the editor it's a tick box on the room: one room can have
+bolts, on doors in its west and east walls, and the rooms beside it can't have other locks, as the game goes by which room he's in.
+
+Every way out wants something from the Roof, so everybody goes through all four floors, unless he finds what an earlier prisoner dropped. The build warns if
+a change to the rooms lets a way out miss a floor. `node tools/routes.mjs` works out the quickest way for each prisoner by each way out, at a walk and with
+nobody about, and a test keeps the slowest within half as long again as the quickest: 152 to 226 seconds with the shortcuts, 193 to 245 without. The
+bot, with the guards on duty and no shortcuts, takes 199 to 264.
 
 The castle is a maze. Each floor is a winding tree of rooms with dead ends, and the open stairs up are far from where he comes in:
 
@@ -125,13 +136,13 @@ The castle is a maze. Each floor is a winding tree of rooms with dead ends, and 
 |---|---|---|---|
 | Vault | Main | Kennels to Dog run | Cell passage to Guardroom |
 | Main | Upper | Stables to Study (and Mess hall to Map room, which leads only to the Radio room and Ante-room) | Larder to Quarters |
-| Upper | Roof | Infirmary to South tower | Landing to Attic |
+| Upper | Roof | Infirmary to South tower | Landing to Attic. And the Commandant's stairs to the Chimneys, once he has been down them |
 
 - The first way to the roof goes through 21 rooms: Cells, Cell passage, Crypt, Ossuary, Store room, Boiler room, Coal cellar, Kennels;
   Dog run, Garage, Garden, Orchard, Stables; Study, Dining hall, Library, Trophy hall, Chapel, Linen room, Infirmary; South tower.
 - With the three shortcuts open it's 7 rooms from the Cells to the Attic. A strong lock takes any key, from either side, but the Thief can't pick it.
-- There are 11 keys and 11 locked doors, 3 of them strong. The nearest keys are in the Kennels and Ice house. Without any key 59 rooms are
-  open; the others are the Old tunnel, Tool shed, Commandant, Armoury and Launch platform. In any order, the keys always leave all three
+- There are 11 keys and 10 locked doors, 3 of them strong, besides the Commandant's bolt. The nearest keys are in the Kennels and Ice house. Without any key 58 rooms are
+  open; the others are the Old tunnel, Tool shed, Commandant, Armoury, Chimneys and Launch platform. In any order, the keys always leave all three
   ways out open.
 
 ## Technical shape
@@ -139,7 +150,7 @@ The castle is a maze. Each floor is a winding tree of rooms with dead ends, and 
 - Plain Model B, no sideways RAM. One load, so it suits disc or tape.
 - Mode 1 cut down to 256x192: 184 lines of room, 8 of status. Screen at &5000-&7FFF (12K), 512 bytes
   per character row. About 18.5K left once loading has finished.
-- The status line has 32 columns: a heart and how many he has, up to 11 of kit packed together, an icon that flashes while the
+- The status line has 32 columns: a heart and how many he has, up to 12 of kit packed together, an icon that flashes while the
   alarm is on (`hud_alarm`), then the prisoner and the floor. A message covers only those two, for 2 seconds, and so does the room's
   name on the way in, for 10 seconds or until the next message. Both can have 16 letters: the editor and the build check.
 - Horizontal walls are an 8-pixel cap over a 24-pixel face. A solid wall is a block of caps, of any width and height.
@@ -149,10 +160,10 @@ The castle is a maze. Each floor is a winding tree of rooms with dead ends, and 
 
 | Use | Bytes |
 |---|---|
-| Code | 9313 |
-| Graphics, music, text and tables | 4945 |
-| Rooms | 1850 |
-| Free below the screen | 116 |
+| Code | 9364 |
+| Graphics, music, text and tables | 4912 |
+| Rooms | 1856 |
+| Free below the screen | 88 |
 
 Sprites, tiles, rooms, music, words and code all share what's free: there's no limit for each. The build writes how much there was for
 sprites, tiles and rooms to `build/memory.json`, and the editor shows what's left of that as they change.

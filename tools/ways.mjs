@@ -18,7 +18,7 @@ export function castle(rooms, sprites) {
         if (o.state === "locked" || o.state === "strong") {
           const next = R.edgeOf(o) && R.neighbour(rooms, r, R.edgeOf(o));
           lock = locks.findIndex((l) => l.room === next && l.x === R.mirrored(o).x && l.y === R.mirrored(o).y);
-          if (lock < 0 || !next) lock = locks.push({ room: r, x: o.x, y: o.y, strong: o.state === "strong" }) - 1;
+          if (lock < 0 || !next) lock = locks.push({ room: r, x: o.x, y: o.y, strong: o.state === "strong", bolted: r.bolted ? r : next?.bolted ? next : null }) - 1;
         }
         for (const p of cells) { shut.set(p, lock); solid[p] = 0; }
       }
@@ -45,7 +45,7 @@ export function castle(rooms, sprites) {
   }
   /** The lock on a cell, -1 for a door that's only shut, or undefined. */
   const lockAt = (c) => plan[Math.floor(c / SIZE)].shut.get(c % SIZE);
-  const all = rooms.length * SIZE, ways = Object.values(DIRS), steps = new Int32Array(all * 4), lockOf = new Int32Array(all).fill(-1);
+  const all = rooms.length * SIZE, ways = Object.values(DIRS), steps = new Int32Array(all * 4), inside = locks.map((l) => (l.bolted ? index(l.bolted) : -1)), lockOf = new Int32Array(all).fill(-1);
   for (let k = 0; k < all; k++) {
     lockOf[k] = lockAt(k) ?? -1;
     for (let d = 0; d < 4; d++) steps[k * 4 + d] = plan[Math.floor(k / SIZE)].solid[k % SIZE] ? -1 : next(k, ways[d]);
@@ -57,7 +57,7 @@ export function castle(rooms, sprites) {
     for (let i = 0; i < todo.length; i++) {
       for (let k = todo[i] * 4, d = 0; d < 4; d++) {
         const n = steps[k + d];
-        if (n < 0 || before[n] !== -2 || avoid?.has(n) || (lockOf[n] >= 0 && !can[lockOf[n]])) continue;
+        if (n < 0 || before[n] !== -2 || avoid?.has(n) || (lockOf[n] >= 0 && !can[lockOf[n]] && Math.floor(todo[i] / SIZE) !== inside[lockOf[n]])) continue; // a bolt opens from inside
         before[n] = todo[i]; todo.push(n);
       }
     }
@@ -98,7 +98,7 @@ export function checkWays(rooms, sprites, parts = 3) {
   const c = castle(rooms, sprites), out = new Set(), seen = new Set(), todo = [0];
   const spots = new Map(c.things.map((t) => [t, c.beside(t.room, t.o).map((b) => b.cell)]));
   const get = (n) => c.things.filter((t) => t.gives === n);
-  const want = { "the main gate": ["main_gate", 1, "item_papers", 1], "the tunnel": [R.STONES, 1, "item_spade", 1], "the glider": [R.GLIDER, 1, "item_glider", parts] };
+  const want = { "the main gate": ["main_gate", 1, "item_papers", 1], "the tunnel": [R.STONES, 1, "item_spade", 1, "item_lamp", 1], "the glider": [R.GLIDER, 1, "item_glider", parts] };
   let ends = 0;
   while (todo.length) {
     const mask = todo.pop();
@@ -108,14 +108,26 @@ export function checkWays(rooms, sprites, parts = 3) {
     const can = (t) => spots.get(t).some((k) => been[k] !== -2);
     let keys = get("item_key").filter(can).length;
     for (let m = mask; m; m &= m - 1) keys--;
-    const next = c.locks.map((_, l) => l).filter((l) => !(mask & (1 << l)) && c.doorsteps[l].some((k) => been[k] !== -2));
+    const next = c.locks.map((_, l) => l).filter((l) => !c.locks[l].bolted && !(mask & (1 << l)) && c.doorsteps[l].some((k) => been[k] !== -2));
     if (keys > 0 && next.length) { todo.push(...next.map((l) => mask | (1 << l))); continue; }
     ends++; // nothing more can be unlocked
     for (const [name, w] of Object.entries(want)) for (let i = 0; i < w.length; i += 2) {
       const n = get(w[i]).filter(can).length;
       if (n < w[i + 1]) out.add(`A bad choice of locked doors can close the way out by ${name}: ${n} of ${w[i + 1]} ${w[i]} within reach`);
     }
-    if (mask === 2 ** c.locks.length - 1) for (const t of c.things) if (t.gives && (R.ITEMS.includes(t.gives) || (R.PUSHED.includes(t.gives) && t.gives !== R.BARREL)) && !can(t)) out.add(`${t.room.name}: nobody can get to the ${t.gives}`);
+    if (c.locks.every((l, i) => l.bolted || mask & (1 << i))) for (const t of c.things) if (t.gives && (R.ITEMS.includes(t.gives) || (R.PUSHED.includes(t.gives) && t.gives !== R.BARREL)) && !can(t)) out.add(`${t.room.name}: nobody can get to the ${t.gives}`);
+  }
+  // Every way should want something from each floor, even of a prisoner who needs one part fewer
+  const cells = R.COLS * R.ROWS, floors = [...new Set(rooms.map((r) => r.floor))];
+  for (const f of floors) {
+    const avoid = new Set(rooms.flatMap((r, i) => (r.floor === f ? Array.from({ length: cells }, (_, k) => i * cells + k) : [])));
+    if (c.starts.some((k) => avoid.has(k))) continue;
+    const been = c.reach(c.starts, (l) => !c.locks[l].bolted, avoid);
+    for (const [name, w] of Object.entries(want)) {
+      let short = false;
+      for (let i = 0; i < w.length; i += 2) short ||= get(w[i]).filter((t) => spots.get(t).some((k) => been[k] !== -2)).length < w[i + 1] - (w[i] === "item_glider" ? 1 : 0);
+      if (!short) out.add(`Nobody has to go to floor ${f + 1} to get out by ${name}`);
+    }
   }
   return { problems: [...out], orders: seen.size, ends, locks: c.locks.length, keys: get("item_key").length };
 }

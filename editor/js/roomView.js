@@ -263,6 +263,7 @@ export function create(app) {
     if (r) {
       $("r-name").value = r.name;
       $("r-walls").checked = r.walls;
+      $("r-bolted").checked = !!r.bolted;
       $("r-bytes").textContent = `${R.roomCost(r, app.sprites())} bytes, ${r.objects.length} objects`;
     }
     if (startAt()) {
@@ -591,6 +592,7 @@ export function create(app) {
   for (const id of ["r-dark", "r-solid", "r-grid"]) $(id).onchange = renderCanvas;
   $("r-name").onchange = () => edit(() => { room().name = $("r-name").value.trim().slice(0, R.MAX_NAME) || "Room"; });
   $("r-walls").onchange = () => edit(() => { room().walls = $("r-walls").checked; });
+  $("r-bolted").onchange = () => edit(() => { if ($("r-bolted").checked) room().bolted = true; else delete room().bolted; });
   $("r-add").onclick = () => edit(() => {
     rooms().push({ name: `Room ${rooms().length + 1}`, floor, x: mx, y: my, walls: true, objects: [] });
   });

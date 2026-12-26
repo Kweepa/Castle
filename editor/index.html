@@ -243,6 +243,7 @@ body:not([data-view="graphics"]) .g-only, body:not([data-view="rooms"]) .r-only,
       <h2>Room</h2>
       <label class="row">Name <input id="r-name" autocomplete="off" maxlength="16"></label>
       <label class="check"><input id="r-walls" type="checkbox"> Outer walls</label>
+    <label class="check" title="Its locked doors are bolts: they open from inside without a key, and not at all from outside. Only one room can have them."><input id="r-bolted" type="checkbox"> Bolted from inside</label>
       <p id="r-bytes" class="muted"></p>
       <div class="btns"><button id="r-delete">Delete room</button></div>
       <h2>Selected</h2>
@@ -677,7 +678,7 @@ const PUSHED = ["chest_closed", "fuse_box", "main_gate", STONES, GLIDER, BARREL]
 const PRISONERS = 5; // and as many places to start
 const NAMES = ["Thief", "Actor", "Miner", "Pilot", "Mouse"]; // until the file has its own
 /** What the game says of each, under his name as the player chooses: teletext, and in columns 4 to 39. Teletext has no [ \ ] ^ { | } ~ */
-const TALENTS = ["Picks locks, quick search, hits hard", "More convincing in a stolen uniform", "Digs fast and quietly, hits hard",
+const TALENTS = ["Picks locks, quick search, hits hard", "Slips past guards in a uniform", "Digs fast and quietly, hits hard",
   "Needs one part fewer for the glider", "Runs silently, and dogs don't bark"];
 const MAX_TALENT = 36;
 const isTalent = (t) => typeof t === "string" && t.length <= MAX_TALENT && /^[!-Z_a-z]([ -Z_a-z]*[!-Z_a-z])?$/.test(t);
@@ -698,9 +699,9 @@ const GUIDE = ["HOW TO ESCAPE",
   "Walk into things to use or search them.",
   "Behind a guard, P may knock him out.",
   "Aim before he sees you: he'll give up.",
-  "A uniform fools guards, but not dogs,",
-  "nor officers up close. Fuse boxes put",
-  "the lights out, and hide you.",
+  "The gate wants a uniform and papers.",
+  "Fuse boxes put the lights out: hide.",
+  "Officers follow you, and dogs smell you",
   "",
   "If caught, you lose your kit. If shot,",
   "the next prisoner has to try."];
@@ -734,12 +735,13 @@ function guidePage(lines, press) {
 /**
  * How long things take and the like: key, the program's name for it, what it's called here, the usual, least and most,
  * how many of the program's units there are to one of these, and what these are. The program does 25 updates a second, and
- * 8 to each step of a dig. Its dice are the OS's timer, which goes from 39 down to 0.
+ * 8 to each step of a dig. Each guard looks about at every third. Its dice are the OS's timer, which goes from 39 down to 0.
  */
 const TUNING = [
   ["hearts", "HEARTS", "Hearts to begin with", 3, 1, 3, 1, ""],
   ["cosh", "COSH", "Coshing a guard works", 50, 0, 100, 0.4, "% of the time"],
   ["goodCosh", "GOOD_COSH", "And for the thief and miner", 75, 0, 100, 0.4, "% of the time"],
+  ["bluff", "BLUFF_LOOKS", "The actor's uniform fools a guard for", 1, 0, 10, 25 / 3],
   ["react", "REACT_TIME", "A guard takes to react", 0.5, 0.1, 10, 25],
   ["chase", "CHASE_TIME", "A guard chases before he'll shoot", 4, 0, 10, 25],
   ["aim", "AIM_TIME", "A guard takes to aim", 0.5, 0.1, 10, 25],
@@ -758,7 +760,7 @@ const tuned = (doc, key) => doc.tuning?.[key] ?? TUNING.find((t) => t[0] === key
 const tuningConstants = (doc) => TUNING.map(([key, name, , , , , per]) => [name, Math.floor(tuned(doc, key) * per + 1e-6)]);
 const MAX_NAME = 16; // letters in a room's name, which shows in the status line over the prisoner's and floor's
 /** Pickups, in the order the game keeps them. */
-const ITEMS = ["item_key", "item_papers", "item_pistol", "item_bullets", "item_spade", "item_glider", "item_crowbar", "item_uniform", "item_food"];
+const ITEMS = ["item_key", "item_papers", "item_pistol", "item_bullets", "item_spade", "item_glider", "item_crowbar", "item_lamp", "item_uniform", "item_food"];
 const MAX_PACKED = 63; // bytes for one room in the program
 const MAX_UNPACKED = 156; // and once unpacked
 /** What the sprites, tiles and rooms take of the game's memory, which they share with everything else. */
@@ -986,6 +988,12 @@ function checkRooms(rooms, sprites, floors, parts = 0) {
     const at = (map, x, y) => x < 0 || y < 0 || x >= COLS || y >= ROWS || map[y * COLS + x];
     if (rooms.some((o) => o !== r && roomAt([o], r.floor, r.x, r.y))) add(null, "Another room has the same place on the map");
     if (r.starts?.some((p) => at(solid, p.x, p.y))) add(null, "A prisoner starts inside something solid");
+    if (r.bolted) { // the game goes by which room he's in
+      const beside = ["west", "east"].map((e) => neighbour(rooms, r, e)).filter(Boolean), locks = (q) => q.objects.filter((o) => o.type === "door" && (o.state === "locked" || o.state === "strong"));
+      if (rooms.find((q) => q.bolted) !== r) add(null, "Only one room can have bolts");
+      for (const o of locks(r)) if (o.dir !== "side" || !edgeOf(o)) add(o, "Bolts have to be on doors in the west or east wall");
+      for (const q of beside) for (const o of locks(q)) if (neighbour(rooms, q, edgeOf(o) || "north") !== r || !edgeOf(o)) out.push({ room: q, object: o, text: `No other door can be locked here, next to ${r.name}'s bolts` });
+    }
     if (r.objects.filter(isShared).length > MAX_SHARED) add(null, `More than ${MAX_SHARED} doors in the west and north walls`);
     if (r.objects.filter((o) => o.type === "guard").length > 3) add(null, "More than three guards");
     if (r.name.length > MAX_NAME) add(null, `The name can have ${MAX_NAME} letters at most`);
@@ -1486,6 +1494,7 @@ function create(app) {
     if (r) {
       $("r-name").value = r.name;
       $("r-walls").checked = r.walls;
+      $("r-bolted").checked = !!r.bolted;
       $("r-bytes").textContent = `${R.roomCost(r, app.sprites())} bytes, ${r.objects.length} objects`;
     }
     if (startAt()) {
@@ -1814,6 +1823,7 @@ function create(app) {
   for (const id of ["r-dark", "r-solid", "r-grid"]) $(id).onchange = renderCanvas;
   $("r-name").onchange = () => edit(() => { room().name = $("r-name").value.trim().slice(0, R.MAX_NAME) || "Room"; });
   $("r-walls").onchange = () => edit(() => { room().walls = $("r-walls").checked; });
+  $("r-bolted").onchange = () => edit(() => { if ($("r-bolted").checked) room().bolted = true; else delete room().bolted; });
   $("r-add").onclick = () => edit(() => {
     rooms().push({ name: `Room ${rooms().length + 1}`, floor, x: mx, y: my, walls: true, objects: [] });
   });
@@ -2022,7 +2032,7 @@ function refresh() {
 }
 
 // What each can really do, by his place in the list, whatever he's called or said to be good at (see src/castle.asm)
-const REALLY = ["Picks locks without a key, searches faster, and is better with a cosh", "Officers must get closer to see through his disguise",
+const REALLY = ["Picks locks without a key, searches faster, and is better with a cosh", "His uniform fools a guard for a moment, set under Tuning. On the others it's only good for the main gate",
   "Digs twice as fast, is heard less, and is better with a cosh", "Needs one glider part fewer", "Runs silently, and dogs don't bark at him"];
 /** The Gameplay view: what the prisoners and floors are called, what's said of the prisoners, and how long things take. */
 function renderNames() {

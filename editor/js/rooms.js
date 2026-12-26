@@ -28,7 +28,7 @@ export const PUSHED = ["chest_closed", "fuse_box", "main_gate", STONES, GLIDER, 
 export const PRISONERS = 5; // and as many places to start
 export const NAMES = ["Thief", "Actor", "Miner", "Pilot", "Mouse"]; // until the file has its own
 /** What the game says of each, under his name as the player chooses: teletext, and in columns 4 to 39. Teletext has no [ \ ] ^ { | } ~ */
-export const TALENTS = ["Picks locks, quick search, hits hard", "More convincing in a stolen uniform", "Digs fast and quietly, hits hard",
+export const TALENTS = ["Picks locks, quick search, hits hard", "Slips past guards in a uniform", "Digs fast and quietly, hits hard",
   "Needs one part fewer for the glider", "Runs silently, and dogs don't bark"];
 export const MAX_TALENT = 36;
 export const isTalent = (t) => typeof t === "string" && t.length <= MAX_TALENT && /^[!-Z_a-z]([ -Z_a-z]*[!-Z_a-z])?$/.test(t);
@@ -49,9 +49,9 @@ export const GUIDE = ["HOW TO ESCAPE",
   "Walk into things to use or search them.",
   "Behind a guard, P may knock him out.",
   "Aim before he sees you: he'll give up.",
-  "A uniform fools guards, but not dogs,",
-  "nor officers up close. Fuse boxes put",
-  "the lights out, and hide you.",
+  "The gate wants a uniform and papers.",
+  "Fuse boxes put the lights out: hide.",
+  "Officers follow you, and dogs smell you",
   "",
   "If caught, you lose your kit. If shot,",
   "the next prisoner has to try."];
@@ -85,12 +85,13 @@ export function guidePage(lines, press) {
 /**
  * How long things take and the like: key, the program's name for it, what it's called here, the usual, least and most,
  * how many of the program's units there are to one of these, and what these are. The program does 25 updates a second, and
- * 8 to each step of a dig. Its dice are the OS's timer, which goes from 39 down to 0.
+ * 8 to each step of a dig. Each guard looks about at every third. Its dice are the OS's timer, which goes from 39 down to 0.
  */
 export const TUNING = [
   ["hearts", "HEARTS", "Hearts to begin with", 3, 1, 3, 1, ""],
   ["cosh", "COSH", "Coshing a guard works", 50, 0, 100, 0.4, "% of the time"],
   ["goodCosh", "GOOD_COSH", "And for the thief and miner", 75, 0, 100, 0.4, "% of the time"],
+  ["bluff", "BLUFF_LOOKS", "The actor's uniform fools a guard for", 1, 0, 10, 25 / 3],
   ["react", "REACT_TIME", "A guard takes to react", 0.5, 0.1, 10, 25],
   ["chase", "CHASE_TIME", "A guard chases before he'll shoot", 4, 0, 10, 25],
   ["aim", "AIM_TIME", "A guard takes to aim", 0.5, 0.1, 10, 25],
@@ -109,7 +110,7 @@ export const tuned = (doc, key) => doc.tuning?.[key] ?? TUNING.find((t) => t[0] 
 export const tuningConstants = (doc) => TUNING.map(([key, name, , , , , per]) => [name, Math.floor(tuned(doc, key) * per + 1e-6)]);
 export const MAX_NAME = 16; // letters in a room's name, which shows in the status line over the prisoner's and floor's
 /** Pickups, in the order the game keeps them. */
-export const ITEMS = ["item_key", "item_papers", "item_pistol", "item_bullets", "item_spade", "item_glider", "item_crowbar", "item_uniform", "item_food"];
+export const ITEMS = ["item_key", "item_papers", "item_pistol", "item_bullets", "item_spade", "item_glider", "item_crowbar", "item_lamp", "item_uniform", "item_food"];
 export const MAX_PACKED = 63; // bytes for one room in the program
 export const MAX_UNPACKED = 156; // and once unpacked
 /** What the sprites, tiles and rooms take of the game's memory, which they share with everything else. */
@@ -337,6 +338,12 @@ export function checkRooms(rooms, sprites, floors, parts = 0) {
     const at = (map, x, y) => x < 0 || y < 0 || x >= COLS || y >= ROWS || map[y * COLS + x];
     if (rooms.some((o) => o !== r && roomAt([o], r.floor, r.x, r.y))) add(null, "Another room has the same place on the map");
     if (r.starts?.some((p) => at(solid, p.x, p.y))) add(null, "A prisoner starts inside something solid");
+    if (r.bolted) { // the game goes by which room he's in
+      const beside = ["west", "east"].map((e) => neighbour(rooms, r, e)).filter(Boolean), locks = (q) => q.objects.filter((o) => o.type === "door" && (o.state === "locked" || o.state === "strong"));
+      if (rooms.find((q) => q.bolted) !== r) add(null, "Only one room can have bolts");
+      for (const o of locks(r)) if (o.dir !== "side" || !edgeOf(o)) add(o, "Bolts have to be on doors in the west or east wall");
+      for (const q of beside) for (const o of locks(q)) if (neighbour(rooms, q, edgeOf(o) || "north") !== r || !edgeOf(o)) out.push({ room: q, object: o, text: `No other door can be locked here, next to ${r.name}'s bolts` });
+    }
     if (r.objects.filter(isShared).length > MAX_SHARED) add(null, `More than ${MAX_SHARED} doors in the west and north walls`);
     if (r.objects.filter((o) => o.type === "guard").length > 3) add(null, "More than three guards");
     if (r.name.length > MAX_NAME) add(null, `The name can have ${MAX_NAME} letters at most`);

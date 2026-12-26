@@ -2,7 +2,7 @@
 # tools/export.mjs packs them. Messages show at the right of the status line, over the prisoner and
 # floor, so they can have 16 letters. From TITLE on they have screens of their own and can have 30.
 # The names of the prisoners, floors and rooms, and what's said about each prisoner, are in the editor, under Gameplay and Rooms.
-# These ten are what can be picked up, in the game's order.
+# These eleven are what can be picked up, in the game's order.
 KEY A key
 PAPERS_TAKEN Papers
 PISTOL A pistol
@@ -10,12 +10,14 @@ BULLETS Bullets
 SPADE A spade
 PART Part of a glider
 CROWBAR_TAKEN A crowbar
+LAMP A headlamp
 UNIFORM A uniform
 FOOD Food
 KIT Somebody's kit
 HALT Halt!
 LOCKED Locked
 STRONG Needs a key
+BOLTED Bolted inside
 CROWBAR Needs a crowbar
 SEARCH Searching
 EMPTY Empty
@@ -28,6 +30,7 @@ DARK Lights out
 LIGHT Lights on
 PAPERS Papers, please!
 LOOSE Loose stones
+NO_LAMP Too dark to dig
 DIGGING Digging
 NEARLY Nearly through
 PARTS Needs more parts

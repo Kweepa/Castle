@@ -15,7 +15,7 @@ SCREEN = $5000		; 24 rows of 512 bytes, to $7fff
 HUD    = SCREEN + ROWS * 512
 ROWS   = 23		; of the room
 ALL_ROWS = ROWS + 1
-ALARM_COL = 14
+ALARM_COL = 15
 NAMES_COL = 16		; the right half of the status line has the prisoner and floor, or a message
 
 ; Workspace BASIC and the cassette system don't need while we run
@@ -251,6 +251,7 @@ b_dx = $13d5
 b_dy = $13d9
 b_lo = $13dd
 b_hi = $13e1
+g_bluff = $13e5		; looks a guard has had at the actor in a uniform, before he knows better
 it_x = $13f0		; pickups in this room
 it_y = $13f8
 it_spr = $1400
@@ -260,9 +261,9 @@ fuse_x = $1418
 d_room = $1419		; kit dropped by prisoners: room + 1, or 0 when unused
 d_ox = $141f
 d_y = $1425
-d_kit = $142b		; 7 each
-kit = $1455		; keys, papers, pistol, bullets, spade, glider parts, crowbar
-uniform = kit + 7	; next, as show_kit goes along them all
+d_kit = $142b		; 8 each
+kit = $145b		; keys, papers, pistol, bullets, spade, glider parts, crowbar, headlamp
+uniform = kit + 8	; next, as show_kit goes along them all
 dead = $1467
 dark = $146c		; floors with the power cut
 dark_s = $1470
@@ -304,6 +305,7 @@ shots = kit + 3
 spade = kit + 4
 parts = kit + 5
 crowbar = kit + 6
+lamp = kit + 7
 }
 
 * = $1900
@@ -1286,6 +1288,9 @@ own_body:
 	ldx #SPR_PRISONER_DOWN
 	ldy uniform
 	beq body
+	ldy who
+	cpy #ACTOR
+	bne body
 	ldx #SPR_GUARD_DOWN
 ; Sprite X on the floor where a figure at t0, A stood
 body:
@@ -2161,14 +2166,14 @@ pick_up:
 
 ; Take a thing with sprite A; itm says which bundle. Carry clear if he can't use it
 take:
-	ldx #9
+	ldx #10
 -	cmp item_spr,x
 	beq +
 	dex
 	bpl -
 	bmi .cant
 +	stx t3
-	cpx #8
+	cpx #9
 	bcc .kit
 	beq .food
 	ldx itm
@@ -2181,7 +2186,7 @@ take:
 	bcs .cant
 	inc health
 	bne .got
-.kit	cpx #7
+.kit	cpx #8
 	bne +
 	lda uniform
 	bne .cant
@@ -2203,7 +2208,7 @@ take:
 	rts
 .cant	clc
 	rts
-.amount	!byte 1, 1, 1, 2, 1, 1, 1	; bullets come in twos
+.amount	!byte 1, 1, 1, 2, 1, 1, 1, 1	; bullets come in twos
 
 !zone pushing
 ; Walking against something for a while uses it: doors, chests, barrels, fuse box, main gate
@@ -2353,18 +2358,23 @@ touching:
 	bcs .locked
 	lda push_t
 	cmp #3
-	bne .shut_yet
-	jmp open_door
-.shut_yet
+	beq .open_up
 	rts
 .locked	lda push_t
 	cmp #4
 	bcc .wait
+	lda room		; one room's locks are bolts, to undo from inside. Rooms beside it have no other locks
+	sbc #BOLTED - 1
+	cmp #1
+	beq .open_up
+	cmp #3
+	lda #T_BOLTED
+	bcc .say
 	lda keys
 	beq .no_key
 	dec keys
 	inc kit_dirty
-	jmp open_door
+	bne .open_up
 .no_key	lda o_low		; a strong lock can't be picked
 	cmp #6
 	lda #T_STRONG
@@ -2374,11 +2384,10 @@ touching:
 	bne .shut
 	lda push_t
 	cmp #PICK_TIME
-	bcc +
-	jmp open_door
-+
 	lda #T_PICKING
-	bne .effort
+	bcc .effort
+.open_up
+	jmp open_door
 .shut	lda #T_LOCKED
 .say	jmp say
 ; Say A, with a small sound every so often
@@ -2398,7 +2407,7 @@ touching:
 	lda crowbar
 	bne .chest
 	lda #T_CROWBAR
-	jmp say
+	bne .say
 +
 	cmp #SPR_DIG
 	bne +
@@ -2437,7 +2446,7 @@ touching:
 	beq .open
 	bcc .wait
 	lda #T_SEARCH
-	jmp .effort
+	bne .effort
 .open	lda bump
 	bmi +
 	jmp search_body
@@ -2465,7 +2474,7 @@ touching:
 	bcc .empty
 	rts
 .empty	lda #T_EMPTY
-	jmp say
+	bne .tell
 ; One barrel in 8 has food, by its place. Once it's eaten others do, so nothing needs to be remembered
 .barrel	lda ox
 	adc oy
@@ -2478,7 +2487,7 @@ touching:
 	lda TIMER
 	bcs +
 	lda #T_FOOD		; he isn't hungry: it stays there
-	jmp say
+	bne .tell
 +	sta luck
 	rts
 
@@ -2491,12 +2500,14 @@ touching:
 	lda #T_GLIDER
 	bcs .out
 	lda #T_PARTS
-	jmp say
-.dig	ldx spade
-	bne +
-	lda #T_LOOSE
-	jmp say
-+	lda dug
+.tell	jmp say
+.dig	lda #T_LOOSE
+	ldx spade
+	beq .tell
+	lda #T_NO_LAMP
+	ldx lamp
+	beq .tell
+	lda dug
 	cmp #DIG_TIME / 2
 	lda #T_DIGGING
 	adc #0			; nearly through
@@ -2570,6 +2581,7 @@ think:
 	bne +
 	inx
 	jsr look
+	jsr bluff
 +	ldx cur
 	ldy g_state,x
 	lda .hi,y
@@ -2965,36 +2977,56 @@ look:
 visible:
 	ldy floor
 	lda dark,y
-	beq .lit
+	beq .far
 	lda flash
-	bne .lit
-	lda uniform		; red shows up in the dark
+	bne .far
+	jsr in_disguise		; red shows up in the dark
 	bne .far
 	jsr engaged
 	lda #24
 	bcc +
 	lda #48
 +	rts
-.lit	lda uniform
-	beq .far
-	lda alarm
-	ora s_pose
-	bne .far
-	jsr engaged
-	bcs .far
+.far	lda #255
+	rts
+
+; Z clear if he's the actor in a uniform. On anybody else it's only good for the main gate
+in_disguise:
+	lda who
+	eor #ACTOR
+	bne +
+	lda uniform
+	rts
++	lda #0
+	rts
+
+; Guard X has just looked. The actor's uniform fools him for so many looks, which wear off while he sees nothing. It
+; doesn't fool an officer or a dog, or anybody who's after him already, or while he's aiming or the alarm is on
+bluff:
+	ldx cur
+	lda g_sees,x
+	beq .wears_off
 	lda s_kind,x
 	cmp #3
-	bne .fooled
-	lda who
-	cmp #ACTOR
-	beq +
-	lda #80
-	rts
-+	lda #24
-	rts
-.fooled	lda #0
-	rts
-.far	lda #255
+	bcs .knows
+	lda alarm
+	ora s_pose
+	bne .knows
+	jsr engaged
+	bcs .knows
+	jsr in_disguise
+	beq .knows
+	lda g_bluff,x
+	cmp #BLUFF_LOOKS
+	bcs .knows
+	inc g_bluff,x
+	lda #0
+	sta g_sees,x
+.knows	rts
+.wears_off
+	lda g_bluff,x
+	beq .knows
+	dec g_bluff,x
 	rts
 
 ; Guard X makes for the next point of his patrol
@@ -3190,6 +3222,7 @@ add_guard:
 	sta g_leg,x
 	sta g_axis,x
 	sta g_sees,x
+	sta g_bluff,x
 	sta g_why,x
 	sta g_trail,x
 	sta g_cool,x
@@ -3548,7 +3581,10 @@ prep:
 	bne +
 	ldy uniform
 	beq +
-	adc #2			; carry is set: in a stolen uniform he looks like any guard
+	ldy who
+	cpy #ACTOR
+	bne +
+	adc #2			; carry is set: the actor in a stolen uniform looks like any guard
 +	tay			; 3 more than the place in the tables
 	lda s_pose,x
 	beq .on_foot
@@ -4160,7 +4196,7 @@ low_code:
 ; ---- the ups and downs of a prisoner ----
 
 new_life:
-	ldx #6
+	ldx #7
 	lda #0
 	sta flash
 -	sta kit,x
@@ -4314,7 +4350,7 @@ announce:
 
 ; Leave what the prisoner carries where he is
 drop_kit:
-	ldx #6
+	ldx #7
 	lda #0
 -	ora kit,x
 	dex
@@ -4342,7 +4378,7 @@ drop_kit:
 	adc #16
 	sta d_y,x
 	jsr .first		; Y = the last byte of its contents
-	ldx #6
+	ldx #7
 -	lda kit,x
 	clc
 	adc d_kit,y
@@ -4354,13 +4390,11 @@ drop_kit:
 	dex
 	bpl -
 .none	rts
-.first	stx t0			; 7X + 6
-	txa
+.first	txa			; 8X + 7
 	asl
-	adc t0
 	asl
-	adc t0
-	adc #6
+	asl
+	adc #7
 	tay
 	rts
 
@@ -4369,7 +4403,7 @@ take_bundle:
 	lda #0
 	sta d_room,x
 	jsr .first
-	ldx #6
+	ldx #7
 -	lda kit,x
 	clc
 	adc d_kit,y
@@ -4819,7 +4853,7 @@ show_kit:
 	jsr .digit
 .none	ldy t3
 	iny
-	cpy #8
+	cpy #9
 	bne .each
 	lda alarm
 	beq .none_on
@@ -4835,7 +4869,7 @@ show_kit:
 	jsr print_char
 	inc cx
 	rts
-counted: !byte 1, 0, 0, 1, 0, 1, 0, 0
+counted: !byte 1, 0, 0, 1, 0, 1, 0, 0, 0
 
 ; 8 x 8 sprite X at column cx of the status line
 icon:

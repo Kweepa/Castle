@@ -20,8 +20,9 @@ test("a robot plays at random: nothing is left on the screen, and it keeps up 25
   const been = new Set(), states = new Set(), late = {};
   for (let life = 0; life < P.rooms.length; life++) {
     const b = start(rnd(5)), r = P.rooms[life % P.rooms.length];
+    const stairs = r.objects.filter(P.R.isStairs).map((o) => ({ ...o, ...P.R.cellsOf(o, P.find) }));
     let x, y;
-    do { x = 1 + rnd(30); y = 4 + rnd(17); } while (P.R.renderRoom(r, P.find).solid[y * 32 + x]);
+    do { x = 1 + rnd(30); y = 4 + rnd(17); } while (P.R.renderRoom(r, P.find).solid[y * 32 + x] || stairs.some((s) => Math.abs(x - s.x) < 3 && y >= s.y - 1 && y <= s.y + s.h));
     visit(b, r.name, x, y, true);
     if (rnd(2)) arm(b);
     if (rnd(3) === 0) b.set("uniform", 1);

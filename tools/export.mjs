@@ -122,7 +122,7 @@ while (starts.length < R.PRISONERS) starts.push(starts.at(-1));
 ["floor", "mx", "my", "x", "y"].forEach((n, k) => data(`start_${n}`, starts.map((s) => s[k])));
 const lying = ["prisoner_fallen", "guard_fallen", "officer_fallen", "longjohns_fallen"].map(find);
 if (lying.some((s) => s.w > 24 || s.h !== lying[0].h || s.h > 24)) die(["The four fallen figures must be the same height as each other, and no more than 24 x 24"]);
-const constants = { FIGURES: lists.size, BODY_H: lying[0].h, FLOORS: gfx.palettes.length, N_GUARDS: Math.min(R.MAX_GUARDS, Math.max(1, guards)), SPR_CHEST: id(R.CHEST), SPR_CHEST_OPEN: id(R.CHEST_OPEN),
+const bolted = castle.rooms.find((r) => r.bolted), constants = { BOLTED: bolted ? bolted.floor * R.MAP_W * R.MAP_H + bolted.y * R.MAP_W + bolted.x : 128, FIGURES: lists.size, BODY_H: lying[0].h, FLOORS: gfx.palettes.length, N_GUARDS: Math.min(R.MAX_GUARDS, Math.max(1, guards)), SPR_CHEST: id(R.CHEST), SPR_CHEST_OPEN: id(R.CHEST_OPEN),
   SPR_FUSE: id("fuse_box"), SPR_BARREL: id(R.BARREL), SPR_FOOD: id("item_food"), SPR_DOOR_FRONT: id("door_front_closed"), SPR_DOOR_SIDE: id("door_side_closed"), SPR_UP: id(R.UP), SPR_GLIDER: id(R.GLIDER), SPR_DIG: id(R.STONES), SPR_HEART: id("hud_heart"), SPR_ALARM: id("hud_alarm"), SPR_KIT: id("item_kit"), SPR_MARK: id(R.MARK), FIRST_PACKED: sprites.findIndex(m.isPacked), FIRST_TILE: sprites.findIndex((s) => s.kind === "tile"), TILE_BITS: R.tileBits(sprites), SPR_HANDS: figure("guard_hands_up"),
   SPR_PRISONER_DOWN: id("prisoner_fallen"), SPR_GUARD_DOWN: id("guard_fallen"), SPR_OFFICER_DOWN: id("officer_fallen"), SPR_JOHNS_DOWN: id("longjohns_fallen") };
 const editors = { ART: artCost(gfx.sprites, castle.rooms) }; // for build.py to tell the editor how much room there is

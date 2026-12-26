@@ -9,9 +9,9 @@
   "Mouse"
  ],
  "talents": [
-  "Pick locks; search fast; hit hard",
-  "More convincing in a stolen uniform",
-  "Dig fast and quietly; hit hard",
+  "Pick locks; search fast; cosh hard",
+  "Slip past guards in a uniform",
+  "Dig fast and quietly; cosh hard",
   "Need one part fewer for the glider",
   "Soft footsteps; good with dogs"
  ],
@@ -3052,7 +3052,7 @@
      "x": 28,
      "y": 19,
      "dy": 0,
-     "holds": "item_glider"
+     "holds": "item_bullets"
     },
     {
      "type": "thing",
@@ -4405,6 +4405,7 @@
    "x": 2,
    "y": 1,
    "walls": true,
+   "bolted": true,
    "objects": [
     {
      "type": "vwall",
@@ -4508,11 +4509,11 @@
      "y": 9
     },
     {
-     "type": "door",
-     "dir": "side",
-     "state": "locked",
-     "x": 31,
-     "y": 16
+     "type": "thing",
+     "sprite": "stairs_up",
+     "x": 18,
+     "y": 7,
+     "dy": 0
     }
    ]
   },
@@ -4603,13 +4604,6 @@
      "state": "open",
      "x": 12,
      "y": 0
-    },
-    {
-     "type": "door",
-     "dir": "side",
-     "state": "locked",
-     "x": 0,
-     "y": 16
     },
     {
      "type": "thing",
@@ -6068,7 +6062,7 @@
     {
      "type": "door",
      "dir": "side",
-     "state": "open",
+     "state": "locked",
      "x": 31,
      "y": 18
     }
@@ -6156,7 +6150,7 @@
     {
      "type": "door",
      "dir": "side",
-     "state": "open",
+     "state": "locked",
      "x": 0,
      "y": 18
     },
@@ -6166,6 +6160,13 @@
      "state": "locked",
      "x": 16,
      "y": 22
+    },
+    {
+     "type": "thing",
+     "sprite": "stairs_down",
+     "x": 18,
+     "y": 5,
+     "dy": 0
     }
    ]
   },
@@ -6338,10 +6339,11 @@
     },
     {
      "type": "thing",
-     "sprite": "item_bullets",
+     "sprite": "chest_closed",
      "x": 3,
-     "y": 6,
-     "dy": 0
+     "y": 5,
+     "dy": 0,
+     "holds": "item_glider"
     },
     {
      "type": "thing",
@@ -6532,6 +6534,13 @@
      "state": "open",
      "x": 4,
      "y": 22
+    },
+    {
+     "type": "thing",
+     "sprite": "item_lamp",
+     "x": 8,
+     "y": 14,
+     "dy": 0
     }
    ]
   },
@@ -6892,17 +6901,17 @@
   "the main gate, under the wall, or over",
   "the rooftops. Each way needs some kit.",
   "",
-  "Z X   |left, right     |O K|up, down",
+  "Z X   |left, right   |O K|up, down",
+  "P     |fire, or hold to aim",
   "SHIFT |run, but the guards may hear",
-  "P     |fire, or hold it to aim",
   "ESCAPE|start again",
   "",
-  "Walk into things to use or search them.",
-  "Behind a guard, P may knock him out.",
-  "Aim before he sees you: he'll give up.",
-  "A uniform fools guards, but not dogs,",
-  "nor officers up close. Fuse boxes put",
-  "the lights out, and hide you.",
+  "Walk into things to use them. Press P",
+  "behind a guard to try to cosh him.",
+  "Aim before they see you: they'll give",
+  "up. At the gate, you need a uniform and",
+  "papers. Fuse boxes turn the lights out.",
+  "Officers follow you; dogs smell you.",
   "",
   "If caught, you lose your kit. If shot,",
   "the next prisoner has to try."

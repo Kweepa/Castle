@@ -33,7 +33,7 @@ export class Bot {
   /** Cells from here to the nearest of some others, by doors that are open or that there's a key for. */
   route(goals) {
     const from = this.here(), keys = this.b.get("kit", 0), thief = this.b.get("who") === 0;
-    const can = map.locks.map((_, l) => l).filter((l) => !this.opened.has(l) && (keys > 0 || (thief && !map.locks[l].strong)));
+    const can = map.locks.map((_, l) => l).filter((l) => !map.locks[l].bolted && !this.opened.has(l) && (keys > 0 || (thief && !map.locks[l].strong)));
     for (const spend of [[[]], can.map((l) => [l]), [can]]) { // the fewest locks he can: none, any one, or whatever it takes
       for (const near of this.wary ? [5, 3, 1, 0] : [0]) {
         const avoid = near ? map.patrols(map.where(from).room, near) : undefined;

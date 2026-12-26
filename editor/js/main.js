@@ -176,7 +176,7 @@ function refresh() {
 }
 
 // What each can really do, by his place in the list, whatever he's called or said to be good at (see src/castle.asm)
-const REALLY = ["Picks locks without a key, searches faster, and is better with a cosh", "Officers must get closer to see through his disguise",
+const REALLY = ["Picks locks without a key, searches faster, and is better with a cosh", "His uniform fools a guard for a moment, set under Tuning. On the others it's only good for the main gate",
   "Digs twice as fast, is heard less, and is better with a cosh", "Needs one glider part fewer", "Runs silently, and dogs don't bark at him"];
 /** The Gameplay view: what the prisoners and floors are called, what's said of the prisoners, and how long things take. */
 function renderNames() {

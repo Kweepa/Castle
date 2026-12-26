@@ -57,8 +57,9 @@ test("no guard sees the prisoner for 2 seconds after he comes in, or starts clos
 test("a guard set back along his patrol carries on round it", () => {
   const r = rooms.find((q) => q.name === "Courtyard"), corners = new Set(r.objects.filter((o) => o.type === "guard").flatMap((o) => [[o.x, o.y], ...o.path].map(([x, y]) => `${x * 8},${R.feetToTop(y)}`)));
   const b = enter(r, 0, R.feetToTop(12)), been = [new Set(), new Set(), new Set(), new Set()];
-  b.set("uniform", 1); // so that they take no notice
   for (let i = 0; i < 2200; i++) {
+    b.set("dark", 1, b.get("floor")); // so that they take no notice
+    b.set("dark_s", 40, b.get("floor"));
     b.update();
     for (let s = 1; s < 4; s++) if (b.get("s_kind", s)) {
       assert.equal(b.get("g_state", s), 0);
