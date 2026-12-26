@@ -72,9 +72,9 @@ def main() -> int:
         sys.exit("The game would load over the title picture")
     files = [SsdFile("TITLE", (a.out / "title.bin").read_bytes(), LOAD, pic["start"]), SsdFile("GAME", code, LOAD, sym["init"])]
     ssd, uef = a.out / "castle.ssd", a.out / "castle.uef"
-    write_ssd(ssd, [SsdFile("!BOOT", b"*RUN TITLE\r"), *files], title="CASTLE", boot_opt=3)
+    write_ssd(ssd, [SsdFile("!BOOT", b"*RUN TITLE\r"), *files], title="BOLT", boot_opt=3)
     # From tape, CHAIN"" runs the first file, which runs the next
-    secs = write_uef(uef, [SsdFile("CASTLE", basic(b"*RUN TITLE"), BASIC, 0x8023), *files])
+    secs = write_uef(uef, [SsdFile("BOLT", basic(b"*RUN TITLE"), BASIC, 0x8023), *files])
     low = sum(sym[f"low{n}_end"] - sym[f"LOW{n}"] for n in ("", 2, 3, 4, 5))
     print(f"code {sym['code_end'] - LOAD + low}, graphics {sym['data_rooms'] - sym['code_end']}, "
           f"rooms {sym['data_end'] - sym['data_rooms']} bytes; {SCREEN - sym['low_code']} free below the screen, {LOAD - sym['low_end']}, {0xd00 - sym['low2_end']}, {0x3e0 - sym['low4_end']}, {0xd9f - sym["low3_end"]} and {sym['STACK'] - sym['low5_end']} in the low code")

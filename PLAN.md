@@ -1,4 +1,4 @@
-# Castle (placeholder title)
+# Operation Bolt
 
 A one-load, flip-screen escape game for a standard 32K BBC Model B, in Mode 1. You break out of a cell,
 explore four floors of a castle, and get out by one of three routes. Part arcade shooter (Cybertron
@@ -14,14 +14,14 @@ The names of the prisoners and floors, 5 letters at most, are in the editor's Ga
 other word the game shows is in `assets/text.txt`, to edit by hand. The Gameplay view also has the tuning: how long guards take to
 react, how long the alarm lasts, and so on.
 
-The title picture is `assets/title.png`, 320 x 104 in black and three of the Beeb's colours, to edit in any paint program.
-`python tools/draw_title.py "NAME"` draws one like the first with another name in the big letters, if that file isn't there.
+The title picture is `assets/title.png`, 320 x 104 in black and three of the Beeb's colours, to edit in any paint program. The
+name is there, in `assets/text.txt`, and in `tools/build.py` for the disc and tape. The folder and files are still called Castle.
 
 The four tunes are in `assets/music.txt`, one for each floor, with notes on how to write them. `node tools/listen.mjs` writes them
 as WAV files to `build/music`, as the sound chip would play them.
 
 Run `run-beeb.bat` to build `build/castle.ssd` and boot it in BeebEm as a Model B. It also builds `build/castle.uef`, a tape:
-`CHAIN""` loads it in 4 minutes, and `python tools/run_beeb.py build/castle.uef` does so in BeebEm.
+`CHAIN""` loads it in 4 and a half minutes, and `python tools/run_beeb.py build/castle.uef` does so in BeebEm.
 
 Run `node --test tests/*.test.mjs` for all the tests (about half a minute). They run the real program on a simulated 6502
 (`tests/beeb.mjs`): rooms against the editor pixel for pixel, each behaviour of guards, guns, clothes and light, a robot
@@ -137,11 +137,11 @@ The castle is a maze. Each floor is a winding tree of rooms with dead ends, and 
 | Use | Bytes |
 |---|---|
 | Code | 9089 |
-| Graphics, music, text and tables | 4917 |
+| Graphics, music, text and tables | 4922 |
 | Rooms | 1846 |
-| Free below the screen | 261 |
+| Free below the screen | 256 |
 
-The sprite limit is 1820. The editor's three limits together allow 252 bytes more, which leaves 9.
+The sprite limit is 1820. The editor's three limits together allow 252 bytes more, which leaves 4.
 
 **How it's kept small**
 

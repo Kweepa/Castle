@@ -64,7 +64,7 @@ print(json.dumps([show(read_ssd("${OUT}/castle.ssd")), show(read_uef("${OUT}/cas
     assert.deepEqual(set.GAME, [0x1900, game.init, code.toString("hex")], n ? "tape" : "disc");
   }
   assert.equal(Buffer.from(files[0]["!BOOT"][2], "hex").toString(), "*RUN TITLE\r");
-  assert.deepEqual(Object.keys(files[1]), ["CASTLE", "TITLE", "GAME"]); // CHAIN"" gets the first
+  assert.deepEqual(Object.keys(files[1]), ["BOLT", "TITLE", "GAME"]); // CHAIN"" gets the first
 });
 
 test("the picture packs and unpacks, whatever is in it", () => {

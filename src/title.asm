@@ -153,10 +153,10 @@ limit:	!byte 0
 name:	!text "GAME", 13
 file:	!word name, 0, 0, $ff, 0, 0, 0, 0, 0	; load it where it was saved from
 words:	!byte 19, 1, SOLID, 0, 0, 0, 19, 2, SHADOW, 0, 0, 0, 19, 3, LIGHT, 0, 0, 0
-	!byte 31, 16, 0
+	!byte 31, 16, 1
 	!text "Loading"
 words_end:
-	!byte 31, 16, 0
+	!byte 31, 16, 1
 	!text "Press P"
 ready_end:
 last_end:

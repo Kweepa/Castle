@@ -29,7 +29,7 @@ LOOSE Loose stones
 DIGGING Digging
 NEARLY Nearly through
 PARTS Needs more parts
-TITLE Castle
+TITLE Operation Bolt
 NEXT Who goes next?
 CHOOSE O K choose   P start
 GATE Out by the main gate!

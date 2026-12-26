@@ -2,7 +2,7 @@
 """Pack assets/title.png for the loader: 320 x 104 pixels, in black and up to three of the Beeb's other seven colours.
 
 Edit the picture in any paint program. Its darkest colour becomes the shadow, as in the game, and its brightest is used
-for the words. tools/draw_title.py drew the first one.
+for the words.
 """
 
 from __future__ import annotations

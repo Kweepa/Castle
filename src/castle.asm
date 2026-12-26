@@ -1,4 +1,4 @@
-; Castle (working title): BBC Model B, MODE 1 cut to 256 x 208.
+; Operation Bolt: BBC Model B, MODE 1 cut to 256 x 208.
 ; tools/build.py assembles this with data.asm, made from the editor's files.
 !cpu 6502
 
@@ -355,7 +355,7 @@ choose:
 	lda #YELLOW
 	sta ink
 	lda #T_TITLE
-	ldx #13
+	ldx #9
 	ldy #0
 	jsr print
 	lda #T_NEXT
