@@ -1,9 +1,9 @@
-// Keeps a room's walls down to as few pieces as will draw the same picture.
+// Keeps a room's walls down to as few pieces as will draw the same picture, and runs blocks up to the top of the walls they meet.
 import * as R from "./rooms.js";
 
 const CAP = 1, BRICK = 2, SIZE = R.COLS * R.ROWS;
 
-/** What shows in each cell from walls alone, by the rules of R.renderRoom: 0, CAP or BRICK. */
+/** What shows in each cell from walls alone, by the rules of R.renderRoom: 0, CAP or BRICK. The brick under blocks is left out: it goes by what's here. */
 export function wallMap(room, across, blocks) {
   const map = new Uint8Array(SIZE);
   const fill = (x, y, w, h, v) => {
@@ -12,11 +12,22 @@ export function wallMap(room, across, blocks) {
   const face = (o) => { fill(o.x, o.y, o.len, 1, CAP); fill(o.x, o.y + 1, o.len, 3, BRICK); };
   if (room.walls) for (const y of [0, R.ROWS - 1]) face({ x: 0, y, len: R.COLS });
   across.forEach(face);
-  if (room.walls) for (const x of [0, R.COLS - 1]) fill(x, 0, 1, R.ROWS, CAP);
+  if (room.walls) for (const x of [0, R.COLS - 1]) fill(x, 0, 1, R.ROWS - 1, CAP);
   for (const o of blocks) fill(o.x, o.y, o.w ?? 1, o.len, CAP);
   return map;
 }
 const alike = (a, b) => a.every((v, i) => v === b[i]);
+
+/** Blocks that come up against the face of a wall across go on to its top, if that's level all along them. */
+function raised(room, across, blocks) {
+  const map = wallMap(room, across, blocks);
+  const all = (o, y, v) => map.subarray(y * R.COLS + o.x, y * R.COLS + Math.min(R.COLS, o.x + (o.w ?? 1))).every((c) => c === v);
+  for (const o of blocks) {
+    let y = o.y;
+    while (y && all(o, y - 1, BRICK)) y--;
+    if (y < o.y && all(o, y - 1, CAP)) { o.len += o.y - y; o.y = y; }
+  }
+}
 
 /** Take out walls across that can't be seen, join those that run on, and cut off hidden ends. */
 function tidyAcross(room, across, blocks, want) {
@@ -106,7 +117,7 @@ function joined(blocks, need, may) {
 const shared = (a, b) => Math.max(0, Math.min(a.x + (a.w ?? 1), b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.len, b.y + b.len) - Math.max(a.y, b.y));
 
 /**
- * Tidy a room in place, without changing how it looks or what blocks: join walls into as few as will do, and drop those that
+ * Tidy a room in place, without changing what blocks, or how it looks but for blocks going on up the walls they meet: join walls into as few as will do, and drop those that
  * are hidden, second copies of the same thing, and doors with a newer one in the same place. Walls that live on stay the same objects.
  */
 export function tidyRoom(room) {
@@ -118,8 +129,11 @@ export function tidyRoom(room) {
     return list.findIndex((q) => JSON.stringify(q) === text) === i;
   });
   let across = list.filter((o) => o.type === "hwall"), blocks = list.filter((o) => o.type === "vwall");
-  const want = wallMap(room, across, blocks), may = want.map((v) => +(v === CAP));
+  const ragged = () => R.renderRoom({ walls: room.walls, objects: [...across, ...blocks] }, () => null).ragged.length;
+  const first = [across, blocks], sizes = first.flat().map((o) => [o, { ...o }]), wasRagged = ragged();
   for (let was = null, now = ""; was !== now; was = now, now = JSON.stringify([across, blocks])) {
+    raised(room, across, blocks);
+    const want = wallMap(room, across, blocks), may = want.map((v) => +(v === CAP));
     across = tidyAcross(room, across, blocks, want);
     const bare = wallMap(room, across, []), spare = [...blocks];
     const need = want.map((v, i) => +(v !== bare[i])), found = blocksFor(need, may), drawn = joined(blocks, need, may);
@@ -128,6 +142,11 @@ export function tidyRoom(room) {
       if (old) spare.splice(spare.indexOf(old), 1);
       return Object.assign(old ?? { type: "vwall" }, b);
     });
+  }
+  if (ragged() > wasRagged) { // better in more pieces than with a foot half over floor
+    for (const [o, size] of sizes) Object.assign(o, size);
+    [across, blocks] = first;
+    raised(room, across, blocks);
   }
   // Walls across first, in their own order, as one can lie over another
   room.objects = [...across, ...list.filter((o) => kept.includes(o) || blocks.includes(o)), ...blocks.filter((o) => !list.includes(o))];

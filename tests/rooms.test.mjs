@@ -23,6 +23,19 @@ test("walls block and open doors don't", () => {
   assert.deepEqual([at(5, 10), at(6, 13), at(9, 10), at(10, 13)], [0, 0, 1, 1]);
 });
 
+test("a block has three rows of brick under it where it ends over floor", () => {
+  const cell = (r, x, y) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => r.pixels.subarray(((y * 8 + k) * 256) + x * 8).slice(0, 8).join("")).join();
+  const [cap, brick] = [R.CAP, R.BRICK].map((n) => find(n).rows.join()), floor = Array(8).fill("00000000").join();
+  const column = (objects, x, from, n) => { const r = R.renderRoom(room({ objects }), find); return Array.from({ length: n }, (_, i) => ({ [cap]: "#", [brick]: "b", [floor]: "." })[cell(r, x, from + i)] + r.solid[(from + i) * 32 + x]).join(" "); };
+  const post = { type: "vwall", x: 9, y: 6, len: 3 };
+  assert.equal(column([post], 9, 5, 8), ".0 #1 #1 #1 b1 b1 b1 .0");
+  assert.equal(column([post, { type: "hwall", x: 5, y: 9, len: 9 }], 9, 5, 9), ".0 #1 #1 #1 #1 b1 b1 b1 .0"); // on a wall across
+  assert.equal(column([post, { type: "vwall", x: 9, y: 9, len: 2 }], 9, 5, 10), ".0 #1 #1 #1 #1 #1 b1 b1 b1 .0"); // it goes on
+  assert.equal(column([{ ...post, y: 18, len: 4 }], 9, 17, 6), ".0 #1 #1 #1 #1 #1"); // to the bottom
+  const ragged = texts([room({ objects: [{ ...post, w: 3 }, { type: "hwall", x: 11, y: 9, len: 5 }] })]).filter((t) => /over floor/.test(t));
+  assert.equal(ragged.length, 1);
+});
+
 test("a doorway in a side wall is as high as its door", () => {
   const art = find("door_side_closed"), { pixels, solid } = R.renderRoom(room({ objects: [door("side", 31, 10), door("side", 0, 10, "closed")] }), find);
   assert.equal(R.doorCells(door("side", 31, 10)).h * 8, art.h);

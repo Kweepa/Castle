@@ -125,8 +125,14 @@ export const REQUIRED = [CAP, BRICK, UP, DOWN, "door_front_closed", "door_side_c
 export const passable = (door) => door.state === "open";
 export const doorCells = (d) => (d.dir === "front" ? { w: 2, h: 4 } : { w: 1, h: 3 });
 
-/** Drawing order: across walls, blocks of wall (vwall: len down, and w across if more than 1), doors, things, guards; otherwise as placed. */
-export const inOrder = (objects) => TYPES.slice(1).flatMap((t) => objects.filter((o) => o.type === t));
+/**
+ * Drawing order: across walls, blocks of wall (vwall: len down, and w across if more than 1), doors, things, guards; otherwise as placed,
+ * but for blocks, which go from the lowest foot up, as each one looks at what's under it.
+ */
+export const inOrder = (objects) => TYPES.slice(1).flatMap((t) => {
+  const list = objects.filter((o) => o.type === t);
+  return t === "vwall" ? list.sort((a, b) => b.y + b.len - a.y - a.len) : list;
+});
 
 /** Sprites given a number in the game: all but the two wall cells, which are stored separately. */
 export function numbered(sprites) {
@@ -152,9 +158,9 @@ export function cellsOf(o, find) {
   return { x: o.x, y: o.y, w: Math.ceil(s.w / 8), h: ((o.dy + s.h - 1) >> 3) + 1 };
 }
 
-/** Draw a room. pixels: 256x184 colours 0-3. solid: 32x23, 1 where feet can't go. */
+/** Draw a room. pixels: 256x184 colours 0-3. solid: 32x23, 1 where feet can't go. ragged: blocks that end partly over floor, which the game can't draw well. */
 export function renderRoom(room, find) {
-  const pixels = new Uint8Array(W * H), solid = new Uint8Array(COLS * ROWS);
+  const pixels = new Uint8Array(W * H), solid = new Uint8Array(COLS * ROWS), ragged = [];
   const mark = (x, y, w, h, v) => {
     for (let j = y; j < Math.min(ROWS, y + h); j++) for (let i = x; i < Math.min(COLS, x + w); i++) solid[j * COLS + i] = v;
   };
@@ -172,25 +178,33 @@ export function renderRoom(room, find) {
       else for (let j = 0; j < 8; j++) pixels.fill(0, (y * 8 + j) * W + i * 8, (y * 8 + j) * W + i * 8 + 8);
     }
   };
+  const face = (x, y, n) => {
+    for (let r = 0; r < 3; r++) cells(BRICK, x, y + r, n);
+    mark(x, y, n, 3, 1);
+  };
   const hwall = (x, y, n) => {
     cells(CAP, x, y, n);
-    for (let r = 1; r < 4; r++) cells(BRICK, x, y + r, n);
-    mark(x, y, n, 4, 1);
+    mark(x, y, n, 1, 1);
+    face(x, y + 1, n);
   };
   const vwall = (x, y, n, w = 1) => {
     for (let r = 0; r < n; r++) cells(CAP, x, y + r, w);
     mark(x, y, w, n, 1);
+    if (y + n >= ROWS) return true;
+    const under = solid.slice((y + n) * COLS + x, (y + n) * COLS + Math.min(COLS, x + w));
+    if (!under[0]) face(x, y + n, w); // it ends over floor
+    return under.every((v) => v === under[0]);
   };
   let sides = room.walls;
   const outerSides = () => {
-    if (sides) { vwall(0, 0, ROWS); vwall(COLS - 1, 0, ROWS); }
+    if (sides) { vwall(0, 0, ROWS - 1); vwall(COLS - 1, 0, ROWS - 1); }
     sides = false;
   };
   if (room.walls) { hwall(0, 0, COLS); hwall(0, ROWS - 1, COLS); }
   for (const o of inOrder(room.objects)) {
     if (o.type === "hwall") { hwall(o.x, o.y, o.len); continue; }
     outerSides(); // after every across wall, so their brick faces don't cover the outer walls
-    if (o.type === "vwall") vwall(o.x, o.y, o.len, o.w);
+    if (o.type === "vwall" && !vwall(o.x, o.y, o.len, o.w)) ragged.push(o);
     if (o.type === "door") {
       const { w, h } = doorCells(o), front = o.dir === "front";
       for (let r = 0; r < h; r++) cells("", o.x, o.y + r, w);
@@ -214,7 +228,7 @@ export function renderRoom(room, find) {
     }
   }
   outerSides();
-  return { pixels, solid };
+  return { pixels, solid, ragged };
 }
 
 const isChest = (o) => o.type === "thing" && (o.sprite === CHEST || o.sprite === CHEST_OPEN);
@@ -256,7 +270,7 @@ export function packRoom(room, sprites) {
   const put = (v, n) => { while (n--) bits.push((v >> n) & 1); };
   put(room.walls ? 1 : 0, 1);
   for (const type of TYPES.slice(1)) {
-    for (const o of room.objects.filter((q) => q.type === type && !isShared(q))) {
+    for (const o of inOrder(room.objects).filter((q) => q.type === type && !isShared(q))) {
       put(1, 1); put(o.x, 5); put(o.y, 5);
       if (type.endsWith("wall")) put(o.len - 1, 5);
       if (type === "vwall") if (o.w > 1) put(32 + o.w - 1, 6); else put(0, 1);
@@ -334,7 +348,8 @@ export function checkRooms(rooms, sprites, floors, parts = 0) {
   if (rooms.reduce((n, r) => n + r.objects.filter((o) => o.type === "guard").length, 0) > MAX_GUARDS) out.push({ text: `More than ${MAX_GUARDS} guards` });
   for (const r of rooms) {
     const add = (object, text, fix) => out.push({ room: r, object, text, fix });
-    const { solid } = renderRoom(r, find);
+    const { solid, ragged } = renderRoom(r, find);
+    for (const o of ragged) add(o, "Only part of this wall's foot is over floor: change its size, or use a wall across");
     const bare = renderRoom({ ...r, objects: r.objects.filter((o) => o.type.endsWith("wall")) }, find).solid;
     const at = (map, x, y) => x < 0 || y < 0 || x >= COLS || y >= ROWS || map[y * COLS + x];
     if (rooms.some((o) => o !== r && roomAt([o], r.floor, r.x, r.y))) add(null, "Another room has the same place on the map");

@@ -157,16 +157,18 @@ The castle is a maze. Each floor is a winding tree of rooms with dead ends, and 
   up and down, and him where he is. A gap that leads nowhere is a door they haven't been through. One with a lock in it (`map_lock`, 4 x 6) is
   locked or bolted, until it's opened.
 - Horizontal walls are an 8-pixel cap over a 24-pixel face. A solid wall is a block of caps, of any width and height.
+  Where it ends over floor it has 3 rows of brick below it, which aren't counted in its length. The game looks at the cell under its left side,
+  so the editor won't have one that ends partly over floor. One that comes up against the face of a wall across goes on to its top. Walls across are drawn first, whole, so this costs nothing.
 - Colours: 0 black (transparent in sprites), 1 red, 2 blue, 3 yellow. Left-facing sprites are mirrored
   from right-facing ones.
 - Target: 25 updates a second with up to four characters in a room.
 
 | Use | Bytes |
 |---|---|
-| Code | 9486 |
+| Code | 9478 |
 | Graphics, music, text and tables | 4881 |
 | Rooms | 1856 |
-| Free below the screen | 34 |
+| Free below the screen | 44 |
 
 Sprites, tiles, rooms, music, words and code all share what's free: there's no limit for each. The build writes how much there was for
 sprites, tiles and rooms to `build/memory.json`, and the editor shows what's left of that as they change.
@@ -261,7 +263,7 @@ the choice of prisoner share one, and the end is quiet. All five are original.
 - The editor's map shows the ways through each floor: lines from its doors and stairs to the middle of each room, arrows for stairs,
   and red squares for locked doors (a white dot for a strong lock).
 - The editor joins walls into as few pieces as it can find after every change, and drops hidden walls, hidden ends and
-  second copies, without changing how the room looks (`editor/js/tidy.js`). Things pasted or moved by keys are left alone until
+  second copies, without changing how the room looks (`editor/js/tidy.js`). It also runs solid walls up to the top of any wall across they touch from below. Things pasted or moved by keys are left alone until
   they're let go.
 - Pushing against a wall within 8 pixels of an opening slides the prisoner into it. After stairs, movement
   waits until the direction keys are let go.

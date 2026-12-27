@@ -1111,7 +1111,7 @@ outer_sides:
 	sta sides
 	sta wx
 	sta wy
-	lda #ROWS
+	lda #ROWS - 1		; the bottom row is there already
 	sta wn
 	lda #1
 	sta mw
@@ -1133,31 +1133,31 @@ use_cell:
 	stx cell_src + 1
 	rts
 
-; wn cells across from wx, wy: a cap and three rows of brick
+; wn cells across from wx, wy: a cap and three rows of brick. Adds 1 to wy
 hwall:
-	jsr use_cap
-	lda wx
-	sta cx
-	lda wy
-	sta cy
 	lda wn
-	sta cn
 	sta mw
-	jsr cells
+	lda #1
+	jsr .caps
+.face	lda cy
+	sta wy
 	jsr use_brick
-	jsr .brick
-	jsr .brick
-	jsr .brick
-	lda #4
+	lda #3
 	sta mh
-	lda #$ff
-	bne mark
-.brick	inc cy
-	jmp cells
+	bne fill
 
-; mw cells across by wn down from wx, wy: all cap
+; mw cells across by wn down from wx, wy: all cap, with three rows of brick below if it ends over floor
 vwall:
+	lda wn
+	jsr .caps
+	lda wx
+	ldy cy
+	jsr cell_solid
+	beq .face
+	rts
+.caps	sta mh
 	jsr use_cap
+; mw cells across by mh down
 fill:
 	lda wx
 	sta cx
@@ -1165,8 +1165,7 @@ fill:
 	sta cy
 	lda mw
 	sta cn
-	lda wn
-	sta mh
+	lda mh
 	sta t0
 -	jsr cells
 	inc cy
@@ -1323,7 +1322,6 @@ thing:
 	lda #4
 	sta wn
 	jsr hwall
-	inc wy
 	jsr hwall
 	lda oy
 	sta wy
@@ -5629,6 +5627,7 @@ map_part:
 	sta mw
 	lda map_h,x
 	sta wn
+	sta mh
 	jmp fill
 low7_end:
 }
