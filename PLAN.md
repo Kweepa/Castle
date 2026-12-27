@@ -19,7 +19,7 @@ The title picture is `assets/title.png`, 320 x 104 in black and three of the Bee
 name is there, in `assets/text.txt`, and in `tools/build.py` for the disc and tape. The folder and files are still called Castle.
 
 Once the game has loaded, P leads from the picture to a page of instructions in teletext. It shows only once, and its words are in the editor's
-Gameplay view, saved in `assets/rooms.json`. P again leads to the title screen, also in teletext, and so is the choice of prisoner that follows it. ESCAPE and the end of a game come
+Gameplay view, saved in `assets/rooms.json`. P again leads to the title screen, also in teletext, and so is the choice of prisoner that follows it. The end of a game comes
 back to the title. MODE 7's screen is the last 1K of the game's.
 
 The five tunes are in `assets/music.txt`, one for each floor and one for the title, with notes on how to write them. `node tools/listen.mjs` writes them
@@ -66,7 +66,7 @@ the player chooses. Survivors escape too, and the final rank counts them.
 
 ## Play
 
-- **Controls:** Z and X move left and right, O and K up and down; Shift runs, and is heard. Escape starts again.
+- **Controls:** Z and X move left and right, O and K up and down; Shift runs, and is heard. TAB shows the map. ESCAPE does nothing.
   P: tap to fire; hold to aim (the direction keys then only turn). Close behind a guard it tries to knock him out, and a
   truncheon over his head shows when it would: that's the sprite `knockout_mark`, under Items in the graphics editor.
 - **Standing:** if his step doesn't take him anywhere, against a wall for instance, he stands instead of walking on the spot.
@@ -128,7 +128,7 @@ bolts, on doors in its west and east walls, and the rooms beside it can't have o
 Every way out wants something from the Roof, so everybody goes through all four floors, unless he finds what an earlier prisoner dropped. The build warns if
 a change to the rooms lets a way out miss a floor. `node tools/routes.mjs` works out the quickest way for each prisoner by each way out, at a walk and with
 nobody about, and a test keeps the slowest within half as long again as the quickest: 152 to 226 seconds with the shortcuts, 193 to 245 without. The
-bot, with the guards on duty and no shortcuts, takes 199 to 264.
+bot, with the guards on duty and no shortcuts, takes about 200 to 270.
 
 The castle is a maze. Each floor is a winding tree of rooms with dead ends, and the open stairs up are far from where he comes in:
 
@@ -153,6 +153,9 @@ The castle is a maze. Each floor is a winding tree of rooms with dead ends, and 
 - The status line has 32 columns: a heart and how many he has, up to 12 of kit packed together, an icon that flashes while the
   alarm is on (`hud_alarm`), then the prisoner and the floor. A message covers only those two, for 2 seconds, and so does the room's
   name on the way in, for 10 seconds or until the next message. Both can have 16 letters: the editor and the build check.
+- TAB stops the game and shows a map of the floor, until it's pressed again: the rooms the prisoners have been in this game, their doors, stairs
+  up and down, and him where he is. A gap that leads nowhere is a door they haven't been through. One with a lock in it (`map_lock`, 4 x 6) is
+  locked or bolted, until it's opened.
 - Horizontal walls are an 8-pixel cap over a 24-pixel face. A solid wall is a block of caps, of any width and height.
 - Colours: 0 black (transparent in sprites), 1 red, 2 blue, 3 yellow. Left-facing sprites are mirrored
   from right-facing ones.
@@ -160,10 +163,10 @@ The castle is a maze. Each floor is a winding tree of rooms with dead ends, and 
 
 | Use | Bytes |
 |---|---|
-| Code | 9364 |
-| Graphics, music, text and tables | 4912 |
+| Code | 9486 |
+| Graphics, music, text and tables | 4881 |
 | Rooms | 1856 |
-| Free below the screen | 88 |
+| Free below the screen | 34 |
 
 Sprites, tiles, rooms, music, words and code all share what's free: there's no limit for each. The build writes how much there was for
 sprites, tiles and rooms to `build/memory.json`, and the editor shows what's left of that as they change.
@@ -180,13 +183,16 @@ sprites, tiles and rooms to `build/memory.json`, and the editor shows what's lef
 - 64 bytes of the most used variables are in the filing system's zero page, which the game doesn't need once loaded. That
   shortened the code by about 260 bytes.
 - Code also goes in the operating system's spare pages, &0A00-&0CFF and &1500-&18FF, and in the disc system's
-  &0D00-&0D9E, which starts with an RTI in case the drive still interrupts. Set-up code runs once from where the
+  &0D00-&0D9E, which starts with an RTI in case the drive still interrupts. The box routine of the map and the prisoner's
+  crumbs are in the 32 bytes left over after each guard's trail, in &0E00-&11FF. Set-up code runs once from where the
   screen will be.
 - Page 1 is shared: figures are put together at &0100-&012F, 128 bytes of the guards' small routines are at &0130-&01AF, and the
   stack has the 80 above. The game takes 36 at most, with the music. Every test fails if it would leave the OS too little.
 - The game remembers what's been opened or taken by its place in the room, 128 at most. The castle uses 119.
 - A door between two rooms is stored once, in the room to its west or north, and counts once. At most 6 in a room's own
   west and north walls together.
+- The map needs a byte for each room, at &0880: its doors to the east and south and whether they're locked, and its stairs, which the build works out, and a bit for whether
+  the prisoners have been there. The loading code puts them there, so only the drawing takes up the game's memory.
 - Text is packed with a Huffman code (`tools/text.mjs`): 1109 bytes of upper and lower case, room names
   included, take 656, and 73 for the table.
 - Pictures that are the same are stored once.

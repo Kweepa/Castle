@@ -943,7 +943,8 @@ test("what's opened or taken stays so, until a new game", () => {
     assert.notEqual(now[n].slice(0, size(n)), was[n].slice(0, size(n)), `${n} has changed`);
     assert.equal(now[n].slice(0, size(n)), left[n].slice(0, size(n)), `${n} is as he left it`);
   }
-  b.held = new Set(["ESCAPE"]);
+  b.cpu.sp = 0xff;
+  b.cpu.pc = b.sym.new_castle;
   b.to("title");
   b.passTitle();
   b.begin(MINER);

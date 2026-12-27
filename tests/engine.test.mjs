@@ -129,7 +129,11 @@ test("the selection screen: names and talents, one move a press, and it wraps", 
   assert.equal(b.get("tele"), 255, "back in MODE 1");
   assert.deepEqual([b.text(23, 16).text, roomName(b), b.get("px")], ["Cells", "Cells", 22 * 8]);
   checkBackground(b);
-  b.held = new Set(["ESCAPE"]);
+  for (let i = 0; i < 5; i++) b.update("ESCAPE");
+  assert.equal(roomName(b), "Cells", "ESCAPE does nothing");
+  checkBackground(b);
+  b.cpu.sp = 0xff;
+  b.cpu.pc = b.sym.new_castle;
   b.to("title");
   b.passTitle();
   assert.equal(b.get("who"), 0);

@@ -76,9 +76,9 @@ def main() -> int:
     write_ssd(ssd, [SsdFile("!BOOT", b"*RUN TITLE\r"), *files], title="BOLT", boot_opt=3)
     # From tape, CHAIN"" runs the first file, which runs the next
     secs = write_uef(uef, [SsdFile("BOLT", basic(b"*RUN TITLE"), BASIC, 0x8023), *files])
-    low = sum(sym[f"low{n}_end"] - sym[f"LOW{n}"] for n in ("", 2, 3, 4, 5, 6))
+    low = sum(sym[f"low{n}_end"] - sym[f"LOW{n}"] for n in ("", 2, 3, 4, 5, 6, 7))
     print(f"code {sym['code_end'] - LOAD + low}, graphics {sym['data_rooms'] - sym['code_end']}, "
-          f"rooms {sym['data_end'] - sym['data_rooms']} bytes; {SCREEN - sym['low_code']} free below the screen, {LOAD - sym['low_end']}, {0xd00 - sym['low2_end']}, {0x3e0 - sym['low4_end']}, {0xd9f - sym["low3_end"]}, {sym['STACK'] - sym['low5_end']} and {0xf00 - sym['low6_end']} in the low code")
+          f"rooms {sym['data_end'] - sym['data_rooms']} bytes; {SCREEN - sym['low_code']} free below the screen, {LOAD - sym['low_end']}, {0xd00 - sym['low2_end']}, {0x3e0 - sym['low4_end']}, {0xd9f - sym["low3_end"]}, {sym['STACK'] - sym['low5_end']}, {0xf00 - sym['low6_end']} and {0x1200 - sym['low7_end']} in the low code")
     # The editor shows how much of this is left
     (a.out / "memory.json").write_text(json.dumps({"art": sym["ART"] + SCREEN - sym["low_code"]}) + "\n")
     print(f"title {len(files[0].data)} bytes; {pic['PICTURE'] - LOAD - len(code)} between the game and the picture as it loads")

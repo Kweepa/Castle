@@ -23,6 +23,11 @@ if (faults.length) die(["Fix these in the room editor first:", ...faults.map((f)
 
 if (!process.argv.includes("--unchecked")) for (const p of checkWays(castle.rooms, gfx.sprites, R.tuned(castle, "parts")).problems) console.log("Warning: " + p);
 
+const artUsed = artCost(gfx.sprites, castle.rooms); // as the editor counts it
+// The lock on the map is stored in the middle of 8 pixels, so that it can go in the middle of a doorway of 8 or 16
+const lock = gfx.sprites.find((s) => s.name === R.LOCK);
+if (lock?.w !== 4 || lock.h !== 6) die([`${R.LOCK} must be 4 x 6`]);
+Object.assign(lock, { w: 8, rows: lock.rows.map((r) => `00${r}00`) });
 const find = (n) => gfx.sprites.find((s) => s.name === n);
 const sprites = R.numbered(gfx.sprites), id = (n) => sprites.findIndex((s) => s.name === n);
 if (sprites.length > 127) die(["More than 127 sprites"]);
@@ -51,8 +56,8 @@ const picture = (s) => sprites.indexOf(m.samePicture(sprites, s));
 sprites.forEach((s, i) => { if (!shared(s) && picture(s) === i) data(`spr${i}`, m.isPacked(s) ? m.packLines(s) : byRow(s)); });
 table("spr_lo", rest.map((s) => `<spr${picture(s)}`));
 table("spr_hi", rest.map((s) => `>spr${picture(s)}`));
-data("spr_w", rest.map((s) => s.w / 4));
-data("spr_h", rest.map((s) => s.h));
+if (rest.some((s) => s.w > 28 || s.h > 31)) die(["Pictures can be up to 28 x 31 in the game"]);
+data("spr_size", rest.map((s) => (s.w / 4) * 32 + s.h));
 data("spr_flags", sprites.filter((s) => s.kind === "tile").map((s) => (s.solid ? 1 : 0) | (s.name === R.UP ? 2 : 0) | (s.name === R.DOWN ? 4 : 0)
   | (R.ITEMS.includes(s.name) ? 8 : 0) | (s.name === "fuse_box" ? 16 : 0)
   | (R.PUSHED.includes(s.name) ? 32 : 0)));
@@ -111,6 +116,13 @@ data("m_lengths", music.lengths);
 data("m_periods", music.periods);
 out.push("}");
 
+// For the map: a door to the east and the south, 2 bits each, then stairs up and down. $80 is for once he has been there.
+// A door's bits are 2 if it isn't locked, 1 if it is, and 3 once it has been opened
+const ways = (r) => r.objects.reduce((n, o) => n | (o.type === "door" ? ({ east: 0x20, south: 8 }[R.edgeOf(o)] ?? 0) * (R.STATES.indexOf(o.state) < 2 ? 2 : 1) : { [R.UP]: 4, [R.DOWN]: 2 }[o.sprite] ?? 0), 0);
+out.push("!macro plan_table {"); // for init to copy
+data("plan", squares.map((r) => (r ? ways(r) : 0)));
+out.push("}");
+
 // Every square of the map in turn, by floor, row and column
 out.push("data_rooms:", "packed_rooms:");
 const guards = castle.rooms.flatMap((r) => r.objects.filter((o) => o.type === "guard")).length;
@@ -123,8 +135,8 @@ while (starts.length < R.PRISONERS) starts.push(starts.at(-1));
 const lying = ["prisoner_fallen", "guard_fallen", "officer_fallen", "longjohns_fallen"].map(find);
 if (lying.some((s) => s.w > 24 || s.h !== lying[0].h || s.h > 24)) die(["The four fallen figures must be the same height as each other, and no more than 24 x 24"]);
 const bolted = castle.rooms.find((r) => r.bolted), constants = { BOLTED: bolted ? bolted.floor * R.MAP_W * R.MAP_H + bolted.y * R.MAP_W + bolted.x : 128, FIGURES: lists.size, BODY_H: lying[0].h, FLOORS: gfx.palettes.length, N_GUARDS: Math.min(R.MAX_GUARDS, Math.max(1, guards)), SPR_CHEST: id(R.CHEST), SPR_CHEST_OPEN: id(R.CHEST_OPEN),
-  SPR_FUSE: id("fuse_box"), SPR_BARREL: id(R.BARREL), SPR_FOOD: id("item_food"), SPR_DOOR_FRONT: id("door_front_closed"), SPR_DOOR_SIDE: id("door_side_closed"), SPR_UP: id(R.UP), SPR_GLIDER: id(R.GLIDER), SPR_DIG: id(R.STONES), SPR_HEART: id("hud_heart"), SPR_ALARM: id("hud_alarm"), SPR_KIT: id("item_kit"), SPR_MARK: id(R.MARK), FIRST_PACKED: sprites.findIndex(m.isPacked), FIRST_TILE: sprites.findIndex((s) => s.kind === "tile"), TILE_BITS: R.tileBits(sprites), SPR_HANDS: figure("guard_hands_up"),
+  SPR_FUSE: id("fuse_box"), SPR_BARREL: id(R.BARREL), SPR_FOOD: id("item_food"), SPR_DOOR_FRONT: id("door_front_closed"), SPR_DOOR_SIDE: id("door_side_closed"), SPR_UP: id(R.UP), SPR_DOWN: id(R.DOWN), SPR_LOCK: id(R.LOCK), SPR_GLIDER: id(R.GLIDER), SPR_DIG: id(R.STONES), SPR_HEART: id("hud_heart"), SPR_ALARM: id("hud_alarm"), SPR_KIT: id("item_kit"), SPR_MARK: id(R.MARK), FIRST_PACKED: sprites.findIndex(m.isPacked), FIRST_TILE: sprites.findIndex((s) => s.kind === "tile"), TILE_BITS: R.tileBits(sprites), SPR_HANDS: figure("guard_hands_up"),
   SPR_PRISONER_DOWN: id("prisoner_fallen"), SPR_GUARD_DOWN: id("guard_fallen"), SPR_OFFICER_DOWN: id("officer_fallen"), SPR_JOHNS_DOWN: id("longjohns_fallen") };
-const editors = { ART: artCost(gfx.sprites, castle.rooms) }; // for build.py to tell the editor how much room there is
+const editors = { ART: artUsed }; // for build.py to tell the editor how much room there is
 for (const [k, v] of [...Object.entries(constants), ...Object.entries(editors), ...R.tuningConstants(castle)]) out.push(`${k} = ${v}`);
 writeFileSync(outPath, out.join("\n") + "\n");

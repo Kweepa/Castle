@@ -21,6 +21,7 @@ export const UNDER = 2; // stairs up are this many rows below the stairs down th
 export const CHEST = "chest_closed";
 export const CHEST_OPEN = "chest_open";
 export const MARK = "knockout_mark"; // shown over a guard who can be knocked out
+export const LOCK = "map_lock"; // on the map, in the doorway of a door that's still locked
 export const STONES = "loose_stones"; // where to dig
 export const GLIDER = "glider_frame"; // where to fly from
 export const BARREL = "barrel"; // may have food in it
@@ -44,7 +45,7 @@ export const GUIDE = ["HOW TO ESCAPE",
   "Z X   |left, right     |O K|up, down",
   "SHIFT |run, but the guards may hear",
   "P     |fire, or hold it to aim",
-  "ESCAPE|start again",
+  "TAB   |map of where you've been",
   "",
   "Walk into things to use or search them.",
   "Behind a guard, P may knock him out.",
@@ -119,7 +120,7 @@ export const MAX_CHANGES = 128; // shut doors, chests and pickups: the game reme
 export const MAX_GUARDS = 64; // in the castle, dogs and officers included
 export const MAX_SHARED = 6; // doors in the west and north walls together
 export const REQUIRED = [CAP, BRICK, UP, DOWN, "door_front_closed", "door_side_closed", "prisoner_side", "prisoner_front", "prisoner_back", CHEST, CHEST_OPEN, "fuse_box", "main_gate",
-  "item_kit", "hud_heart", "hud_alarm", MARK, STONES, GLIDER, "dog_stand", "dog_run_a", "dog_run_b", "prisoner_fallen", "guard_fallen", "officer_fallen", "longjohns_fallen", "guard_hands_up", ...ITEMS];
+  "item_kit", "hud_heart", "hud_alarm", LOCK, MARK, STONES, GLIDER, "dog_stand", "dog_run_a", "dog_run_b", "prisoner_fallen", "guard_fallen", "officer_fallen", "longjohns_fallen", "guard_hands_up", ...ITEMS];
 
 export const passable = (door) => door.state === "open";
 export const doorCells = (d) => (d.dir === "front" ? { w: 2, h: 4 } : { w: 1, h: 3 });

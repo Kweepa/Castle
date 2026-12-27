@@ -78,7 +78,8 @@ test("the title and the choice of prisoner have a tune of their own, and the end
   b.begin(1);
   assert.ok(loud(b) > 0, "cells");
   assert.equal(b.get("playing"), 0);
-  b.held = new Set(["ESCAPE"]);
+  b.cpu.sp = 0xff;
+  b.cpu.pc = b.sym.new_castle;
   b.to("title");
   b.to("let_go");
   frames(b, 1);

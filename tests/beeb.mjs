@@ -8,7 +8,7 @@ export const ROOT = fileURLToPath(new URL("../", import.meta.url));
 export const LOAD = 0x1900, SCREEN = 0x5000, FRAME = 40000; // cycles of a 2 MHz 6502 in a 50 Hz frame
 /** What the OS puts on the stack beyond what's done here: 15 bytes in a call for a sound, and up to 9 more in an interrupt. */
 const OS_STACK = 24;
-export const KEYS = { X: 0xbd, Z: 0x9e, K: 0xb9, O: 0xc9, SHIFT: 0xff, P: 0xc8, ESCAPE: 0x8f };
+export const KEYS = { X: 0xbd, Z: 0x9e, K: 0xb9, O: 0xc9, SHIFT: 0xff, P: 0xc8, ESCAPE: 0x8f, TAB: 0x9f };
 
 // Opcode -> [operation, addressing, cycles]; + marks one more cycle across a page
 const OPS = {};

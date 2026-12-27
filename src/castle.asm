@@ -32,11 +32,12 @@ LOW3   = $0d00		; and up to $0d9e, some more
 LOW4   = $0380		; and up to $03df, the cassette system's: part of the music
 FIGURE = $0100		; 48 bytes at the far end of the stack: use_sprite puts figures together here
 ; and the disc system's, once we've loaded
-PICS   = $0e00		; a page a figure: picture, the screen beneath it at UNDER, and a guard's TRAIL
+PICS   = $0e00		; a page a figure: picture, the screen beneath it at UNDER, and a guard's TRAIL. Then 32 bytes over: see crumb_x
 UNDER  = 96
 TRAIL  = 192
 CORNERS = 16
 LOW6   = PICS + TRAIL	; the prisoner has no trail: up to $0eff, some small routines
+LOW7   = PICS + $3e0	; after the last guard's trail: one small routine
 LOW    = $14e4		; and up to $18ff, more code moved there by init
 
 FIG_H  = 24
@@ -201,8 +202,8 @@ follow_id = $b0
 ey = $b1
 ex = $b2
 blow = $b3		; the slot of a guard who could be knocked out now, or 0
-g_why = $b4		; 0 saw the prisoner, 1 heard something, 2 off to mend the fuse
-order = $b8		; figures from the back of the room to the front
+order = $b4		; figures from the back of the room to the front
+g_why = $b8		; 0 saw the prisoner, 1 heard something, 2 off to mend the fuse
 g_trail = $bc		; corners to retrace, or $ff if there were too many
 g_sees = $c0
 b_on = $c4		; bullets: the player's, then one for each guard in the room
@@ -237,11 +238,12 @@ m_tick = $087b
 CHANGED = $1200		; what has been opened or taken, by place: see where. 128 of them, in two halves
 g_stat = $1300		; every guard: 0 on duty, 1 dead, 3 searched, in his long johns, 5 a dog run off, 6 a dead officer, + 8 if only out cold
 g_room = $1340		; where they fell: room and place
-g_bx = $0880		; in the printer's buffer and the envelopes
-g_by = $08c0
+seen = $0880		; in the printer's buffer: the ways out of each room, for the map, and $80 once he has been there. See plan in export.mjs
+g_bx = $1380
+g_by = $08c0		; in the envelopes
 CRUMBS = 32
-crumb_x = $1380		; where the prisoner has just been, every 4 updates, round and round
-crumb_y = crumb_x + CRUMBS
+crumb_x = PICS + $1e0	; where the prisoner has just been, every 4 updates, round and round. After the guards' trails
+crumb_y = PICS + $2e0
 door_n = $13c0		; doors this room shares with the ones to its west and north
 door_x = $13c1		; 6 of them, as in ROOM
 door_y = $13c7
@@ -255,8 +257,7 @@ g_bluff = $13e5		; looks a guard has had at the actor in a uniform, before he kn
 it_x = $13f0		; pickups in this room
 it_y = $13f8
 it_spr = $1400
-it_lo = $1408
-it_hi = $1410
+it_lo = $1408		; where in ROOM, or which bundle
 fuse_x = $1418
 d_room = $1419		; kit dropped by prisoners: room + 1, or 0 when unused
 d_ox = $141f
@@ -336,13 +337,20 @@ new_castle:
 	sta sec_t
 	lda TIMER
 	sta luck
+	ldx #63			; a blank map, with the locks back on
+-	lda seen,x
+	and #$28
+	asl
+	eor #$7f
+	and seen,x
+	sta seen,x
+	dex
+	bpl -
 
 !zone title
 ; ---- the title, and choosing who goes next: both in teletext ----
 
 title:
-	lda #TITLE_TUNE		; the music goes by the floor
-	sta floor
 	jsr teletext
 	ldy #8
 	jsr .title_row
@@ -363,8 +371,6 @@ title:
 choose:
 	ldx #$ff
 	txs
-	lda #TITLE_TUNE
-	sta floor
 	jsr teletext
 	lda ky
 	sta waiting
@@ -471,14 +477,138 @@ chosen:	!byte 132, 157, 131, 141	; yellow on blue
 plain:	!byte " ", " ", 135, 141	; white
 late:	!byte " ", " ", 129, 141	; red
 
-prep_all:
+!zone map
+; ---- the map ----
+
+; TAB stops everything until it's pressed again, and shows a plan of this floor: the rooms he has been in, with their doors and
+; stairs, and him in the one he's in. Rooms are 8 cells by 6, and share the walls between them
+.tab	jsr no_beep
+	ldx #<-97
+	jmp key
+.no_map	rts
+map:
+	jsr .tab
+	bne .no_map
+	jsr lift
+	jsr palette_black
+	jsr clear_room
+	lda room
+	ora #15			; from the last on this floor back to the first
+	sta gi
+	lda #1 + 3 * 5
+	sta lny
+.down	lda #1 + 3 * 7
+	sta lnx
+.across	ldx gi
+	lda seen,x
+	bmi +
+	and #$78		; all that matters of any other are the gaps it shares with the next
++	sta b0			; from the top: seen, 2 for a door to the east, 2 to the south, stairs up, down
+	asl b0
+	bcc +
+	jsr use_cap
+	ldx #0
+	jsr map_part
++	jsr use_blank		; over black it makes no difference
+	ldx #1
+	jsr map_part
+	ldy gi
+	lda seen + 1,y
+	ldx #2
+	jsr .way
+	ldy gi
+	lda seen + 4,y
 	ldx #3
--	lda s_kind,x
-	beq +
-	jsr prep
-+	dex
-	bpl -
+	jsr .way
+	asl b0
+	bcc +
+	ldx #SPR_UP
+	lda #1
+	jsr .place
++	asl b0
+	bcc +
+	ldx #SPR_DOWN
+	lda #5
+	jsr .place
++	lda gi
+	cmp room
+	bne +
+	lda #3
+	ldx stand_art
+	jsr .place
++	dec gi
+	lda lnx
+	sec
+	sbc #7
+	sta lnx
+	bcs .across
+	lda lny
+	sbc #4			; and the carry
+	sta lny
+	bcs .down
+	jsr palette_floor
+-	jsr .tab
+	beq -
+-	jsr .tab
+	bne -
+	jsr palette_black
+	jsr draw_room
+	jsr show_drops
+	jsr settle
+	jsr light_up
+-	jsr .tab		; or it would be back at once
+	beq -
 	rts
+
+; Part X is a doorway if either of the next 2 bits is set, and has a lock in the middle if it's just the second. A = the
+; other room's byte, and Y = this one: nothing shows if he has been in neither
+.way	ora seen,y
+	tay
+	lda b0
+	asl b0
+	asl b0
+	cmp #$40
+	bcc .no_way
+	cpy #$80
+	bcc .no_way
+	pha
+	jsr map_part
+	pla
+	bmi .no_way
+	lda wy
+	asl
+	adc wn
+	asl
+	asl
+	sbc #2			; 3, with the carry
+	sta plot_y
+	lda wx
+	asl
+	adc mw
+	asl
+	asl
+	sbc #3			; 4
+	ldx #SPR_LOCK
+	jmp plot_at
+.no_way	rts
+
+; Sprite X goes A cells along in this room
+.place	clc
+	adc lnx
+	sta ox
+	lda lny
+	asl
+	asl
+	asl
+	adc #8
+	sta plot_y
+	jmp plot
+
+; For map_part: its walls, the space inside, a gap to the east, one to the south
+map_dx	!byte 0, 1, 7, 3
+map_dy	!byte 0, 1, 2, 5
+map_w	!byte 8, 6, 1, 2
+map_h	!byte 6, 4, 2, 1
 
 !zone unpacking
 ; ---- finding a room and unpacking it ----
@@ -760,9 +890,7 @@ enter_room:
 	jsr show_drops
 	jsr bodies
 	ldx #N_GUARDS - 1
--	lda g_stat,x
-	bne +
-	lda follow_t		; an officer coming home after the prisoner arrives later
+-	lda follow_t		; an officer coming home after the prisoner arrives later
 	beq ++
 	cpx follow_id
 	beq +
@@ -776,7 +904,11 @@ enter_room:
 +++	ldx gi
 +	dex
 	bpl -
-	lda room
+	ldx room
+	lda seen,x
+	ora #$80
+	sta seen,x
+	txa
 	clc
 	adc #T_ROOM0
 	jsr say			; its name, for 10 seconds unless there's something else to say
@@ -784,6 +916,7 @@ enter_room:
 	sta msg_t
 	jsr prep_all
 	jsr draw_all
+light_up:
 	jsr vsync
 	jmp palette_floor
 
@@ -827,6 +960,9 @@ empty_room:
 	bpl -
 	rts
 
+clear_room:
+	lda #>SCREEN
+	ldx #ROWS * 2
 ; Clear X pages from page A
 clear:
 	sta dst + 1
@@ -837,10 +973,6 @@ clear:
 	iny
 	sta (dst),y
 	iny
-	sta (dst),y
-	iny
-	sta (dst),y
-	iny
 	bne -
 	inc dst + 1
 	dex
@@ -848,9 +980,7 @@ clear:
 	rts
 
 draw_room:
-	lda #>SCREEN
-	ldx #ROWS * 2
-	jsr clear
+	jsr clear_room
 	lda #0
 	sta it_n
 	ldx #ROWS * 4 - 1
@@ -926,10 +1056,8 @@ next_object:
 	lda o_len
 +	clc
 	adc ptr
-	sta ptr
-	bcc +
-	inc ptr + 1
-+	ldy #0
+	sta ptr			; ROOM is all in one page
+	ldy #0
 	lda (ptr),y
 	beq .end
 	tax
@@ -990,7 +1118,7 @@ outer_sides:
 	jsr vwall
 	lda #31
 	sta wx
-	jmp vwall
+	bne vwall
 .none	rts
 
 use_cap:
@@ -1030,6 +1158,7 @@ hwall:
 ; mw cells across by wn down from wx, wy: all cap
 vwall:
 	jsr use_cap
+fill:
 	lda wx
 	sta cx
 	lda wy
@@ -1119,19 +1248,11 @@ cells:
 
 ; o_low = state * 2 + side. States: 0 open, 1 shut, 2 locked, 3 with a strong lock
 door:
-	lda #<blank
-	ldx #>blank
-	jsr use_cell
-	lda o_low
-	and #1
-	eor #1
-	clc
-	adc #1
-	sta mw			; 2 cells by 4 from the front, 1 by 3 from the side
-	sta cn
-	adc #2
-	sta mh
+	jsr use_blank
+	jsr door_size
 	sta t0
+	lda mw
+	sta cn
 	lda ox
 	sta cx
 	lda oy
@@ -1174,6 +1295,18 @@ door:
 .art	sta plot_y
 	jmp plot
 .done	rts
+
+; mw x mh, which is also A: 2 cells by 4 from the front, 1 by 3 from the side
+door_size:
+	lda o_low
+	and #1
+	eor #1
+	clc
+	adc #1
+	sta mw
+	adc #2
+	sta mh
+	rts
 
 ; o_b1 = pixel row, o_b2 = sprite, or $ff if it has been taken
 thing:
@@ -1245,8 +1378,6 @@ thing:
 	bcs .plain
 	lda ptr
 	sta it_lo,y
-	lda ptr + 1
-	sta it_hi,y
 	lda o_b1
 
 ; Note sprite X at column ox, line A among the things to pick up
@@ -1264,11 +1395,17 @@ add_item:
 
 ; mw x mh = the cells sprite X covers, o_low lines down
 thing_size:
-	lda spr_w - FIGURES,x
+	lda spr_size - FIGURES,x
+	lsr
+	lsr
+	lsr
+	lsr
+	lsr
 	lsr
 	adc #0			; whole cells
 	sta mw
-	lda spr_h - FIGURES,x
+	lda spr_size - FIGURES,x
+	and #31
 	clc
 	adc o_low
 	sbc #0
@@ -1284,14 +1421,11 @@ thing_size:
 own_body:
 	lda px
 	sta t0
-	lda py
 	ldx #SPR_PRISONER_DOWN
-	ldy uniform
-	beq body
-	ldy who
-	cpy #ACTOR
-	bne body
+	jsr in_disguise
+	beq +
 	ldx #SPR_GUARD_DOWN
++	lda py
 ; Sprite X on the floor where a figure at t0, A stood
 body:
 	clc
@@ -1370,45 +1504,40 @@ use_sprite:
 ; Draw sprite X at column ox, line plot_y, black included, cut off at the bottom of the room. From FIRST_PACKED on, each
 ; 8 lines start with a byte that has a 1 for every line that's the same as the one above, and so isn't stored
 plot:
+	lda ox
+	asl
+	asl
+	asl
+; or at pixel A, a multiple of 4
+plot_at:
+	sta t1
 	jsr use_sprite
 	cpx #FIRST_PACKED
 	ror b2			; top bit: packed
-	lda spr_w - FIGURES,x
+	lda #2 * 32 + FIG_H
+	cpx #FIGURES
+	bcc +
+	lda spr_size - FIGURES,x	; bytes across * 32 + lines
++	sta sp_w
+	and #31
+	sta sp_h
+	lda sp_w
+	lsr
+	lsr
+	lsr
+	lsr
+	lsr
 	sta sp_w
 	lda #ROWS * 8
 	sec
 	sbc plot_y
-	cmp spr_h - FIGURES,x
-	bcc +
-	lda spr_h - FIGURES,x
-+	sta sp_h
-	lda ox
-	asl
-	asl
-	asl
-	asl
-	sta t1
-	lda ox
-	lsr
-	lsr
-	lsr
-	lsr
-	and #1
-	clc
-	adc #>SCREEN
-	sta dst + 1
-	lda plot_y
-	lsr
-	lsr
-	lsr
-	asl
-	clc
-	adc dst + 1
-	sta dst + 1
-	lda plot_y
-	and #7
-	ora t1
-	sta dst
+	cmp sp_h
+	bcs +
+	sta sp_h
++
+	lda t1
+	ldy plot_y
+	jsr screen_at
 	lda #0
 	sta t0			; lines done
 .line	ldy #0
@@ -1481,38 +1610,15 @@ key:
 	rts
 
 read_keys:
-	lda #0
+	ldx #<-67		; X: right
+	lda #<-98		; Z: left
+	jsr .pair
 	sta kx
+	ldx #<-71		; K: down
+	lda #<-55		; O: up
+	jsr .pair
 	sta ky
-	ldx #<-67		; X
-	jsr key
-	bne +
-	lda #1
-	sta kx
-+	ldx #<-98		; Z
-	jsr key
-	bne +
-	lda #2
-	eor kx			; both at once cancel out
-	cmp #3
-	bne ++
-	lda #0
-++	sta kx
-+	ldx #<-71		; K: down
-	jsr key
-	bne +
-	lda #1
-	sta ky
-+	ldx #<-55		; O: up
-	jsr key
-	bne +
-	lda #2
-	eor ky
-	cmp #3
-	bne ++
-	lda #0
-++	sta ky
-+	lda #1			; walk 2 pixels an update, or run 4
+	lda #1			; walk 2 pixels an update, or run 4
 	sta steps
 	ldx #<-1		; SHIFT
 	jsr key
@@ -1552,6 +1658,22 @@ read_keys:
 	ora #$80
 +	sta s_moving
 	rts
+; A = 1 if key X is down, 2 if key A is, or 0 for neither or both
+.pair	pha
+	jsr key
+	txa			; $ff or 0
+	and #1
+	sta t0
+	pla
+	tax
+	jsr key
+	txa
+	and #2
+	ora t0
+	cmp #3
+	bne +
+	lda #0
++	rts
 
 move:
 	ldx #$ff
@@ -1725,38 +1847,33 @@ step:
 
 .exit_east
 	ldx #1
-	ldy #0
-	jsr go
-	bcs +
-	jmp .vertical
-+	lda #0
-	sta px
-	beq .enter
+	lda #0
+	beq +
 .exit_west
 	ldx #<-1
+	lda #MAX_X
++	pha
 	ldy #0
 	jsr go
+	pla
 	bcs +
 	jmp .vertical
-+	lda #MAX_X
-	sta px
-	bne .enter
++	sta px
+	bcs .enter
 .exit_south
-	ldx #0
 	ldy #1
-	jsr go
-	bcc .stairs
 	lda #0
-	sta py
-	beq .enter
+	beq +
 .exit_north
-	ldx #0
 	ldy #<-1
-	jsr go
-	bcc .stairs
 	lda #MAX_Y
++	pha
+	ldx #0
+	jsr go
+	pla
+	bcc .stairs
 	sta py
-	bne .enter
+	bcs .enter
 .taken	lda stair_x,x		; the other end is right above or below: see UNDER in rooms.js
 	clc
 	adc #4
@@ -1783,17 +1900,17 @@ step:
 
 ; Move X, Y squares on the map. Carry clear, and no move, if there's no room there
 go:
-	stx t0
-	sty t1
 	lda mx
 	pha
+	txa
 	clc
-	adc t0
+	adc mx
 	sta mx
 	lda my
 	pha
+	tya
 	clc
-	adc t1
+	adc my
 	sta my
 	ora mx
 	cmp #4
@@ -1935,7 +2052,7 @@ launch:
 	tay
 	lda .way,y
 	sta b_dy,x
-	jmp .bang
+	bne .bang
 .across	lda s_left,x
 	asl
 	lda #0
@@ -1943,16 +2060,14 @@ launch:
 	tay
 	lda .way,y
 	sta b_dx,x
-.bang	ldy floor
+.bang	stx t3
+	ldy floor
 	lda dark,y
 	beq +
 	lda #6			; the flash lights the room
 	sta flash
-	stx t3
 	jsr palette_floor
-	ldx t3
-+	stx t3
-	lda #S_SHOT
++	lda #S_SHOT
 	jsr sfx
 	ldx t3
 	rts
@@ -2049,10 +2164,9 @@ hold_up:
 	lda #HELD
 	sta g_state,x
 	stx victim
-	lda #S_HALT
-	jsr sfx
+	ldy #S_HALT
 	lda #T_HANDS
-	jsr say
+	jsr tell
 	ldx victim
 +	lda #100
 	sta g_time,x
@@ -2092,10 +2206,9 @@ search_body:
 	sta uniform
 	sta kit_dirty
 	jsr settle
-	lda #S_TAKE
-	jsr sfx
+	ldy #S_TAKE
 	lda #T_UNIFORM
-	jmp say
+	jmp tell
 
 ; Guard in slot X goes down, with g_stat A. Y = his number
 lay_down:
@@ -2155,11 +2268,12 @@ pick_up:
 	ldx itm
 	lda #$ff
 	sta it_spr,x
-	ldy it_hi,x
-	beq +			; a bundle isn't in the room's data
-	sty ptr + 1
 	ldy it_lo,x
+	cpy #<ROOM
+	bcc +			; a bundle isn't in the room's data
 	sty ptr
+	ldy #>ROOM
+	sty ptr + 1
 	ldy #2
 	jsr change
 +	jmp settle
@@ -2201,9 +2315,8 @@ take:
 	lda t3
 	clc
 	adc #T_KEY
-	jsr say
-	lda #S_TAKE
-	jsr sfx
+	ldy #S_TAKE
+	jsr tell
 	sec
 	rts
 .cant	clc
@@ -2233,13 +2346,11 @@ pushing:
 	sta push_t
 	rts
 
-; Carry set if he's up against a shut door, a chest, the fuse box or the gate, now at ptr
+; Carry set if he's up against a shut door, a chest, the fuse box or the gate, now at ptr, or somebody out cold, whose number is there
 touching:
 	lda bump
 	bmi +
 	sta ptr
-	lda #0
-	sta ptr + 1
 	sec
 	rts
 +	lda px			; the cells just beyond his feet
@@ -2302,13 +2413,7 @@ touching:
 .door	lda o_low
 	cmp #2
 	bcc .no			; open
-	and #1
-	eor #1
-	clc
-	adc #1
-	sta mw
-	adc #2
-	sta mh
+	jsr door_size
 .touch	lda p_r
 	cmp ox
 	bcc .no
@@ -2334,17 +2439,11 @@ touching:
 	rts
 .use	lda ptr			; the same thing as last time?
 	cmp push_at
-	bne +
-	lda ptr + 1
-	cmp push_at + 1
-	beq ++
-+	lda ptr
+	beq +
 	sta push_at
-	lda ptr + 1
-	sta push_at + 1
 	lda #0
 	sta push_t
-++	inc push_t
++	inc push_t
 	bne +
 	dec push_t
 +	lda bump
@@ -2538,7 +2637,26 @@ open_door:
 	sta o_b1
 	ldy #1
 	jsr change
-	lda o_b1
+	lda t0			; which leaves the room whose east or south wall it's in: take the lock off the map
+	lsr
+	lsr
+	tax
+	lda ox
+	beq .upright
+	cmp #31
+	beq .upright
+	lda oy
+	beq .across2
+	cmp #ROWS - 1
+	bne .inside
+.across2
+	lda #$10
+	bne +
+.upright
+	lda #$40
++	ora seen,x
+	sta seen,x
+.inside	lda o_b1
 	and #7
 	sta o_low
 	lda ox
@@ -2739,7 +2857,7 @@ turn:
 	ldx cur
 +	lda #RETURN
 	sta g_state,x
-	jmp retrace
+	bne retrace
 
 return:
 	lda g_sees,x
@@ -2904,15 +3022,13 @@ alert:
 	lda s_kind,x
 	cmp #5
 	beq .bark
-	lda #S_HALT
-	jsr sfx
+	ldy #S_HALT
 	lda #T_HALT
-	jsr say
+	jsr tell
 	jmp .heard
-.bark	lda #S_BARK
-	jsr sfx
+.bark	ldy #S_BARK
 	lda #T_WOOF
-	jsr say
+	jsr tell
 	lda #255		; and the guards come
 	jsr noise
 .heard	ldx victim
@@ -3055,11 +3171,9 @@ next_leg:
 	beq .there
 .back	lda #$ff
 	sta g_dir,x
-	jsr his_data
-	ldy #2
-	lda (ptr),y
-	sec
-	sbc #1
+	ldy t3
+	dey
+	tya
 	sta g_leg,x
 	jmp set_leg
 .there	lda #1
@@ -3211,24 +3325,22 @@ add_guard:
 .free	tya
 	sta g_id,x
 	lda #0
-	sta s_face,x
-	sta s_left,x
-	sta s_pose,x
-	sta s_moving,x
-	sta s_frame,x
-	sta s_held,x
-	sta g_state,x
-	sta g_time,x
-	sta g_leg,x
-	sta g_axis,x
-	sta g_sees,x
 	sta g_bluff,x
-	sta g_why,x
-	sta g_trail,x
-	sta g_cool,x
+	stx cur
+-	sta s_face,x		; each of these and the 3 tables after it: s_left, s_pose, s_moving
+	sta s_frame,x		; s_held, and 2 that don't matter
+	sta g_state,x		; g_time, and 2 to be set later
+	sta g_why,x		; g_trail, g_sees, b_on
+	sta g_axis,x		; g_leg, g_dir, g_cool
+	inx
+	inx
+	inx
+	inx
+	cpx #16
+	bcc -
+	ldx cur
 	lda #1
 	sta g_dir,x
-	stx cur
 	tya
 	tax
 	jsr belongs
@@ -3317,10 +3429,6 @@ follow:
 	dec follow_t
 	bne .quiet
 	lda follow_id
-	tay
-	lda g_stat,y
-	bne .quiet
-	tya
 	jsr add_guard
 	bcs .quiet
 	lda entry_x
@@ -3350,7 +3458,6 @@ station:
 	cmp #CLEAR
 	bcc .seen
 	lda st_n
-	sec
 	sbc st_from
 	cmp st_long
 	bcc .on
@@ -3399,7 +3506,6 @@ bullets:
 	cmp #248		; off either side, at any speed
 	bcs .gone
 	lda b_y,x
-	clc
 	adc b_dy,x
 	sta b_y,x
 	cmp #ROWS * 8
@@ -3445,7 +3551,7 @@ bullets:
 	lda #0
 	jsr fell
 	jsr thump
-	jmp .done
+	bne .done		; as sfx always leaves it
 ; Carry set if bullet X is on figure Y
 .hits	lda b_x,x
 	sec
@@ -3577,16 +3683,15 @@ prep:
 +	asl
 	adc s_kind,x
 	adc s_face,x
-	cpx #0
+	tay			; 3 more than the place in the tables
+	txa
 	bne +
-	ldy uniform
+	jsr in_disguise		; the actor in a stolen uniform looks like any guard
 	beq +
-	ldy who
-	cpy #ACTOR
-	bne +
-	adc #2			; carry is set: the actor in a stolen uniform looks like any guard
-+	tay			; 3 more than the place in the tables
-	lda s_pose,x
+	iny
+	iny
+	iny
++	lda s_pose,x
 	beq .on_foot
 	lsr
 	beq .aiming
@@ -3633,7 +3738,12 @@ prep:
 	lda #2			; or 3 with an arm out
 	cpx #FIGURES
 	bcc +
-	lda spr_w - FIGURES,x
+	lda spr_size - FIGURES,x
+	lsr
+	lsr
+	lsr
+	lsr
+	lsr
 +	sta sp_w
 	ldx ps
 	ldy s_y,x
@@ -3689,15 +3799,12 @@ prep:
 +	ldx b2
 	stx b0
 	sty b2
-++	ldy b0
+++	ldx #2
+-	ldy b0,x
 	lda FLIP,y
-	sta b0
-	ldy b1
-	lda FLIP,y
-	sta b1
-	ldy b2
-	lda FLIP,y
-	sta b2
+	sta b0,x
+	dex
+	bpl -
 .forward
 	ldy t1
 	lda shift
@@ -3801,29 +3908,22 @@ dog:
 	ldx ps
 	rts
 
+; After lift
+settle:
+	jsr bodies
 ; Everything drawn since the last frame comes off and goes back on in its new place. Call at vsync.
 ; Apart from each other, one figure at a time, so that none is missing for long. If any may
 ; touch, all come off, last drawn first, before any goes on
 draw_all:
 	jsr bullets_off
 	jsr crowded
-	bcc .apart
+	bcc +
 	jsr take_off
-	jsr by_depth
++	jsr by_depth
 	ldx #0
 -	stx cn
 	ldy order,x
-	jsr draw
-	ldx cn
-	inx
-	cpx #4
-	bne -
-	jmp bullets_on
-.apart	jsr by_depth
-	ldx #0
--	stx cn
-	ldy order,x
-	jsr restore
+	jsr restore		; does nothing if it's off already
 	ldx cn
 	ldy order,x
 	jsr draw
@@ -3838,9 +3938,6 @@ lift:
 	jsr bullets_off
 	jsr take_off
 	jmp bodies
-settle:
-	jsr bodies
-	jmp draw_all
 
 take_off:
 	ldx #3
@@ -3905,21 +4002,6 @@ crowded:
 	clc
 	rts
 
-!macro down_line {
-	lda dst
-	and #7
-	eor #7
-	beq +
-	inc dst
-	bne ++
-+	lda dst
-	and #$f8
-	sta dst
-	inc dst + 1
-	inc dst + 1
-++
-}
-
 ; Put back what was under slot Y
 restore:
 	ldx s_have,y
@@ -3960,7 +4042,7 @@ restore:
 .u3	lda PICS + UNDER,x
 	sta (dst),y
 	inx
-+	+down_line
++	jsr next_line
 	dec t2
 	bne .back
 .none	rts
@@ -4001,7 +4083,7 @@ draw:
 	bcs +
 	ldy #24
 	jsr .byte
-+	+down_line
++	jsr next_line
 	dec t2
 	bne .on
 	rts
@@ -4076,7 +4158,7 @@ m_fades:
 	jsr .note
 +	dex
 	bpl -
-	jmp m_fades
+	bmi m_fades
 
 ; Voice X's next note. A byte is 8 * the note + which of 8 lengths, note 0 being to let the last one ring on.
 ; 0 is the end. From $f8 it's a passage to repeat: 1 to 8 times, then where it is, then its length
@@ -4330,13 +4412,16 @@ p_down:
 	jsr no_beep
 	ldx #<-56
 	jmp key
-; Say message A with sound Y, and let it sink in
-announce:
+; Say A, with sound Y
+tell:
 	pha
 	tya
 	jsr sfx
 	pla
-	jsr say
+	jmp say
+; and let it sink in
+announce:
+	jsr tell
 	jsr prep_all
 	jsr vsync
 	jsr draw_all
@@ -4488,12 +4573,8 @@ main:
 	jsr update
 	jsr prep_all
 	jsr hud_update
-	jsr no_beep
-	ldx #<-113		; ESCAPE: give up, and start afresh
-	jsr key
-	bne +
-	jmp new_castle
-+	jsr frames		; two frames an update, unless this one took longer
+	jsr map			; which keeps the key buffer empty too
+	jsr frames		; two frames an update, unless this one took longer
 	cpx vs0
 	bne main
 	jsr vsync
@@ -4631,10 +4712,9 @@ lights_out:
 	lda #1
 	sta dark,x
 	jsr palette_floor
-	lda #S_CLICK
-	jsr sfx
+	ldy #S_CLICK
 	lda #T_DARK
-	jmp say
+	jmp tell
 
 
 !zone drops
@@ -4664,8 +4744,6 @@ show_drops:
 	stx itm
 	txa
 	sta it_lo,y
-	lda #0
-	sta it_hi,y
 	lda d_ox,x
 	sta ox
 	lda d_y,x
@@ -4760,6 +4838,8 @@ push_corner:
 ; MODE 7, whose screen is the end of the game's
 teletext:
 	jsr black_out
+	lda #TITLE_TUNE		; the music goes by the floor
+	sta floor
 	lda #22
 	jsr OSWRCH
 	lda #7
@@ -4771,6 +4851,14 @@ teletext:
 	sta CRTC + 1
 	rts
 
+prep_all:
+	ldx #3
+-	lda s_kind,x
+	beq +
+	jsr prep
++	dex
+	bpl -
+	rts
 low_end:
 }
 !if low_end > $1900 { !error "Too much in the low code by ", low_end - $1900, " bytes" }
@@ -5324,6 +5412,11 @@ his_data:
 	lda #>ROOM
 	sta ptr + 1
 	rts
+; Fill in black from now on
+use_blank:
+	lda #<blank
+	ldx #>blank
+	jmp use_cell
 low3_end:
 }
 !if low3_end > $0d9f { !error "Too much in the third low code by ", low3_end - $0d9f, " bytes" }
@@ -5520,6 +5613,26 @@ let_go:
 low6_end:
 }
 !if low6_end > PICS + $100 { !error "Too much after the prisoner's picture by ", low6_end - PICS - $100, " bytes" }
+low7_code:
+!pseudopc LOW7 {
+!zone map_parts
+; Part X of this room on the map
+map_part:
+	lda lnx
+	clc
+	adc map_dx,x
+	sta wx
+	lda lny
+	adc map_dy,x
+	sta wy
+	lda map_w,x
+	sta mw
+	lda map_h,x
+	sta wn
+	jmp fill
+low7_end:
+}
+!if low7_end > PICS + $400 { !error "Too much after the last guard's trail by ", low7_end - PICS - $400, " bytes" }
 !zone init
 ; ---- the program starts here ----
 
@@ -5566,6 +5679,11 @@ init:
 	sta LOW6 - 1,x
 	dex
 	bne -
+	ldx #low7_end - LOW7
+-	lda low7_code - 1,x
+	sta LOW7 - 1,x
+	dex
+	bne -
 	lda #15			; nothing to fade
 	sta m_vol
 	sta m_vol + 1
@@ -5573,7 +5691,7 @@ init:
 	stx NOWHERE + 1
 	stx NOWHERE + 2
 	stx eorer
-	lda #229		; ESCAPE is an ordinary key
+	lda #229		; ESCAPE is an ordinary key, and does nothing
 	inx
 	ldy #0
 	jsr OSBYTE
@@ -5590,7 +5708,13 @@ init:
 	lda #14			; call it at the start of every frame
 	ldx #4
 	jsr OSBYTE
+	ldx #63
+-	lda plan,x
+	sta seen,x
+	dex
+	bpl -
 	jmp new_castle
+	+plan_table
 
 make_tables:
 	ldx #0
@@ -5639,3 +5763,6 @@ make_tables:
 	rts
 
 !if * > $7c00 { !error "The program loads over the MODE 7 screen" }
+!if >ROOM != >(ROOM + ROOM_SIZE - 1) { !error "ROOM must be in one page" }
+!if N_GUARDS > <ROOM { !error "Too many guards to tell from places in ROOM" }
+!if s_moving - s_face != 12 or s_atl - s_frame != 12 or g_gy - g_state != 12 or b_on - g_why != 12 or g_cool - g_axis != 12 { !error "add_guard clears tables that aren't together" }

@@ -6904,7 +6904,7 @@
   "Z X   |left, right   |O K|up, down",
   "P     |fire, or hold to aim",
   "SHIFT |run, but the guards may hear",
-  "ESCAPE|start again",
+  "TAB   |map of where you've been",
   "",
   "Walk into things to use them. Press P",
   "behind a guard to try to cosh him.",

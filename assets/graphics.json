@@ -2527,6 +2527,22 @@
    ]
   },
   {
+   "name": "map_lock",
+   "kind": "sprite",
+   "group": "Items",
+   "w": 4,
+   "h": 6,
+   "inGame": true,
+   "rows": [
+    "0110",
+    "1001",
+    "1001",
+    "3333",
+    "3113",
+    "3333"
+   ]
+  },
+  {
    "name": "knockout_mark",
    "kind": "sprite",
    "group": "Items",
